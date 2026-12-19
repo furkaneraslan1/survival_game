@@ -1,37 +1,37 @@
-# Son Nöbet · Survival Game
+# Last Watch · Survival Game
 
-Son Nöbet, seyrek evlerin ve ormanların yer aldığı açık bir köy haritasında geçen üçüncü şahıs zombi hayatta kalma oyunudur. Tarayıcı prototipi Three.js ve Vite ile çalışır. Açılışta Türkçe veya İngilizce seçilebilir.
+Last Watch (Son Nöbet) is a third-person zombie survival game set in a rural village with scattered houses and woodland. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
 
-## Yerelde çalıştırma
+## Run locally
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Oyunu [localhost:5173](http://127.0.0.1:5173/) adresinde açın. Üretim sürümü için `npm run build` komutu `dist/` klasörünü oluşturur.
+Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `dist/`, run `npm run build`.
 
-## Oynanış
+## Gameplay
 
-- **WASD**, **Shift** ve **fare** ile hareket edin, koşun ve etrafa bakın. **Sol tık** saldırır. İyileşmediğiniz sürece beş zombi ısırığı oyunu bitirir.
-- **E** ile kapıları açın ve eşya toplayın. **Tab** envanteri, **M** arazi haritasını açar. Çantasız 3, küçük çantayla 6, büyük çantayla 9 eşya taşıyabilirsiniz.
-- Baltayı bazı evlerde bulabilirsiniz. Ağaca üç kez vurup yerdeki 3 odunu **E** ile alın.
-- **B** ile zemin (2 odun), duvar (3), kapılı duvar (4) veya çatı (5) seçin. Sol tıkla yerleştirin. **R** duvarı karonun diğer kenarına alır ve **X** yerleştirmeyi bitirir. Çatı karşılıklı iki duvar gerektirir.
+- Use **WASD** to move, **Shift** to sprint, and the **mouse** to look around. **Left-click** to attack. Five zombie bites end the run unless you heal.
+- Press **E** to open doors and pick up items, **Tab** to open your inventory, and **M** to open the map. You can carry 3 items without a backpack, 6 with a small backpack, or 9 with a large one.
+- Search houses for an axe. Hit a tree three times, then press **E** to collect the 3 wood it drops.
+- Press **B** to select a floor (2 wood), wall (3), wall with a door (4), or roof (5). Left-click to place the piece. Press **R** to move a wall to another edge of the tile and **X** to exit placement mode. Roofs need two opposite walls for support.
 
-Rastgele yol başlangıç noktaları, gruplar hâlinde dolaşan zombiler, tek katlı evler, atölyeler ve merdivenli çiftlik evleri bulunur. Yeni oyun dünya durumunu sıfırlar.
+Each run starts at a random point along a road. Zombies roam in groups, and you can explore cottages, workshops, and two-story farmhouses. Starting a new run resets the world.
 
-## Unity köy sahnesi
+## Unity village scene
 
-`unity/` ayrı bir Unity 6.3 projesidir. `unity/Assets/Environment/Village.glb` dosyası tarayıcıdaki arazinin, yolların, binaların, iç mekânların ve bitki örtüsünün dokulu bir kopyasını içerir. Ağaç ve bitki tekrarları GLB içinde instancing verisiyle saklanır. Hareket, zombi yapay zekâsı, envanter, çarpışmalar ve inşa mantığı tarayıcı sürümünde çalışır. Unity Web derlemesi henüz üretilmedi.
+`unity/` is a separate Unity 6.3 project. The textured browser terrain, roads, buildings, interiors, and vegetation are included in `unity/Assets/Environment/Village.glb`. The GLB uses instancing for repeated trees and vegetation. Movement, zombie AI, inventory, collision, and building are implemented in the browser prototype. A Unity Web build is pending.
 
-1. Unity Hub'da `unity/` klasörünü proje olarak ekleyip `ProjectVersion.txt` dosyasındaki Editor sürümüyle açın.
-2. glTFast paketi içe aktarmayı bitirince **Son Nobet → Open Village Preview** menüsünü kullanın. İlk açılışta köy varlığını, kamerayı ve aydınlatmayı içeren önizleme sahnesi oluşur.
-3. Tarayıcı sahnesini yeniden dışa aktarmak için geliştirme sunucusunu açın. `/?unity-export` adresinde tarayıcı konsolundan `await window.exportUnityVillage()` çağrısı GLB verisini döndürür.
+1. Add the `unity/` folder as a project in Unity Hub and open it with the Editor version listed in `unity/ProjectSettings/ProjectVersion.txt`.
+2. Once glTFast imports the asset, choose **Son Nobet → Open Village Preview**. The first run creates a preview scene with the village, a camera, and lighting.
+3. To export the village again, start the development server, open `/?unity-export`, and call `await window.exportUnityVillage()` in the browser console to obtain the GLB data.
 
-[Unity glTFast Editor içe aktarma kılavuzu](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/ImportEditor.html)
+[Unity glTFast Editor import guide](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/ImportEditor.html)
 
-## Performans ve yayına hazırlık
+## Performance and deployment
 
-Tarayıcı sürümü arazi detaylarını bölgesel GPU gruplarıyla çizer. Uzak çimen ve çalı gruplarını eler ve yüksek çözünürlükte çizim tamponunu yaklaşık 3,7 milyon pikselle sınırlar. Zombiler oyuncuya yakın bölgelerde etkinleşir. Donanım bazında FPS hedefi henüz ölçülmedi.
+The browser prototype draws terrain details in regional GPU batches, skips distant groups of grass and shrubs, and limits the render buffer to about 3.7 million pixels at high resolutions. Zombies activate in regions near the player. Frame rates on target hardware are still unmeasured.
 
-Mevcut web oyununu sunucuda çalıştırmak için `dist/` statik olarak sunulabilir. Unity sürümü hazır olduğunda Web modülünden ayrı bir Release derlemesi alınmalı ve kullanılan sıkıştırmaya uygun sunucu başlıkları ayarlanmalı. Bu prototip tek oyunculudur. [Unity Web dağıtımı](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/building-distribution/deploying)
+The current single-player game can be deployed by serving `dist/` as static files. When the Unity version is ready, create a release build with the Unity Web module and configure the host to serve the correct headers for the chosen compression format. [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/building-distribution/deploying)
