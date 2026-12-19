@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Son Nöbet</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="bite-flash" aria-hidden="true"></div>
+  <div id="hud">
+    <div class="brand" data-text="title">Son Nöbet</div>
+    <div class="stats"><div><small data-text="health">Can</small><strong id="health">100</strong><progress id="health-bar" data-label="health" max="100" value="100"></progress></div><div><small data-text="score">Skor</small><strong id="score">0</strong></div><div><small data-text="wave">Dalga</small><strong id="wave">1</strong></div></div>
+  </div>
+  <div id="crosshair"></div><div id="interaction"></div><div id="weapon-display"><span data-text="weapon">Silah</span> <strong id="weapon">Tabanca</strong> <span>1 / 2 / 3</span></div>
+  <div id="resources"><span data-text="wood">Odun</span> <strong id="wood-count">0</strong></div>
+  <div id="notice" role="status"></div>
+  <div id="hint">WASD <span data-text="move">Hareket</span> · Shift <span data-text="sprint">Koş</span> · <b data-text="leftClick">Sol tık</b> <span data-text="attack">Saldır</span> · E <span data-text="interact">Etkileşim</span> · Tab <span data-text="inventory">Envanter</span> · M <span data-text="map">Harita</span> · B <span data-text="build">İnşa et</span></div>
+  <div id="overlay">
+    <div class="panel">
+      <div class="languages" role="group" aria-label="Dil / Language">
+        <button type="button" data-language="tr" lang="tr">Türkçe</button>
+        <button type="button" data-language="en" lang="en">English</button>
+      </div>
+      <h1 data-text="title">Son Nöbet</h1>
+      <p id="message"></p>
+      <button id="start"><span id="start-label">Oyuna başla</span><span aria-hidden="true">→</span></button>
+      <div class="instructions"><span data-text="mouse">Fare</span> · <span data-text="look">Bakış</span></div>
+    </div>
+  </div>
+  <section id="field-menu" class="hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="field-panel">
+      <header class="field-header">
+        <h2 id="menu-title">Envanter</h2>
+        <div class="field-nav">
+          <button id="show-inventory" type="button"><span data-text="inventory">Envanter</span> <kbd>Tab</kbd></button>
+          <button id="show-map" type="button"><span data-text="map">Harita</span> <kbd>M</kbd></button>
+          <button id="show-build" type="button"><span data-text="build">İnşa et</span> <kbd>B</kbd></button>
+          <button id="resume" type="button" data-text="resume">Oyuna dön</button>
+        </div>
+      </header>
+      <div id="inventory-view">
+        <div class="inventory-meta"><span id="pack-name">Çanta yok</span><strong id="slot-count">1 / 3</strong></div>
+        <div id="inventory-slots" data-label="slots"></div>
+        <div id="item-detail" class="inventory-meta">
+          <span id="selected-item"></span>
+          <button id="use-item" type="button" data-text="useBandage" hidden>Bandajı kullan</button>
+        </div>
+      </div>
+      <div id="map-view" class="hidden">
+        <canvas id="world-map" width="640" height="640" data-label="mapLabel"></canvas>
+        <div class="map-legend"><span class="legend-you" data-text="position">Konumun</span><span class="legend-house" data-text="enterable">Girilebilir ev</span><span class="legend-structure" data-text="construction">Yaptığın yapı</span></div>
+      </div>
+      <div id="build-view" class="hidden">
+        <div class="inventory-meta"><span data-text="choosePart">Yapı parçası seç</span><strong id="build-wood"></strong></div>
+        <div id="build-options"></div>
+        <p class="build-help" data-text="buildHelp"></p>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
