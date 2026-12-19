@@ -22,13 +22,15 @@ Each run starts at a random point along a road. Zombies roam in groups, and you 
 
 ## Unity village scene
 
-`unity/` is a separate Unity 6.3 project. The textured browser terrain, roads, buildings, interiors, and vegetation are included in `unity/Assets/Environment/Village.glb`. The GLB uses instancing for repeated trees and vegetation. Movement, zombie AI, inventory, collision, and building are implemented in the browser prototype. A Unity Web build is pending.
+`unity/` is a Unity 6.7 LTS project. The textured browser terrain, roads, buildings, interiors, and vegetation are included in `unity/Assets/Environment/Village.glb`. The GLB uses instancing for repeated trees and vegetation. Movement, zombie AI, inventory, collision, and building are implemented in the browser prototype. A Unity Web build is pending.
 
 1. Add the `unity/` folder as a project in Unity Hub and open it with the Editor version listed in `unity/ProjectSettings/ProjectVersion.txt`.
-2. Once glTFast imports the asset, choose **Son Nobet → Open Village Preview**. The first run creates a preview scene with the village, a camera, and lighting.
+2. Once glTFast imports the asset, open `Assets/Environment/VillagePreview.unity` or choose **Son Nobet → Open Village Preview**. The scene includes the village, a camera, and lighting.
 3. To export the village again, start the development server, open `/?unity-export`, and call `await window.exportUnityVillage()` in the browser console to obtain the GLB data.
 
 [Unity glTFast Editor import guide](https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/ImportEditor.html)
+
+Unity Pipeline is configured for local editor commands. Run `unity pipeline editors` to check the connection once the project is open.
 
 ## Performance and deployment
 

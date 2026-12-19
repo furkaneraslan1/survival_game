@@ -11,5 +11,6 @@ dist/
 /unity/UserSettings/
 /unity/Build/
 /unity/Builds/
+/unity/.agents/
 *.csproj
 *.sln
