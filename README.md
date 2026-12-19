@@ -1,6 +1,6 @@
 # Last Watch · Survival Game
 
-Last Watch (Son Nöbet) is a third-person zombie survival game set in a rural village with scattered houses and woodland. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
+Last Watch (Son Nöbet) is a third-person zombie survival game set across an 820 m square region with North City, Blackwood forest, Old Village, Pinecross, Eastgate, and Millbrook. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
 
 ## Run locally
 
@@ -13,16 +13,25 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 ## Gameplay
 
-- Use **WASD** to move, **Shift** to sprint, and the **mouse** to look around. **Left-click** to attack. Five zombie bites end the run unless you heal.
+- Use **WASD** to move, **Shift** to sprint, and the **mouse** to look around. You start unarmed with an empty inventory. Find a melee weapon before attacking with **left-click**. Five zombie bites end the run unless you heal.
 - Press **E** to open doors and pick up items, **Tab** to open your inventory, and **M** to open the map. You can carry 3 items without a backpack, 6 with a small backpack, or 9 with a large one.
-- Search houses for an axe. Hit a tree three times, then press **E** to collect the 3 wood it drops.
+- Press **E** near a bicycle to mount. Use **W** to pedal, **A/D** to steer, **S** to brake, **R** to reverse, and **Shift** for more speed. Slow down and press **E** to dismount. The map marks settlements, tree cover, and bicycles.
+- Follow the northern road into North City. The 60 blocks include six shops, Kuzey 17 and 53 homes from the Midnight Streets kit. Use **E** at the original front doors. The three-storey blocks have switchback stairs at the left of the facade.
+- [Start at the backpack demo](http://127.0.0.1:5173/?city). Search the table on the right inside the first apartment. The apartment directly above it has a larger pack. Picking up a better backpack replaces the one on the survivor's back.
+- [Start at Kuzey 17](http://127.0.0.1:5173/?apartment=17) to try the two-storey apartment marked **17** on the map. Press **E** near the door, then walk down the hall, turn left and approach the stairs from the back wall. Expect more infected in the city. Fast paramedics spot you from farther away, while heavy workers take twice as much damage to kill as walkers. Fast cycling attracts nearby infected.
+- Food and water drain faster during exercise. At 25% or below, each slows movement independently. Sprinting depletes stamina in about 12.5 seconds. Walk or stand still until stamina reaches 35% to sprint again. Standing still recovers stamina faster.
+- Find water, milk, soda, apples, bread, and chocolate on tables and shop counters. Select a supply in **Tab** to see its effects, use it, or drop it on foot. Canned food also restores 45 food.
+- Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
+- Search intact houses and doorless ruins for supplies. Hit a tree three times with a looted axe, then press **E** to collect the 3 wood it drops.
 - Press **B** to select a floor (2 wood), wall (3), wall with a door (4), or roof (5). Left-click to place the piece. Press **R** to move a wall to another edge of the tile and **X** to exit placement mode. Roofs need two opposite walls for support.
 
-Each run starts at a random point along a road. Zombies roam in groups, and you can explore cottages, workshops, and two-story farmhouses. Starting a new run resets the world.
+Each run starts at a random point along a road. Follow the intertown roads from Old Village to Pinecross in the northwest or Eastgate in the southeast. The two towns each have six searchable buildings. Intact houses open with **E**, farmhouses have walkable stairs, and four doorless ruins can also be explored. Starting a new run resets loot, constructions, zombies, and bicycle locations.
+
+Follow the southeast dirt track to the abandoned farm. You can enter the barn through its open doors and search the worktable. The farm has its own marker on the field map.
 
 ## Unity village scene
 
-`unity/` is a Unity 6.7 LTS project. The textured browser terrain, roads, buildings, interiors, and vegetation are included in `unity/Assets/Environment/Village.glb`. The GLB uses instancing for repeated trees and vegetation. Movement, zombie AI, inventory, collision, and building are implemented in the browser prototype. A Unity Web build is pending.
+`unity/` is a Unity 6.7 LTS project. The textured browser terrain, roads, buildings, interiors, and vegetation are included in `unity/Assets/Environment/Village.glb`. The GLB uses instancing for repeated trees and vegetation. The Unity Web preview lets you explore the village with a free camera. Survival gameplay runs in the Three.js version.
 
 1. Add the `unity/` folder as a project in Unity Hub and open it with the Editor version listed in `unity/ProjectSettings/ProjectVersion.txt`.
 2. Once glTFast imports the asset, open `Assets/Environment/VillagePreview.unity` or choose **Son Nobet → Open Village Preview**. The scene includes the village, a camera, and lighting.
@@ -32,8 +41,35 @@ Each run starts at a random point along a road. Zombies roam in groups, and you 
 
 Unity Pipeline is configured for local editor commands. Run `unity pipeline editors` to check the connection once the project is open.
 
+### Run the Unity Web preview
+
+With Unity Web Build Support installed, select **Son Nobet → Build Village Web Preview**. Serve the resulting build locally from the repository root:
+
+```bash
+python -m http.server 5174 --bind 127.0.0.1 --directory unity/Builds/VillageWeb
+```
+
+Open [localhost:5174](http://127.0.0.1:5174/). Click the preview to focus it, drag the mouse to look around, and use **WASD** to move. **Q/E** move the camera down or up, **Shift** increases speed, and **1–6** select camera views. Press **4** for the abandoned farm, **5** for Pinecross, and **6** for Eastgate.
+
 ## Performance and deployment
 
-The browser prototype draws terrain details in regional GPU batches, skips distant groups of grass and shrubs, and limits the render buffer to about 3.7 million pixels at high resolutions. Zombies activate in regions near the player. Frame rates on target hardware are still unmeasured.
+The browser prototype uses multi-draw for compatible city meshes when supported, indexes nearby walls, batches repeated city models, draws terrain details in regional GPU batches, skips distant groups of grass and shrubs, and limits the render buffer to about 3.7 million pixels at high resolutions. Zombies activate in regions near the player. The Unity village export caps texture dimensions at 512 pixels to reduce its Web download. Frame rates on target hardware are still unmeasured.
 
-The current single-player game can be deployed by serving `dist/` as static files. When the Unity version is ready, create a release build with the Unity Web module and configure the host to serve the correct headers for the chosen compression format. [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/building-distribution/deploying)
+The single-player game can be deployed by serving `dist/` as static files. The Unity preview also produces static files. For a production Unity Web deployment, configure the host to serve the correct headers for the chosen compression format. [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/building-distribution/deploying)
+
+## Third-party 3D assets
+
+The browser and Unity use the same character models. The game ships an unarmed survivor and two distinct infected characters as optimized GLBs with embedded textures.
+
+- The survivor, infected road worker, and infected paramedic are based on CC0 MakeHuman character data exported with Ara 3D Gen. The bicycle and its synchronized rider animations also come from Ara 3D Gen. Zombie textures were recolored, and the models were simplified for real-time use. [Ara 3D Gen and its licensing notes](https://github.com/olatunde85/3d-gen#licensing) · [MakeHuman](https://github.com/makehumancommunity/makehuman)
+- Zombie idle, walk, and scratch motion incorporates clips from the free CC0 edition of Quaternius’s Universal Animation Library 2, retargeted to the infected characters. [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2)
+- Trees, stumps, ground cover, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.
+- The browser city uses six adapted residential designs from [Midnight Streets: Houses & Shops](https://jericowalang.itch.io/midnight-streets-houses-shops) by Jerico. The free asset license permits modification and use in personal and commercial games, but prohibits standalone redistribution or resale. The game combines these into a compressed scene with distance variants. Original doorway and stair locations are preserved.
+- Backpacks ([small](https://poly.pizza/m/vF7TuXCPDH), [large](https://poly.pizza/m/2g9Jm7kvIU)), [knife](https://poly.pizza/m/N9bfPFP1hr), [axe](https://poly.pizza/m/W0UYZPYSXf), [water bottle](https://poly.pizza/m/KpxDpidn1Z), [first aid kit](https://poly.pizza/m/Hp80p6148W) and [log](https://poly.pizza/m/L4E32Wee6C) by Quaternius, CC0 via Poly Pizza.
+- [Bandage](https://poly.pizza/m/1NDBCuuP_W4) by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Scaled and material colors adapted for gameplay.
+- The earlier Unity preview retains eight buildings from [City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial) by Kenney (CC0), with the palette embedded in each GLB and muted colors in-game.
+- Wheelbarrow by tevy. CC0. [Wheelbarrow](https://tevy.dev/models/wheelbarrow)
+- Walls, doors, windows, roofs, stairs, wagon, and crates from Quaternius’s free Medieval Village MegaKit Standard. CC0. Sixteen modules share one GLB with textures reduced to 1K. The game batches static meshes by material per house and keeps the door leaves movable. [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit)
+- **Abandoned Farm | PSX Environment** by McPato, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adapted GLB keeps the barn, yard props and crops, with resized textures and combined meshes. The farm was placed on the game's terrain and given its own collision and loot. [Original model and download](https://mcpato.itch.io/abandoned-farm-psx-environment-asset)
+- Kuzey 17 uses [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) and [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) from Poly Haven (CC0). The 1K brick color and normal maps are compressed as WebP.
+- Timber, stone, and roof materials from Poly Haven. CC0. [Brown Planks](https://polyhaven.com/a/brown_planks_07) · [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) · [Clay Roof Tiles](https://polyhaven.com/a/clay_roof_tiles)

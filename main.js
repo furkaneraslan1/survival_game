@@ -3,12 +3,21 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { items, drawMap } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
-import { addLandscape, districtCenter, elevation, roads, roadCenter, surface, worldLimit } from './landscape.js';
+import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseHeldTool, reachHandle, updateCharacterModel } from './character-models.js';
+import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
+import { batchVillageParts, loadVillageModels, loadVillageTextures, makeVillageModel, villagePart, villageSurface } from './village-models.js';
+import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
+import { loadSupplies, lootModel } from './supplies.js';
+import { addApartment } from './apartment.js';
+import { addCity } from './city.js';
+import { city, woods, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xa9ae9e);
-scene.fog = new THREE.FogExp2(0xa9ae9e, .0049);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 365);
+const characterKitLoading = loadCharacterKit();
+const villageLoading = Promise.all([loadVillageModels(), loadVillageTextures()]);
+scene.background = new THREE.Color(0xc9c2a9);
+scene.fog = new THREE.FogExp2(0xc9c2a9, .0042);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 540);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 function updateRenderScale() {
@@ -21,20 +30,23 @@ renderer.toneMappingExposure = 1.04;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc7d8e5, 0x61624b, 1.7));
-const sun = new THREE.DirectionalLight(0xffdfae, 2.45);
-const sunOffset = new THREE.Vector3(-15, 28, 12);
+scene.add(new THREE.HemisphereLight(0xc2d5eb, 0x68674e, 1.73));
+const sun = new THREE.DirectionalLight(0xffd4a0, 2.25);
+const sunOffset = new THREE.Vector3(-24, 20, 22);
 sun.position.copy(sunOffset);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.normalBias = .045;
+sun.shadow.bias = -.00015;
 Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35 });
 scene.add(sun, sun.target);
-const sky = new THREE.Mesh(new THREE.SphereGeometry(345, 20, 12), new THREE.ShaderMaterial({
+const sky = new THREE.Mesh(new THREE.SphereGeometry(518, 32, 20), new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: false,
   uniforms: {
     horizon: { value: scene.fog.color },
-    zenith: { value: new THREE.Color(0x576d83) },
+    zenith: { value: new THREE.Color(0x537e9d) },
+    sunDirection: { value: sunOffset.clone().normalize() },
   },
   vertexShader: `
     varying vec3 direction;
@@ -47,9 +59,27 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(345, 20, 12), new THREE.Shad
     varying vec3 direction;
     uniform vec3 horizon;
     uniform vec3 zenith;
+    uniform vec3 sunDirection;
+    float hash21(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+    float skyNoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+                 mix(hash21(i + vec2(0.0, 1.0)), hash21(i + 1.0), f.x), f.y);
+    }
     void main() {
-      float altitude = max(0.0, normalize(direction).y);
-      gl_FragColor = vec4(mix(horizon, zenith, smoothstep(0.0, 0.68, altitude)), 1.0);
+      vec3 view = normalize(direction);
+      float altitude = max(0.0, view.y);
+      float sun = max(0.0, dot(view, sunDirection));
+      vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.69, altitude));
+      vec2 p = view.xz / (.28 + altitude) * 2.9 + vec2(3.2, -1.7);
+      float n = .58 * skyNoise(p) + .28 * skyNoise(p * 2.2) + .14 * skyNoise(p * 4.3);
+      float cloud = smoothstep(.51, .73, n) * smoothstep(.035, .22, altitude);
+      color = mix(color, mix(vec3(.4, .43, .45), vec3(.95, .82, .63), clamp(n * 1.58 - .45, 0.0, 1.0)), cloud * .82);
+      color += vec3(1.0, .65, .32) * (.18 * pow(sun, 9.0) + .6 * pow(sun, 850.0));
+      gl_FragColor = vec4(color, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }
@@ -58,7 +88,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(345, 20, 12), new THREE.Shad
 sky.renderOrder = -10;
 scene.add(sky);
 const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-const forest = addLandscape(scene);
+const assets = await loadSupplies();
+const forest = addLandscape(scene, assets);
 function box(w, h, d, material, x, y, z, parent = scene) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x, y, z);
@@ -68,27 +99,47 @@ function box(w, h, d, material, x, y, z, parent = scene) {
   return mesh;
 }
 const walls = [];
+// Pad buckets for the longest camera ray and for hinged door movement.
+const wallCells = new Map();
+function nearbyWalls(x, z) {
+  return wallCells.get(Math.floor(x / 16) * 1000 + Math.floor(z / 16)) || [];
+}
+function indexWall(bounds) {
+  for (let i = Math.floor((bounds.min.x - 9) / 16); i <= Math.floor((bounds.max.x + 9) / 16); i++) {
+    for (let j = Math.floor((bounds.min.z - 9) / 16); j <= Math.floor((bounds.max.z + 9) / 16); j++) {
+      const key = i * 1000 + j;
+      if (!wallCells.has(key)) wallCells.set(key, []);
+      wallCells.get(key).push(bounds);
+    }
+  }
+}
+function registerWall(bounds) {
+  walls.push(bounds);
+  indexWall(bounds);
+}
 const houses = [];
+const distantHomes = new THREE.Group();
+scene.add(distantHomes);
+const distantWalls = new THREE.BoxGeometry(8, 1, 8);
+const distantRoof = new THREE.CylinderGeometry(0, 6.2, 2.5, 4).rotateY(Math.PI / 4);
 const mapBuildings = [];
 const lootItems = [];
 const structures = new Map();
 const builtDoors = [];
 const logPiles = [];
-const plaster = surface('#898274');
-const masonry = surface('#766c60', 'brick', 3);
+const [villageModels, villageTextures] = await villageLoading;
+const masonry = villageSurface(villageTextures, 'mossy_stone_wall', 2, () => surface('#766c60', 'brick', 3));
 const shingles = surface('#4c4840', 'roof', 3);
-const tileRoof = surface('#705548', 'roof', 3);
+const tileRoof = villageSurface(villageTextures, 'clay_roof_tiles', 2, () => surface('#705548', 'roof', 3));
 const pathGravel = surface('#766953', 'soil', 4);
 const doorWood = surface('#654f38');
 const trim = mat(0xada08a);
 const darkGlass = mat(0x2b3837);
-const floorboards = surface('#786451', 'planks', 2);
-const furnitureWood = surface('#655140', 'planks');
+const floorboards = villageSurface(villageTextures, 'brown_planks_07', 2, () => surface('#786451', 'planks', 2));
+const furnitureWood = villageSurface(villageTextures, 'brown_planks_07', 1, () => surface('#655140', 'planks'));
 const fabric = [mat(0x685043), mat(0x414e45), mat(0x605745)];
 const linen = mat(0xaca697);
 const ceramic = mat(0xb9af94);
-const knifeMetal = mat(0xc6d0c5);
-const packFabric = [mat(0x838859), mat(0xa9784a)];
 const clue = new THREE.MeshStandardMaterial({ color: 0xf0bd68, emissive: 0x8e4e15 });
 const houseLamp = new THREE.PointLight(0xffd3a0, 0, 9);
 scene.add(houseLamp);
@@ -110,51 +161,22 @@ function batchFurniture(group) {
 }
 function placeLoot(type, x, z, y = 1.07) {
   const mesh = new THREE.Group();
-  if (type === 'axe') {
-    addAxe(mesh);
-  } else if (type === 'knife') {
-    box(.1, .07, .45, knifeMetal, 0, 0, -.12, mesh);
-    box(.11, .09, .23, furnitureWood, 0, 0, .21, mesh);
-  } else if (type === 'bandage') {
-    box(.33, .13, .22, linen, 0, .027, 0, mesh);
-    box(.05, .01, .17, fabric[0], 0, .098, 0, mesh);
-    box(.16, .01, .04, fabric[0], 0, .1, 0, mesh);
-  } else {
-    const large = type === 'largePack';
-    box(large ? .55 : .42, large ? .48 : .37, .29, packFabric[Number(large)], 0, .19, 0, mesh);
-    box(.29, .17, .09, fabric[1], 0, .13, -.16, mesh);
-    box(.18, .055, .07, furnitureWood, 0, large ? .46 : .4, 0, mesh);
-  }
+  mesh.add(lootModel(assets, type));
   mesh.position.set(x, y, z);
   scene.add(mesh);
   lootItems.push({ type, mesh, taken: false });
 }
-function addAxe(mesh) {
-  box(.077, .077, .68, furnitureWood, 0, 0, .04, mesh);
-  const head = new THREE.Shape();
-  head.moveTo(-.07, -.36);
-  head.lineTo(.14, -.42);
-  head.quadraticCurveTo(.19, -.27, .144, -.13);
-  head.lineTo(-.07, -.21);
-  head.closePath();
-  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(head, {
-    depth: .05, bevelEnabled: true, bevelThickness: .016, bevelSize: .013, bevelSegments: 1, steps: 1,
-  }), knifeMetal);
-  blade.rotation.x = Math.PI / 2;
-  blade.position.y = .025;
-  blade.castShadow = true;
-  mesh.add(blade);
-}
-
 function addCollider(mesh, walkable = false) {
   mesh.updateWorldMatrix(true, false);
   const bounds = new THREE.Box3().setFromObject(mesh);
   bounds.walkable = walkable;
-  walls.push(bounds);
+  registerWall(bounds);
   return bounds;
 }
-function wall(x, z, width, depth, height = 3.8) {
-  return addCollider(box(width, height, depth, plaster, x, height / 2, z));
+function solidBounds(x, y, z, width, height, depth) {
+  const half = new THREE.Vector3(width / 2, height / 2, depth / 2);
+  const center = new THREE.Vector3(x, y, z);
+  registerWall(new THREE.Box3(center.clone().sub(half), center.add(half)));
 }
 function gabledRoof(x, z, width, depth, height, parent, material = shingles, gableMaterial = masonry) {
   const pitch = .38;
@@ -177,25 +199,17 @@ function gabledRoof(x, z, width, depth, height, parent, material = shingles, gab
     parent.add(panel);
   }
 }
-function windowFrame(x, z, height, side) {
-  box(.14, 1.18, 1.4, trim, x, height, z);
-  box(.16, .98, 1.17, darkGlass, x - side * .07, height, z);
-  box(.1, .98, .06, trim, x - side * .17, height, z);
-}
+const kitPart = (name, ...placement) => villagePart(villageModels, name, ...placement);
 const STOREY = 3.05;
 const STAIR_RUN = 4.65;
-function addStairs(x, z, side, decor, upper) {
+function addStairs(x, z, side, shell, upper) {
   const center = x + side * 2.58;
   const width = 1.72;
   const start = z - 3.38;
   const end = start + STAIR_RUN;
   const left = center - width / 2, right = center + width / 2;
-  const steps = 16;
-  const tread = STAIR_RUN / steps;
-  for (let index = 0; index < steps; index++) {
-    const top = (index + 1) * STOREY / steps;
-    box(width, top, tread, furnitureWood, center, top / 2, start + (index + .5) * tread, decor);
-  }
+  kitPart('Stair_Interior_Solid', shell, center, .12, start, Math.PI,
+    width / 1.768, (STOREY - .12) / 3.028, STAIR_RUN / 3.89);
   function deck(minX, maxX, minZ, maxZ) {
     const slab = box(maxX - minX, .16, maxZ - minZ, floorboards,
       (minX + maxX) / 2, STOREY - .08, (minZ + maxZ) / 2, upper);
@@ -230,37 +244,78 @@ function addTable(decor, x, z, y, width = 1.7) {
   box(.18, .15, .18, ceramic, x - width / 2 + .21, y + 1.07, z + .28, decor);
 }
 
-function house(x, z, side, contents, layout) {
+function house({ x, z, side, lane, loot: contents, layout, district }) {
   const twoStoreys = layout === 'farmhouse';
-  const height = twoStoreys ? STOREY + 2.92 : layout === 'workshop' ? 3.44 : 3.72;
+  const groundHeight = twoStoreys ? STOREY : layout === 'workshop' ? 3.12 : 3.38;
+  const height = twoStoreys ? STOREY + 2.92 : groundHeight;
   const front = x - side * 4;
-  box(8, .12, 8, floorboards, x, .06, z);
-  wall(x + side * 4, z, .3, 8, height);
-  wall(x, z - 4, 8, .3, height);
-  wall(x, z + 4, 8, .3, height);
-  wall(front, z - 2.65, .3, 2.7, height);
-  wall(front, z + 2.65, .3, 2.7, height);
-  addCollider(box(.3, height - 2.6, 2.6, plaster, front, (height + 2.6) / 2, z));
+  const halfOpening = .81;
+  const doorHeight = 2.25 * groundHeight / 3.123;
+  const shell = new THREE.Group();
+  shell.name = layout;
+  scene.add(shell);
+  const floor = box(8, .12, 8, floorboards, x, .06, z);
+  solidBounds(x + side * 4, height / 2, z, .27, height, 8);
+  solidBounds(x, height / 2, z - 4, 8, height, .27);
+  solidBounds(x, height / 2, z + 4, 8, height, .27);
+  for (const end of [-1, 1]) {
+    solidBounds(front, height / 2, z + end * (4 + halfOpening) / 2, .27, height, 4 - halfOpening);
+  }
+  solidBounds(front, (height + doorHeight) / 2, z, .27, height - doorHeight, 2 * halfOpening);
+
+  function panel(px, pz, rotation, width, bottom, wallHeight, style, feature) {
+    const scaleX = width / 2, scaleY = wallHeight / 3.123;
+    kitPart(`Wall_${style}_${feature}`, shell, px, bottom, pz, rotation, scaleX, scaleY);
+    if (feature === 'Window_Wide_Flat') {
+      kitPart('Window_Wide_Flat1', shell, px, bottom, pz, rotation, scaleX, scaleY);
+    }
+  }
+  for (const bottom of twoStoreys ? [0, STOREY] : [0]) {
+    const wallHeight = bottom ? height - bottom : groundHeight;
+    const style = layout === 'workshop' || (twoStoreys && !bottom) ? 'UnevenBrick' : 'Plaster';
+    for (const face of [-1, 1]) {
+      const wallX = x - face * 4;
+      const rotation = face * Math.PI / 2;
+      const feature = face === side && !bottom ? 'Door_Flat' : 'Straight';
+      panel(wallX, z, rotation, 2.5, bottom, wallHeight, style, feature);
+      for (const edge of [-1, 1]) {
+        panel(wallX, z + edge * 2.625, rotation, 2.75, bottom, wallHeight, style,
+          face === side || bottom ? 'Window_Wide_Flat' : 'Straight');
+      }
+      for (const offset of [-3, -1, 1, 3]) {
+        const feature = Math.abs(offset) === 1 && (bottom || layout === 'cottage')
+          ? 'Window_Wide_Flat' : style === 'Plaster' && district ? 'WoodGrid' : 'Straight';
+        panel(x + offset, z - face * 4, face === 1 ? 0 : Math.PI, 2, bottom, wallHeight, style, feature);
+      }
+    }
+  }
   const roof = new THREE.Group();
+  roof.name = `${layout} roof`;
   scene.add(roof);
-  gabledRoof(x, z, 8, 8, height, roof, layout === 'workshop' ? shingles : tileRoof);
-  if (layout !== 'workshop') box(.75, 1.35, .7, masonry, x + side * 2, height + .75, z + 2.65, roof);
-  for (const offset of [-2.65, 2.65]) {
-    windowFrame(front - side * .16, z + offset, 1.8, side);
-    if (twoStoreys) windowFrame(front - side * .16, z + offset, STOREY + 1.62, side);
+  const roofRotation = layout === 'workshop' ? Math.PI / 2 : 0;
+  const pitch = layout === 'workshop' ? .39 : .53;
+  kitPart('Roof_RoundTiles_8x8', roof, x, height, z, roofRotation, .92, pitch, .92);
+  for (const end of [-1, 1]) {
+    kitPart('Roof_Front_Brick8', roof, x + Math.sin(roofRotation) * end * 4, height,
+      z + Math.cos(roofRotation) * end * 4, roofRotation + (end > 0 ? Math.PI : 0), .96, pitch);
   }
-  if (layout === 'workshop') {
-    box(.25, .31, 3.12, furnitureWood, front - side * .37, 2.65, z);
+  if (layout !== 'workshop') {
+    kitPart('Prop_Chimney', roof, x + side * 2.15, height - .45, z + 2.4, .05, .73, .9, .73);
   }
-  box(1.5, .09, 2.9, masonry, front - side * .65, .045, z);
-  const approach = box(5.1, .028, 1.48, pathGravel, front - side * 3.43, .03, z);
+  if (twoStoreys) {
+    kitPart('Roof_Dormer_RoundTile', roof, x - side * 2.75, height + 1.5, z - .9,
+      side === 1 ? 0 : Math.PI, .9, .79, .87);
+  }
+  const approachLength = Math.max(1, Math.abs(front - lane) - (district ? 1.8 : 2.6));
+  const approach = box(approachLength, .028, 1.65, pathGravel, front - side * approachLength / 2, .018, z);
   approach.name = 'House approach';
   const hinge = new THREE.Group();
-  hinge.position.set(front, 0, z - 1.25);
+  const doorScale = 2 * halfOpening / 1.118;
+  hinge.position.set(front, .035, z - halfOpening);
   scene.add(hinge);
-  const door = box(.16, 2.6, 2.5, doorWood, 0, 1.3, 1.25, hinge);
+  const door = kitPart('Door_4_Flat', hinge, 0, 0, .046 * doorScale, -Math.PI / 2,
+    doorScale, (doorHeight - .04) / 2.127, 1);
   const doorBounds = addCollider(door);
-  box(.25, .13, .13, trim, -side * .12, 1.2, 2.1, hinge);
 
   const decor = new THREE.Group(), upper = new THREE.Group();
   scene.add(decor);
@@ -269,7 +324,7 @@ function house(x, z, side, contents, layout) {
   let tableX = x + side * 1.35, tableZ = z, tableY = 0;
   let stairs;
   if (twoStoreys) {
-    stairs = addStairs(x, z, side, decor, upper);
+    stairs = addStairs(x, z, side, shell, upper);
     addTable(decor, x - side * 1.8, z + 2.45, 0);
     addCabinet(decor, x - side * 3.35, z - 2.46, 0);
     box(2.8, .035, 1.95, style, x - side * 1.36, .14, z + .94, decor);
@@ -286,7 +341,7 @@ function house(x, z, side, contents, layout) {
     addTable(decor, tableX, tableZ, 0, 1.92);
     addCabinet(decor, x + side * 3.4, z + 2.63, 0);
     for (const offset of [-.58, .58]) {
-      addCollider(box(.78, .62, .8, furnitureWood, x - side * 2.45 + offset, .43, z - 2.94, decor));
+      addCollider(kitPart('Prop_Crate', shell, x - side * 2.45 + offset, .12, z - 2.94, 0, .73, .62, .73));
     }
     box(2.4, .055, .8, style, x - side * 2.08, .15, z + 1.64, decor);
   } else {
@@ -299,43 +354,170 @@ function house(x, z, side, contents, layout) {
   }
   const tableGroup = twoStoreys ? upper : decor;
   box(.22, .24, .22, clue, tableX + side * .55, tableY + 1.13, tableZ - .31, tableGroup);
+  batchVillageParts(shell);
+  batchVillageParts(roof);
   batchFurniture(decor);
   if (twoStoreys) batchFurniture(upper);
   contents.forEach((type, i) =>
     placeLoot(type, tableX + (i - (contents.length - 1) / 2) * .55, tableZ, tableY + 1.07));
-  houses.push({ x, z, front, side, hinge, roof, decor, upper, stairs, doorBounds, door, open: false, layout });
+  const ration = ['water', 'bread', 'milk', 'apple', 'soda', 'chocolate'][houses.length % 6];
+  placeLoot(ration, tableX - side * .59, tableZ + .2, tableY + 1.07);
+  const proxy = new THREE.Group();
+  const facade = new THREE.Mesh(distantWalls, masonry);
+  facade.scale.y = height;
+  facade.position.set(x, height / 2, z);
+  const cap = new THREE.Mesh(distantRoof, tileRoof);
+  cap.position.set(x, height + 1.25, z);
+  proxy.add(facade, cap);
+  proxy.visible = false;
+  distantHomes.add(proxy);
+  houses.push({ x, z, front, side, hinge, roof, decor, upper, stairs, doorBounds, door, open: false, layout,
+    proxy, details: [shell, hinge, approach, floor] });
   mapBuildings.push({ x, z, width: 8, depth: 8, enterable: true });
 }
-for (const [side, z, central, loot, layout] of [
-  [-1, -222, true, ['smallPack'], 'farmhouse'], [1, -124, true, ['axe'], 'workshop'], [-1, -47, true, [], 'cottage'],
-  [1, 63, true, ['axe'], 'farmhouse'], [-1, 137, true, ['knife'], 'cottage'], [1, 223, true, [], 'workshop'],
-  [-1, -226, false, ['bandage'], 'cottage'], [-1, -109, false, ['axe'], 'workshop'], [-1, 113, false, ['largePack'], 'farmhouse'],
-  [1, -197, false, [], 'workshop'], [1, -52, false, ['bandage'], 'farmhouse'], [1, 164, false, ['axe'], 'cottage'],
-]) {
-  house(central ? roadCenter(z) + side * 14 : districtCenter(side, z) + side * 15, z, side, loot, layout);
-}
-for (const side of [-1, 1]) {
-  for (const z of [-268, 110, 269].map(z => z + side * 7)) {
-    const width = 6.8 + Math.random() * 3;
-    const depth = 7.5 + Math.random() * 2;
-    const height = 3.3 + Math.random() * 2;
-    const x = roadCenter(z) + side * (12 + Math.random() * 6);
-    const building = box(width, height, depth, masonry, x, height / 2, z);
-    addCollider(building);
-    mapBuildings.push({ x, z, width, depth, enterable: false });
-    gabledRoof(x, z, width, depth, height, scene);
-    const facade = x - side * width / 2;
-    windowFrame(facade, z - 2.15, 1.6, side);
-    windowFrame(facade, z + 2.15, 1.6, side);
-    box(.18, 2.25, 1.12, doorWood, facade - side * .08, 1.125, z);
+houseLots.forEach(house);
+
+function ruinedHouse(x, z, type, roofIntact) {
+  const group = new THREE.Group();
+  group.name = 'Abandoned timber house';
+  group.position.set(x, elevation(x, z), z);
+  scene.add(group);
+  box(7.3, .11, 6.2, floorboards, 0, .055, 0, group);
+  addCollider(box(7.2, 1.9, .23, furnitureWood, 0, .95, -3.1, group));
+  addCollider(box(.23, 2.6, 5.8, floorboards, -3.6, 1.3, -.12, group));
+  addCollider(box(.23, 1.05, 2.9, furnitureWood, 3.6, .53, -1.55, group));
+  addCollider(box(1.9, 2.4, .22, floorboards, -2.58, 1.2, 3.05, group));
+  addCollider(box(1.4, 1.1, .22, floorboards, 2.78, .55, 3.05, group));
+  for (const px of [-3.5, .3, 3.4]) box(.21, 2.67, .21, doorWood, px, 1.34, -2.98, group);
+  box(3.48, .22, .25, doorWood, -1.68, 2.42, 3.02, group);
+  const brace = box(.15, 2.25, .18, furnitureWood, 2.96, .87, .83, group);
+  brace.rotation.z = .68;
+  if (roofIntact) {
+    const panel = box(3.5, .18, 6.65, shingles, -1.9, 2.82, -.18, group);
+    panel.rotation.z = .29;
   }
+  for (let i = 0; i < 7; i++) {
+    const board = box(.19, .055, .9 + i % 3 * .28, i % 2 ? floorboards : furnitureWood,
+      2.4 + Math.sin(i * 2) * .66, .15 + i * .015, -1.25 + i * .46, group);
+    board.rotation.y = i * .78;
+  }
+  addCollider(kitPart('Prop_Crate', group, -1.65, .11, -1.56, .08, .98, .62, .82));
+  batchVillageParts(group);
+  if (type) placeLoot(type, x - 1.65, z - 1.56, group.position.y + .8);
+  mapBuildings.push({ x, z, width: 7.3, depth: 6.2, enterable: true, ruin: true });
 }
-if (import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export')) {
-  const gameplayObjects = new Set([sky, sun.target, ...lootItems.map(item => item.mesh)]);
+for (const lot of ruinLots) ruinedHouse(...lot);
+
+function villageSquare({ x, z, width, depth }) {
+  const group = new THREE.Group();
+  group.name = 'Village square';
+  group.position.set(x, elevation(x, z), z);
+  scene.add(group);
+  box(width, .075, depth, pathGravel, 0, .04, 0, group);
+  for (let course = 0; course < 3; course++) {
+    for (let i = 0; i < 10; i++) {
+      const angle = (i + course * .5) / 10 * Math.PI * 2;
+      const stone = box(.72, .28, .29, masonry,
+        Math.sin(angle) * 1.05, .18 + course * .275, Math.cos(angle) * 1.05, group);
+      stone.rotation.y = angle;
+    }
+  }
+  const well = box(1.58, .18, 1.58, darkGlass, 0, .14, 0, group);
+  addCollider(well);
+  for (const side of [-1, 1]) box(.19, 2.15, .19, furnitureWood, side * 1.06, 1.2, 0, group);
+  const wellRoof = new THREE.Group();
+  group.add(wellRoof);
+  gabledRoof(0, 0, 2.7, 2, 2.27, wellRoof, tileRoof, floorboards);
+  for (const [px, pz] of [[4.5, -2.3], [-4.3, 2.2]]) {
+    for (const side of [-1, 1]) for (const end of [-1, 1])
+      box(.13, 2.2, .13, doorWood, px + side * 1.15, 1.12, pz + end * .72, group);
+    const canopy = box(2.7, .11, 1.98, fabric[2], px, 2.19, pz, group);
+    canopy.rotation.x = -.11;
+    addCollider(box(2.14, .16, .96, floorboards, px, .88, pz, group));
+    for (let i = 0; i < 3; i++) box(.36, .25, .38, furnitureWood, px - .7 + i * .62, 1.06, pz, group);
+  }
+  batchVillageParts(group);
+}
+villageSquare(marketSquare);
+for (const town of towns) villageSquare({ x: town.x + 13, z: town.z + 8, width: 13, depth: 10 });
+
+function placeVillageProp(name, x, z, width, rotation) {
+  const group = makeVillageModel(villageModels, name, width, rotation);
+  group.position.set(x, elevation(x, z), z);
+  scene.add(group);
+  addCollider(group);
+}
+
+placeVillageProp('Prop_Wagon', 23.5, -8.8, 4, .2);
+placeVillageProp('Wheelbarrow', 13.5, -7.1, 1.5, .74);
+placeVillageProp('Wheelbarrow', -24.4, 34.4, 1.5, -1.13);
+
+function addAbandonedFarm() {
+  const { x, z, scale } = farmSite;
+  const farm = villageModels.get('Abandoned Farm');
+  farm.name = 'Abandoned Farm';
+  farm.position.set(x, elevation(x, z), z);
+  farm.rotation.y = Math.PI;
+  farm.scale.setScalar(scale);
+  farm.traverse(mesh => {
+    if (mesh.isMesh) {
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+    }
+  });
+  scene.add(farm);
+
+  function obstacle(minX, maxX, minZ, maxZ, height) {
+    solidBounds(x - (minX + maxX) * scale / 2, farm.position.y + height * scale / 2,
+      z - (minZ + maxZ) * scale / 2, (maxX - minX) * scale, height * scale, (maxZ - minZ) * scale);
+  }
+  for (const [minX, maxX, minZ, maxZ, height] of [
+    [-7.2, -6.8, -22.15, .18, 5],
+    [6.8, 7.2, -22.15, .18, 5],
+    [-7.15, 7.15, -22.2, -21.8, 5],
+    [-7.15, -2.8, -.24, .24, 5],
+    [2.8, 7.15, -.24, .24, 5],
+    [-7, -3, -18.22, -17.94, 4],
+    [-3.17, -2.83, -22, -18, 4],
+    [-3.47, -3.15, -15.95, -1.88, 1.32],
+    [3.25, 3.58, -22, -.1, 1.32],
+    [-4.74, -3.2, -18.9, -18.3, .85],
+    [-.92, 1.11, -21.3, -18.7, .85],
+    [3.8, 5.8, .15, 1.4, 2.2],
+    [18.5, 22.95, 1.85, 6.45, 3.15],
+    [19.85, 20.18, -15, -1.05, 1.3],
+    [7.05, 20, -15.19, -14.88, 1.3],
+    [11.14, 19.95, -1.21, -.86, 1.3],
+  ]) obstacle(minX, maxX, minZ, maxZ, height);
+  // The two barn doors are propped open at different angles.
+  for (const [x1, z1, x2, z2] of [[-2.8, 0, -.49, 1.61], [2.77, 0, 1.37, 2.44]]) {
+    const steps = 8;
+    for (let i = 0; i < steps; i++) {
+      const t = (i + .5) / steps;
+      const px = THREE.MathUtils.lerp(x1, x2, t);
+      const pz = THREE.MathUtils.lerp(z1, z2, t);
+      obstacle(px - .16, px + .16, pz - .16, pz + .16, 3.65);
+    }
+  }
+  placeLoot('bandage', x + .1, z + 19.7 * scale, farm.position.y + .86 * scale);
+  mapBuildings.push({ x, z: z + 11 * scale, width: 14.4 * scale, depth: 22 * scale, enterable: true, farm: true });
+}
+addAbandonedFarm();
+const exportingVillage = import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export');
+const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = await addCity(scene, {
+  box, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
+  addCollider, multiDraw: !exportingVillage && renderer.extensions.has('WEBGL_multi_draw'),
+});
+const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
+  placeLoot, mapBuildings, floorboards, furnitureWood, storey: STOREY });
+const urbanDoors = [pilot.door, ...cityDoors];
+const doors = [...houses, ...urbanDoors];
+if (exportingVillage) {
+  const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh)]);
   const worldObjects = scene.children.filter(object => !gameplayObjects.has(object));
   window.exportUnityVillage = async () => {
     const { exportVillage } = await import('./unity-export.js');
-    return exportVillage(worldObjects);
+    return exportVillage([...worldObjects, ...bicycles.map(bike => bike.root)]);
   };
 }
 const BUILD_TILE = 3;
@@ -391,8 +573,22 @@ function createStructure(site) {
   }
   structures.set(key, { type, base, group, bounds: walls.slice(limit), door, marker });
 }
-function person(zombie = false) {
+function person(zombie = false, medic = false) {
   const group = new THREE.Group();
+  const model = zombie ? characterKit[medic ? 2 : 1] || characterKit[1] : characterKit[0];
+  if (model) {
+    if (!zombie) {
+      group.userData.arms = [-.343, .343].map(x => {
+        const arm = new THREE.Group();
+        arm.position.set(x, 1.6, 0);
+        group.add(arm);
+        return arm;
+      });
+    }
+    addCharacterModel(group, model, zombie);
+    scene.add(group);
+    return group;
+  }
   function part(geometry, material, x, y, z, parent = group) {
     const part = new THREE.Mesh(geometry, material);
     part.position.set(x, y, z);
@@ -464,7 +660,8 @@ function person(zombie = false) {
   scene.add(group);
   return group;
 }
-function animatePerson(person, moving, time, zombie = false) {
+function animatePerson(person, moving, time, dt, zombie = false, running = false) {
+  if (updateCharacterModel(person, dt, moving, running)) return;
   const swing = moving ? Math.sin(time * 8) * .55 : 0;
   person.userData.limbs[0].rotation.x = swing;
   person.userData.limbs[1].rotation.x = -swing;
@@ -472,16 +669,95 @@ function animatePerson(person, moving, time, zombie = false) {
   person.userData.arms[1].rotation.x = zombie ? -1.1 - swing * .2 : swing;
 }
 function blocked(x, z, radius = .35, base = elevation(x, z)) {
-  return walls.some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
+  return nearbyWalls(x, z).some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
     x > w.min.x - radius && x < w.max.x + radius && z > w.min.z - radius && z < w.max.z + radius) ||
-    forest.treesNear(x, z, radius + .48).some(tree =>
-      tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.size * .24);
+    forest.treesNear(x, z, radius + .78).some(tree =>
+      tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.size * .44);
 }
-function setDoor(house, open) {
-  house.open = open;
-  house.hinge.rotation.y = open ? (house.swing ?? -house.side) * Math.PI / 2 : 0;
-  house.door.updateWorldMatrix(true, false);
-  house.doorBounds.setFromObject(house.door);
+const velocity = new THREE.Vector3();
+const handlePoint = new THREE.Vector3();
+let doorMotion = null;
+function rotateDoor(door, angle) {
+  door.hinge.rotation.y = angle;
+  door.door.updateWorldMatrix(true, true);
+  door.doorBounds.setFromObject(door.door);
+  door.sync?.();
+}
+function setDoor(door, open) {
+  door.open = open;
+  rotateDoor(door, open ? (door.swing ?? -door.side) * Math.PI / 2 : 0);
+}
+function beginDoor(door) {
+  if (doorMotion || meleeSwing !== null) return;
+  const side = Math.sign(player.position.z - door.z) || 1;
+  const across = Math.sign(player.position.x - door.front) || 1;
+  if (!door.open && door.hinge.rotation.y === 0) door.swing = door.side ? -across : side;
+  const reach = (door.pilot || door.native) && !door.open && door.hinge.rotation.y === 0;
+  const stepBack = door.open && (door.side ? door.swing === across : door.swing === -side);
+  const facing = side > 0 ? 0 : Math.PI;
+  const stand = new THREE.Vector3(door.front + (door.native ? .1 : .2), player.position.y,
+    door.z + side * (door.native ? .62 : .57));
+  if (stepBack) {
+    stand.copy(player.position);
+    if (door.side) stand.x = door.front + across * 2.08;
+    else if (door.native && side > 0 && door.base > 1) {
+      stand.x = door.front + 1.15;
+      stand.z = door.z + .85;
+    } else stand.z = door.z + side * 2.08;
+  }
+  if (reach && !clearMeleePath(player.position, stand)) return;
+  doorMotion = { door, side, reach, stepBack, facing, stand, time: 0, approach: 0,
+    start: door.hinge.rotation.y, end: door.open ? 0 : (door.swing ?? -door.side) * Math.PI / 2 };
+  if (reach) updateWeapon();
+  velocity.setScalar(0);
+}
+function finishDoor() {
+  const { reach } = doorMotion;
+  doorMotion = null;
+  if (reach) updateWeapon();
+}
+function advanceDoor(dt) {
+  const state = doorMotion;
+  const { door, reach, side, stand } = state;
+  if (reach || state.stepBack) {
+    if (reach) turnPlayer(state.facing, dt, 18);
+    const toStand = stand.clone().sub(player.position);
+    toStand.y = 0;
+    if (toStand.lengthSq() > .0025) {
+      state.approach += dt;
+      if (state.approach > 1.1) return finishDoor();
+      moveOnGround(player.position, toStand.clampLength(0, 2.55 * dt));
+      updateCharacterModel(player, dt, true, false, 1.2);
+      return;
+    }
+  }
+  state.time += dt;
+  const delay = reach ? .27 : 0;
+  const t = THREE.MathUtils.smoothstep(state.time - delay, 0, .48);
+  const previous = door.hinge.rotation.y;
+  rotateDoor(door, THREE.MathUtils.lerp(state.start, state.end, t));
+  if (touchesDoor(door, player.position) || zombies.some(z => touchesDoor(door, z.mesh.position))) {
+    // Stop at contact and let the next interaction resume the same swing.
+    rotateDoor(door, previous);
+    finishDoor();
+    return;
+  }
+  updateCharacterModel(player, dt, false);
+  if (reach) {
+    if (door.native) handlePoint.set(.82, 1.04, side * .14);
+    else handlePoint.set(1.3, 1.05, side * .16);
+    door.hinge.localToWorld(handlePoint);
+    const contact = THREE.MathUtils.smoothstep(state.time, 0, delay);
+    reachHandle(player, handlePoint, contact * (1 - THREE.MathUtils.smoothstep(t, 0, .55)), side < 0);
+  }
+  if (t === 1) {
+    door.open = !door.open;
+    finishDoor();
+  }
+}
+function turnPlayer(angle, dt, response) {
+  const delta = angle - player.rotation.y;
+  player.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-response * dt));
 }
 function touchesDoor(house, position) {
   const { min, max } = house.doorBounds;
@@ -490,6 +766,7 @@ function touchesDoor(house, position) {
     position.z > min.z - .35 && position.z < max.z + .35;
 }
 function stairHouseAt(x, z) {
+  if (Math.abs(x - pilot.x) < 8 && Math.abs(z - pilot.z) < 8) return pilot;
   return houses.find(h => h.stairs && Math.abs(x - h.x) < 3.91 && Math.abs(z - h.z) < 3.91);
 }
 function stairHeight({ center, width, start, end }, x, z) {
@@ -498,16 +775,23 @@ function stairHeight({ center, width, start, end }, x, z) {
 }
 function canWalkAt(x, z, base) {
   if (blocked(x, z, .35, base)) return false;
+  if (inCity(x, z) && Math.max(Math.abs(x - pilot.x), Math.abs(z - pilot.z)) > 8) {
+    return Math.abs((cityFloorAt(x, z, base) ?? 0) - base) < .49;
+  }
   const house = stairHouseAt(x, z);
+  if (house === pilot && z < pilot.stairs.start && base > STOREY - .18) return true;
   const height = house ? stairHeight(house.stairs, x, z) : null;
   return height === null || Math.abs(height - base) < .46;
 }
 function walkingHeight(x, z, previousHeight) {
   const house = stairHouseAt(x, z);
   if (house) {
+    if (house === pilot && z < pilot.stairs.start && previousHeight > STOREY - .18) return STOREY;
     const height = stairHeight(house.stairs, x, z);
     return height ?? (previousHeight > STOREY - .18 ? STOREY : .12);
   }
+  const streetFloor = cityFloorAt(x, z, previousHeight);
+  if (streetFloor !== null) return streetFloor;
   const floor = structures.get(tileKey('floor', Math.floor(x / BUILD_TILE), Math.floor(z / BUILD_TILE)));
   return floor ? floor.base + buildPieces.floor.height : elevation(x, z);
 }
@@ -518,19 +802,19 @@ function moveOnGround(position, step) {
   if (canWalkAt(position.x, z, position.y)) position.z = z;
   position.y = walkingHeight(position.x, position.z, position.y);
 }
+const characterKit = await characterKitLoading;
+const bicycles = await loadBicycles(scene);
 const player = person();
-const knifeArm = player.userData.arms[0];
+const knifeArm = player.userData.arms[1];
 knifeArm.rotation.order = 'YXZ';
 const heldKnife = new THREE.Group();
-box(.09, .11, .22, mat(0x3f3027), 0, 0, .04, heldKnife);
-box(.14, .08, .05, mat(0x888e84), 0, 0, -.08, heldKnife);
-box(.08, .045, .38, mat(0xd3ded8), 0, 0, -.28, heldKnife);
+heldKnife.add(lootModel(assets, 'knife', true));
 heldKnife.position.set(0, -.75, -.05);
 heldKnife.rotation.x = -Math.PI / 2;
 knifeArm.add(heldKnife);
 heldKnife.visible = false;
 const heldAxe = new THREE.Group();
-addAxe(heldAxe);
+heldAxe.add(lootModel(assets, 'axe', true));
 heldAxe.position.copy(heldKnife.position);
 heldAxe.rotation.copy(heldKnife.rotation);
 knifeArm.add(heldAxe);
@@ -540,18 +824,47 @@ const MAX_HEALTH = 100;
 const BITE_DAMAGE = 20;
 const BITE_RANGE = 1.5;
 const BITE_WINDUP = .32;
-const meleeTimings = { knife: { duration: .44, impact: .16 }, axe: { duration: .7, impact: .33 } };
+const meleeTimings = { knife: { duration: .48, impact: .19 }, axe: { duration: .91, impact: .43 } };
 const FALL_DURATION = .72;
 const zombies = [];
 const corpses = [];
 const keys = {};
-const inventory = ['gun'];
+const inventory = [];
+const vitals = freshVitals();
+const meters = ['hunger', 'thirst', 'stamina'].map(key => document.getElementById(key));
+const condition = document.getElementById('condition');
+const dropItem = document.getElementById('drop-item');
+function showVitals() {
+  for (const meter of meters) {
+    const value = Math.ceil(vitals[meter.id]);
+    if (meter.value !== value) meter.value = value;
+    meter.parentElement.classList.toggle('low', meter.id === 'stamina' ? vitals.exhausted : value <= 25);
+  }
+  const message = vitals.exhausted ? t('rest') : vitals.hunger <= 25 || vitals.thirst <= 25 ? t('slow') : '';
+  if (condition.textContent !== message) condition.textContent = message;
+}
 let backpack = null;
-let equipped = 'gun', animationTime = 0;
+const packMount = new THREE.Group();
+const spine = player.userData.characterRig?.model.getObjectByName('Spine2');
+(spine || player).add(packMount);
+if (spine) packMount.rotation.set(-.12, Math.PI, 0);
+function wearPack(type) {
+  backpack = type;
+  packMount.clear();
+  if (!type) return;
+  const pack = lootModel(assets, type);
+  pack.position.y = -pack.scale.y / 2;
+  const offset = .105 + pack.scale.z * .41;
+  if (spine) packMount.position.set(0, .085, -offset);
+  else packMount.position.set(0, 1.32, offset);
+  packMount.add(pack);
+}
+let equipped = null, animationTime = 0;
+let mounted = null;
 let selectedSlot = 0, openMenu = null, inventoryMessage = '';
 let meleeSwing = null, meleeAim = 0, lastBite = -Infinity;
 let wood = 0, buildMode = null, buildRotation = 0, noticeUntil = 0;
-let yaw = 0, pitch = .16, health = MAX_HEALTH, score = 0, wave = 1, populationTick = 0, lastShot = 0, playing = false;
+let yaw = 0, pitch = .16, health = MAX_HEALTH, score = 0, wave = 1, populationTick = 0, playing = false;
 const overlay = document.querySelector('#overlay');
 const healthEl = document.querySelector('#health');
 const healthBar = document.querySelector('#health-bar');
@@ -585,12 +898,12 @@ for (const choice of document.querySelectorAll('[data-language]')) {
   choice.addEventListener('click', () => {
     applyLanguage(choice.dataset.language);
     updateStartScreen();
-    weaponEl.textContent = t(equipped);
+    weaponEl.textContent = t(equipped || 'unarmed');
   });
 }
 applyLanguage();
 updateStartScreen();
-weaponEl.textContent = t(equipped);
+weaponEl.textContent = t(equipped || 'unarmed');
 
 function capacity() {
   return backpack ? items[backpack].capacity : 3;
@@ -605,11 +918,13 @@ function selectSlot(index) {
   if (!type) return;
   selectedSlot = index;
   inventoryMessage = '';
-  if (type !== 'bandage') equip(type);
+  if (meleeTimings[type]) equip(type);
   renderInventory();
   slots.children[index]?.focus();
 }
 function renderInventory() {
+  document.getElementById('inventory-vitals').textContent = meters.map(({ id }) =>
+    t(id) + ' ' + Math.ceil(vitals[id]) + '%').join(' · ');
   document.querySelector('#slot-count').textContent = inventory.length + ' / ' + capacity();
   document.querySelector('#pack-name').textContent = backpack ? t(backpack) : t('bagNone');
   slots.replaceChildren();
@@ -630,18 +945,48 @@ function renderInventory() {
   }
   const type = inventory[selectedSlot];
   document.querySelector('#selected-item').textContent = inventoryMessage || (type ? t(type) + ' · ' + t(items[type].type) : '');
-  useItem.hidden = type !== 'bandage';
-  useItem.disabled = health >= MAX_HEALTH;
+  const item = items[type];
+  dropItem.hidden = !item || Boolean(mounted);
+  useItem.hidden = !(item?.heal || item?.wood || item?.hunger || item?.thirst);
+  useItem.disabled = !(item?.wood || (item?.heal && health < MAX_HEALTH) || canConsume(vitals, item));
+  if (!useItem.hidden) useItem.textContent = t('useSupply', t(type));
 }
-useItem.addEventListener('click', () => {
-  if (inventory[selectedSlot] !== 'bandage' || health >= MAX_HEALTH) return;
-  health = Math.min(MAX_HEALTH, health + 20);
-  updateHealth();
+function removeSelected() {
   inventory.splice(selectedSlot, 1);
-  selectedSlot = Math.min(selectedSlot, inventory.length - 1);
-  inventoryMessage = t('bandageUsed', health);
+  selectedSlot = Math.max(0, Math.min(selectedSlot, inventory.length - 1));
   renderInventory();
   slots.children[selectedSlot]?.focus();
+}
+dropItem.addEventListener('click', () => {
+  const type = inventory[selectedSlot];
+  const loot = lootItems.find(item => item.type === type && item.taken);
+  if (!loot || mounted) return;
+  loot.origin ??= loot.mesh.position.clone();
+  loot.mesh.position.copy(player.position);
+  loot.mesh.position.y += .16;
+  loot.taken = false;
+  loot.mesh.visible = true;
+  if (equipped === type) {
+    equipped = null;
+    updateWeapon();
+  }
+  inventoryMessage = '';
+  removeSelected();
+});
+useItem.addEventListener('click', () => {
+  const type = inventory[selectedSlot];
+  const item = items[type];
+  if (canConsume(vitals, item) || (item?.heal && health < MAX_HEALTH)) {
+    consume(vitals, item);
+    health = Math.min(MAX_HEALTH, health + (item.heal || 0));
+    updateHealth();
+    showVitals();
+    inventoryMessage = item.hunger || item.thirst ? t('consumed', t(type)) : t('healthRestored', health);
+  } else if (item?.wood) {
+    updateWood(item.wood);
+    inventoryMessage = t('supplyWood', item.wood);
+  } else return;
+  removeSelected();
 });
 function clearKeys() {
   for (const key in keys) keys[key] = false;
@@ -668,6 +1013,7 @@ function fillBuildMenu() {
   }
 }
 function showMenu(name) {
+  if (name === 'build' && (mounted || doorMotion)) return;
   if (!playing && !openMenu) return;
   openMenu = name;
   setBuildMode(null);
@@ -686,7 +1032,7 @@ function showMenu(name) {
     renderInventory();
     slots.children[selectedSlot]?.focus();
   } else if (name === 'map') {
-    drawMap(mapCanvas, mapBuildings, player.position, yaw);
+    drawMap(mapCanvas, mapBuildings, player.position, yaw, bicycles.map(bike => bike.root.position), forest.trees);
     showMap.focus();
   } else {
     fillBuildMenu();
@@ -723,9 +1069,11 @@ resumeButton.addEventListener('click', resumeGame);
 
 function updateWeapon() {
   meleeSwing = null;
-  heldKnife.visible = equipped === 'knife';
-  heldAxe.visible = equipped === 'axe';
-  weaponEl.textContent = t(equipped);
+  const modelKnife = player.userData.characterRig?.knife;
+  if (modelKnife) modelKnife.visible = !mounted && !doorMotion?.reach && equipped === 'knife';
+  heldKnife.visible = !mounted && !doorMotion?.reach && equipped === 'knife' && !modelKnife;
+  heldAxe.visible = !mounted && !doorMotion?.reach && equipped === 'axe';
+  weaponEl.textContent = t(equipped || 'unarmed');
   knifeArm.rotation.set(0, 0, 0);
   knifeArm.position.z = 0;
 }
@@ -758,7 +1106,7 @@ function pickupMessage(type) {
 }
 function collectLoot(loot) {
   if (pickupMessage(loot.type)) return false;
-  if (items[loot.type].capacity) backpack = loot.type;
+  if (items[loot.type].capacity) wearPack(loot.type);
   else inventory.push(loot.type);
   if (meleeTimings[loot.type]) equip(loot.type);
   loot.taken = true;
@@ -791,16 +1139,79 @@ function nearbyWood() {
     clearMeleePath(player.position, pile.position));
 }
 function nearbyDoor() {
-  return [...houses, ...builtDoors].find(h => Math.abs(player.position.y - (h.base || 0)) < .85 &&
-    Math.hypot(player.position.x - h.front, player.position.z - h.z) < 2.2);
+  const { x, y, z } = player.position;
+  let nearest, distanceSq = 2.2 ** 2;
+  const candidates = inCity(x, z) ? urbanDoors : houses;
+  for (const list of [candidates, builtDoors]) {
+    for (const entry of list) {
+      if (Math.abs(x - entry.front) > 2.2 || Math.abs(y - (entry.base || 0)) >= .85) continue;
+      const d = (x - entry.front) ** 2 + (z - entry.z) ** 2;
+      if (d < distanceSq && (!entry.native || d < 1.88 ** 2)) { distanceSq = d; nearest = entry; }
+    }
+  }
+  return nearest;
+}
+function nearbyBicycle() {
+  return bicycles.find(bike => bike.root.position.distanceTo(player.position) < 2.3 &&
+    clearMeleePath(player.position, bike.root.position));
+}
+function startBicycleClip(name, once) {
+  mounted.phase = name;
+  mounted.elapsed = 0;
+  bicycleClip(mounted.bike, name, once);
+  playCharacterClip(player, name, once);
+}
+function dismountBicycle() {
+  const { bike, phase } = mounted;
+  if (phase !== 'Ride' || Math.abs(bike.speed) > 2.4) return;
+  const { x, z } = bike.root.position;
+  for (const side of [-1, 1]) {
+    const px = x + Math.cos(bike.yaw) * 1.05 * side;
+    const pz = z - Math.sin(bike.yaw) * 1.05 * side;
+    if (Math.max(Math.abs(px), Math.abs(pz)) > worldLimit - .4 || blocked(px, pz, .43) ||
+        !clearMeleePath(bike.root.position, new THREE.Vector3(px, elevation(px, pz), pz))) continue;
+    mounted.exit = new THREE.Vector3(px, elevation(px, pz), pz);
+    bike.speed = 0;
+    startBicycleClip('Alight', true);
+    return;
+  }
+}
+function updateMountedBicycle(dt) {
+  const { bike, phase } = mounted;
+  const rig = player.userData.characterRig;
+  let rate = 1;
+  if (phase === 'Ride') {
+    yaw += driveBicycle(bike, keys, dt, blocked);
+    rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
+  }
+  player.position.copy(bike.root.position);
+  player.rotation.set(-bike.root.rotation.x, bike.yaw, 0, 'YXZ');
+  bike.mixer.update(dt * rate);
+  rig.mixer.update(dt * rate);
+  mounted.elapsed += dt;
+  if (phase === 'Ride' || mounted.elapsed < bike.action.getClip().duration) return;
+  if (phase === 'Board') {
+    startBicycleClip('Ride', false);
+    bike.mixer.update(0);
+    rig.mixer.update(0);
+  } else {
+    player.position.copy(mounted.exit);
+    player.rotation.set(0, yaw, 0);
+    parkBicycle(bike, bike.root.position.x, bike.root.position.z, bike.yaw);
+    mounted = null;
+    updateWeapon();
+    playCharacterClip(player, 'Idle');
+  }
 }
 function interact() {
+  if (doorMotion) return;
+  if (mounted) {
+    dismountBicycle();
+    return;
+  }
   const door = nearbyDoor();
   if (door) {
-    const open = !door.open;
-    setDoor(door, open);
-    if (touchesDoor(door, player.position) ||
-        zombies.some(({ mesh }) => touchesDoor(door, mesh.position))) setDoor(door, !open);
+    beginDoor(door);
     return;
   }
   const pile = nearbyWood();
@@ -812,7 +1223,18 @@ function interact() {
     return;
   }
   const loot = nearbyLoot();
-  if (loot) collectLoot(loot);
+  if (loot) {
+    collectLoot(loot);
+    return;
+  }
+  const bike = nearbyBicycle();
+  if (!bike || !player.userData.characterRig?.clips.has('Ride')) return;
+  velocity.setScalar(0);
+  mounted = { bike };
+  yaw = bike.yaw;
+  setBuildMode(null);
+  updateWeapon();
+  startBicycleClip('Board', true);
 }
 function removeGeometryGroup(group) {
   scene.remove(group);
@@ -880,7 +1302,7 @@ function buildSite(type) {
   const occupied = isWall && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
     Math.abs(position.x - x) < (dx ? .53 : margin) && Math.abs(position.z - z) < (dz ? .53 : margin));
   let issue = '';
-  if (structures.has(key) || villageHouse || road || tree || occupied ||
+  if (structures.has(key) || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
       base - Math.min(...heights) > .4) issue = 'buildBlocked';
   else if (type === 'roof' && roof === null) issue = 'unsupportedRoof';
@@ -895,12 +1317,19 @@ function tryBuild() {
   setNotice('partPlaced', t(buildMode));
   return true;
 }
+const strains = {
+  walker: { hp: 2, speed: 1.55, range: 23, width: 1, height: 1 },
+  runner: { hp: 2, speed: 3.85, range: 31, width: .86, height: .97 },
+  brute: { hp: 4, speed: 1.27, range: 20, width: 1.38, height: 1.13 },
+};
 function createPopulation() {
   const sites = [];
   const areas = [
     ...houses.map(({ x, z }) => [x, z, 11]),
-    [-228, -197, 15], [-69, -118, 13], [195, -103, 16], [-199, 59, 15],
-    [61, 99, 15], [202, 210, 17], [7, -234, 11], [-76, 226, 12],
+    ...mapBuildings.filter(b => inCity(b.x, b.z)).map(b => [b.x, b.z, 8]),
+    ...Array.from({ length: 9 }, (_, i) => [woods.x + (i % 3 - 1) * 82,
+      woods.z + (Math.floor(i / 3) - 1) * 60, 8]),
+    [-45, -33, 8], [36, 24, 8], [18, -9, 9], [-27, 48, 8],
   ];
   for (const [cx, cz, count] of areas) {
     for (let i = 0; i < count; i++) {
@@ -909,7 +1338,9 @@ function createPopulation() {
       const x = cx + Math.sin(angle) * radius;
       const z = cz + Math.cos(angle) * radius;
       if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75)) continue;
-      sites.push({ x, z, phase: angle, active: false, dead: false });
+      const roll = Math.random();
+      const kind = roll < (inCity(x, z) ? .27 : .14) ? 'runner' : roll > .84 ? 'brute' : 'walker';
+      sites.push({ x, z, phase: angle, kind, medic: kind === 'runner', active: false, dead: false });
     }
   }
   return sites;
@@ -923,7 +1354,8 @@ function updatePopulation() {
     removeZombieMesh(zombie.mesh);
     zombies.splice(i, 1);
   }
-  if (zombies.length >= 32) return;
+  const cap = inCity(player.position.x, player.position.z) ? 23 : 18;
+  if (zombies.length >= cap) return;
   const nearby = [];
   for (const site of population) {
     if (site.dead || site.active) continue;
@@ -931,17 +1363,25 @@ function updatePopulation() {
     if (distance > 18 && distance < 77 && !blocked(site.x, site.z)) nearby.push({ site, distance });
   }
   nearby.sort((a, b) => a.distance - b.distance);
-  for (const { site } of nearby.slice(0, Math.min(5, 32 - zombies.length))) {
-    const mesh = person(true);
+  for (const { site } of nearby.slice(0, Math.min(5, cap - zombies.length))) {
+    const mesh = person(true, site.medic);
     mesh.position.set(site.x, elevation(site.x, site.z), site.z);
     site.active = true;
-    zombies.push({ mesh, site, hp: 2, biteTime: 0, nextBite: 0, speed: 1.05 + Math.random() * .64 });
+    const strain = strains[site.kind];
+    mesh.scale.set(strain.width, strain.height, strain.width);
+    zombies.push({ mesh, site, hp: strain.hp, biteTime: 0, nextBite: 0, elapsed: 0,
+      speed: strain.speed * (.93 + Math.random() * .14) });
   }
 }
 function removeZombieMesh(mesh) {
   scene.remove(mesh);
+  const rig = mesh.userData.characterRig;
+  if (rig) {
+    rig.mixer.stopAllAction();
+    rig.mixer.uncacheRoot(rig.model);
+  }
   mesh.traverse(part => {
-    if (!part.isMesh) return;
+    if (!part.isMesh || part.userData.sharedCharacterMesh) return;
     part.geometry.dispose();
     part.material.dispose();
   });
@@ -952,6 +1392,18 @@ const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
 ));
 let lastSpawn;
 function placePlayer() {
+  if (new URLSearchParams(location.search).has('city')) {
+    player.position.set(cityStart.front, 0, cityStart.z + 5);
+    player.rotation.y = yaw = 0;
+    pitch = -.07;
+    return;
+  }
+  if (new URLSearchParams(location.search).get('apartment') === '17') {
+    player.position.set(pilot.x, 0, pilot.z + 13);
+    player.rotation.y = yaw = 0;
+    pitch = -.04;
+    return;
+  }
   let spawn = spawnPoints[Math.floor(Math.random() * spawnPoints.length)] || [0, 0];
   if (spawn === lastSpawn && spawnPoints.length > 1) {
     spawn = spawnPoints[(spawnPoints.indexOf(spawn) + 1) % spawnPoints.length];
@@ -966,6 +1418,12 @@ function placePlayer() {
   pitch = .16;
 }
 function reset() {
+  velocity.setScalar(0);
+  doorMotion = null;
+  mounted = null;
+  player.rotation.set(0, 0, 0);
+  playCharacterClip(player, 'Idle');
+  for (const bike of bicycles) parkBicycle(bike, bike.stop.x, bike.stop.z, bike.stop.yaw);
   for (const { mesh } of [...zombies, ...corpses]) removeZombieMesh(mesh);
   zombies.length = 0;
   corpses.length = 0;
@@ -975,6 +1433,8 @@ function reset() {
     if (structure.marker) mapBuildings.splice(mapBuildings.indexOf(structure.marker), 1);
     for (const bounds of structure.bounds) walls.splice(walls.indexOf(bounds), 1);
   }
+  wallCells.clear();
+  walls.forEach(indexWall);
   structures.clear();
   builtDoors.length = 0;
   for (const pile of logPiles) removeGeometryGroup(pile);
@@ -987,13 +1447,20 @@ function reset() {
   health = MAX_HEALTH; score = 0; wave = 1; populationTick = 0;
   lastBite = -Infinity;
   biteFlash.style.opacity = 0;
-  backpack = null;
-  inventory.splice(0, inventory.length, 'gun');
+  wearPack(null);
+  inventory.length = 0;
   selectedSlot = 0;
   inventoryMessage = '';
-  equip('gun');
-  for (const item of lootItems) { item.taken = false; item.mesh.visible = true; }
-  for (const house of houses) setDoor(house, false);
+  equipped = null;
+  updateWeapon();
+  Object.assign(vitals, freshVitals());
+  showVitals();
+  for (const item of lootItems) {
+    if (item.origin) item.mesh.position.copy(item.origin);
+    item.taken = false;
+    item.mesh.visible = true;
+  }
+  for (const house of doors) setDoor(house, false);
   updateHealth();
   scoreEl.textContent = score; waveEl.textContent = wave;
 }
@@ -1042,33 +1509,20 @@ document.addEventListener('keydown', event => {
   keys[event.code] = true;
   if (event.repeat) return;
   if (event.code === 'KeyE') interact();
-  if (event.code === 'Digit1') equip('gun');
-  if (event.code === 'Digit2') equip('knife');
-  if (event.code === 'Digit3') equip('axe');
+  if (event.code === 'Digit1') equip('knife');
+  if (event.code === 'Digit2') equip('axe');
   if (buildMode && event.code === 'KeyR') buildRotation = (buildRotation + 1) % 4;
   if (buildMode && event.code === 'KeyX') setBuildMode(null);
 });
 document.addEventListener('keyup', event => { keys[event.code] = false; });
 window.addEventListener('blur', clearKeys);
-const raycaster = new THREE.Raycaster();
 document.addEventListener('mousedown', event => {
-  if (event.button !== 0 || !playing || document.pointerLockElement !== renderer.domElement) return;
+  if (event.button !== 0 || !playing || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
   if (buildMode) {
     tryBuild();
     return;
   }
-  if (meleeTimings[equipped]) {
-    if (meleeSwing === null) meleeSwing = 0;
-    return;
-  }
-  if (performance.now() - lastShot < 180) return;
-  lastShot = performance.now();
-  raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const hits = raycaster.intersectObjects(zombies.map(z => z.mesh), true);
-  if (hits.length && hits[0].distance < obstacleDistance(raycaster.ray)) {
-    const zombie = zombies.find(z => hits[0].object === z.mesh || z.mesh.getObjectById(hits[0].object.id));
-    if (zombie) damageZombie(zombie, 1);
-  }
+  if (meleeTimings[equipped] && meleeSwing === null) meleeSwing = 0;
 });
 function clearMeleePath(from, to) {
   const steps = Math.ceil(from.distanceTo(to) / .2);
@@ -1083,7 +1537,7 @@ const obstacleHit = new THREE.Vector3();
 const lootRay = new THREE.Ray();
 function obstacleDistance(ray) {
   let distance = Infinity;
-  for (const wall of walls) {
+  for (const wall of nearbyWalls(ray.origin.x, ray.origin.z)) {
     if (ray.intersectBox(wall, obstacleHit)) distance = Math.min(distance, ray.origin.distanceTo(obstacleHit));
   }
   return distance;
@@ -1132,13 +1586,28 @@ function updateMelee(dt, forward) {
   const timing = meleeTimings[equipped];
   if (!timing) return;
   const axe = equipped === 'axe';
+  const hand = player.userData.characterRig?.hand;
+  const tool = axe ? heldAxe : heldKnife;
+  function followGrip() {
+    if (!hand || !tool.visible) return;
+    if (!tool.userData.grip) {
+      hand.getWorldQuaternion(toolGrip).invert();
+      tool.userData.grip = toolGrip.clone().multiply(player.getWorldQuaternion(new THREE.Quaternion())).multiply(gripFacing);
+    }
+    alignHeldTool(tool, knifeArm, hand, tool.userData.grip);
+  }
   if (meleeSwing === null) {
     knifeArm.rotation.set(axe ? .24 : 1.05, 0, -.15);
     knifeArm.position.z = .04;
+    poseHeldTool(player, 0, 0);
+    followGrip();
     return;
   }
   const previous = meleeSwing;
   if (previous === 0) {
+    const attack = axe ? 'Slash' : 'Stab';
+    const clip = player.userData.characterRig?.clips.get(attack);
+    playCharacterClip(player, attack, true, clip ? clip.duration / timing.duration : 1);
     const target = meleeTarget(forward);
     const point = target?.mesh?.position || (target?.tree && new THREE.Vector3(target.tree.x, target.tree.y, target.tree.z));
     if (point) {
@@ -1153,10 +1622,12 @@ function updateMelee(dt, forward) {
   const reach = meleeSwing <= impact
     ? THREE.MathUtils.smoothstep(meleeSwing, .045, impact)
     : 1 - THREE.MathUtils.smoothstep(meleeSwing, impact + .04, duration);
-  const windup = axe ? Math.sin(Math.PI * THREE.MathUtils.clamp(meleeSwing / impact, 0, 1)) : 0;
+  const windup = Math.sin(Math.PI * THREE.MathUtils.clamp(meleeSwing / impact, 0, 1)) * (axe ? 1 : .25);
   knifeArm.rotation.set((axe ? .24 + reach * 1.6 : 1.05 + reach * .52) - windup * .9,
     meleeAim * reach, -.15 * (1 - reach) - windup * .26);
   knifeArm.position.z = THREE.MathUtils.lerp(.07, -.36, reach);
+  poseHeldTool(player, reach, windup);
+  followGrip();
   if (previous < impact && meleeSwing >= impact) {
     const target = meleeTarget(forward);
     if (target?.tree) {
@@ -1174,8 +1645,10 @@ function damageZombie(zombie, damage) {
   zombies.splice(zombies.indexOf(zombie), 1);
   if (zombie.site) { zombie.site.dead = true; zombie.site.active = false; }
   const { mesh } = zombie;
+  mesh.visible = true;
   mesh.rotation.reorder('YXZ');
-  corpses.push({ mesh, age: 0, startLean: mesh.rotation.x, side: Math.random() < .5 ? -1 : 1 });
+  playCharacterClip(mesh, 'Death', true);
+  corpses.push({ mesh, age: 0, base: mesh.position.y, startLean: mesh.rotation.x, side: Math.random() < .5 ? -1 : 1 });
   if (corpses.length > 12) removeZombieMesh(corpses.shift().mesh);
   score += 10;
   scoreEl.textContent = score;
@@ -1194,6 +1667,11 @@ function updateCorpses(dt) {
     const fall = Math.min(corpse.age / FALL_DURATION, 1);
     const drop = fall * fall;
     const { mesh } = corpse;
+    if (mesh.userData.characterRig?.clips.has('Death')) {
+      mesh.userData.characterRig.mixer.update(dt);
+      mesh.position.y = corpse.base - THREE.MathUtils.smoothstep(corpse.age, 8, 9) * .75;
+      continue;
+    }
     mesh.rotation.x = THREE.MathUtils.lerp(corpse.startLean, -Math.PI / 2, drop);
     mesh.rotation.z = corpse.side * Math.sin(fall * Math.PI) * .12;
     mesh.position.y = elevation(mesh.position.x, mesh.position.z) + drop * .25 - THREE.MathUtils.smoothstep(corpse.age, 8, 9) * .75;
@@ -1218,10 +1696,17 @@ function bitePlayer() {
   overlay.classList.remove('hidden');
 }
 const clock = new THREE.Timer();
+let shoulderBlend = 0, cameraBoom = 4.65;
 const cameraRay = new THREE.Ray();
 const lookDirection = new THREE.Vector3();
 const groundProbe = new THREE.Vector3();
 const cameraAim = new THREE.Vector3();
+const view = new THREE.Frustum();
+const projection = new THREE.Matrix4();
+const actorBounds = new THREE.Sphere(new THREE.Vector3(), 1.85);
+const cityCenter = new THREE.Vector3(city.x, 0, city.z);
+const toolGrip = new THREE.Quaternion();
+const gripFacing = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.16, .08, .24));
 let needsRender = true;
 function update(timestamp) {
   requestAnimationFrame(update);
@@ -1238,14 +1723,35 @@ function update(timestamp) {
     if (keys.KeyD) movement.add(right);
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
-    animatePerson(player, movement.lengthSq() > 0, animationTime);
-    if (movement.lengthSq()) {
-      movement.normalize();
-      const step = movement.multiplyScalar((keys.ShiftLeft ? 7 : 4.5) * dt);
-      moveOnGround(player.position, step);
+    const moving = !mounted && !doorMotion && movement.lengthSq() > 0;
+    const onSteps = Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
+      player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4;
+    const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps,
+      Boolean(mounted && Math.abs(mounted.bike.speed) > .5));
+    showVitals();
+    if (mounted) {
+      updateMountedBicycle(dt);
+    } else if (doorMotion) {
+      advanceDoor(dt);
+    } else {
+      const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace;
+      const beforeX = player.position.x, beforeZ = player.position.z;
+      movement.normalize().multiplyScalar(targetSpeed);
+      velocity.lerp(movement, 1 - Math.exp(-(moving ? 13 : 21) * dt));
+      if (velocity.lengthSq() < .0025) velocity.setScalar(0);
+      if (velocity.lengthSq()) moveOnGround(player.position, movement.copy(velocity).multiplyScalar(dt));
+      const dx = player.position.x - beforeX, dz = player.position.z - beforeZ;
+      const speed = Math.hypot(dx, dz) / Math.max(dt, .001);
+      const jogging = speed > 4.05;
+      if (meleeSwing !== null || buildMode) player.rotation.y = yaw;
+      else if (speed > .15) turnPlayer(Math.atan2(-dx, -dz), dt, 17);
+      const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.25), .6, 1.65);
+      if (!updateCharacterModel(player, dt, speed > .15, jogging, cadence)) {
+        animatePerson(player, speed > .15, animationTime, dt, false, jogging);
+      }
+      if (onSteps) liftFeet(player, pilot.stairs.treadHeight);
+      updateMelee(dt, forward);
     }
-    player.rotation.y = yaw;
-    updateMelee(dt, forward);
     if (noticeUntil < animationTime) noticeEl.textContent = '';
     updateCorpses(dt);
     biteFlash.style.opacity = Math.max(0, 1 - (animationTime - lastBite) / .35);
@@ -1255,13 +1761,23 @@ function update(timestamp) {
       const dz = Math.abs(player.position.z - house.z);
       house.decor.visible = dx < 27 && dz < 27;
       house.upper.visible = dx < 27 && dz < 27;
-      house.roof.visible = !(dx < 4.3 && dz < 4.3);
-      if (!house.roof.visible) {
+      const detailed = dx * dx + dz * dz < 125 ** 2;
+      for (const part of house.details) part.visible = detailed;
+      house.proxy.visible = !detailed;
+      const indoors = dx < 3.9 && dz < 3.9;
+      house.roof.visible = detailed && !indoors;
+      if (indoors) {
         houseLamp.position.set(house.x, (player.position.y > STOREY - .1 ? STOREY : 0) + 2.4, house.z);
-        houseLamp.intensity = 19;
+        houseLamp.intensity = 12;
       }
     }
-    if (buildMode) {
+    interaction.classList.toggle('riding', Boolean(mounted));
+    if (doorMotion) {
+      interaction.textContent = '';
+    } else if (mounted) {
+      interaction.textContent = mounted.phase === 'Ride'
+        ? t('riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
+    } else if (buildMode) {
       const { x, z, y, rotation, issue } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
       buildGhost.position.set(x, y, z);
@@ -1276,7 +1792,7 @@ function update(timestamp) {
       interaction.textContent = nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : pile ? 'E · ' + t('woodPickup')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
-        : tree ? t('treeProgress', tree.hits) : '';
+        : nearbyBicycle() ? 'E · ' + t('mountBike') : tree ? t('treeProgress', tree.hits) : '';
     }
     populationTick -= dt;
     if (populationTick <= 0) {
@@ -1289,7 +1805,12 @@ function update(timestamp) {
       direction.y = 0;
       const distance = direction.length();
       const canReachPlayer = Math.abs(mesh.position.y - player.position.y) < .95;
-      const chasing = distance < Math.min(30, 22 + wave) || zombie.biteTime > 0;
+      const noise = mounted && Math.abs(mounted.bike.speed) > 6 ? 13 : 0;
+      const chasing = distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0;
+      zombie.elapsed += dt;
+      if (!chasing && distance > 38 && zombie.elapsed < .12) continue;
+      const tick = zombie.elapsed;
+      zombie.elapsed = 0;
       if (!chasing && site) {
         const angle = animationTime * .17 + site.phase;
         direction.set(site.x + Math.cos(angle) * 6 - mesh.position.x, 0,
@@ -1297,12 +1818,13 @@ function update(timestamp) {
       }
       const moving = direction.lengthSq() > (chasing ? 1.15 ** 2 : .8 ** 2) && zombie.biteTime <= 0;
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
-      if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(zombie.speed * dt * (chasing ? 1 : .35)));
-      animatePerson(mesh, moving, animationTime + zombie.speed, true);
+      if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(zombie.speed * tick * (chasing ? 1 : .35)));
+      const pace = chasing && moving && !zombie.biteTime ? zombie.speed / 1.55 : 1;
+      animatePerson(mesh, moving, animationTime + zombie.speed, tick * pace, true);
       if (zombie.biteTime > 0) {
         zombie.biteTime -= dt;
         const lunge = Math.sin((1 - Math.max(0, zombie.biteTime) / BITE_WINDUP) * Math.PI / 2);
-        zombie.mesh.rotateX(lunge * .38);
+        if (!mesh.userData.characterRig) mesh.rotateX(lunge * .38);
         if (zombie.biteTime <= 0) {
           zombie.nextBite = animationTime + 1;
           if (canReachPlayer && distance < BITE_RANGE && animationTime - lastBite >= .4 &&
@@ -1314,20 +1836,28 @@ function update(timestamp) {
       } else if (canReachPlayer && distance < BITE_RANGE && animationTime >= zombie.nextBite &&
                  clearMeleePath(zombie.mesh.position, player.position)) {
         zombie.biteTime = BITE_WINDUP;
+        playCharacterClip(mesh, 'Idle_Attack', true);
       }
     }
   }
   const pivot = cameraRay.origin.copy(player.position);
-  pivot.y += 1.54;
+  pivot.y += mounted ? 1.76 : 1.54;
   const flat = Math.cos(pitch);
   lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(pitch), -Math.cos(yaw) * flat);
-  camera.position.copy(pivot).addScaledVector(lookDirection, -4.65);
-  camera.position.x += Math.cos(yaw) * .85;
-  camera.position.z -= Math.sin(yaw) * .85;
+  const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
+  const inHome = cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
+  shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
+  const offset = .85 - .47 * shoulderBlend;
+  camera.position.copy(pivot).addScaledVector(lookDirection, mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
+  camera.position.x += Math.cos(yaw) * offset;
+  camera.position.z -= Math.sin(yaw) * offset;
   cameraRay.direction.subVectors(camera.position, pivot);
   const cameraLength = cameraRay.direction.length();
   cameraRay.direction.divideScalar(cameraLength);
-  const limit = Math.max(.06, Math.min(cameraLength, obstacleDistance(cameraRay) - .22));
+  const safe = Math.max(.06, Math.min(cameraLength, obstacleDistance(cameraRay) - .22));
+  cameraBoom = Math.min(safe, THREE.MathUtils.damp(cameraBoom, safe, 11, dt));
+  const limit = cameraBoom;
+  player.visible = limit > .58;
   cameraRay.at(limit, camera.position);
   for (let distance = .3; distance < limit; distance += .22) {
     cameraRay.at(distance, groundProbe);
@@ -1339,6 +1869,30 @@ function update(timestamp) {
   camera.position.y = Math.max(camera.position.y, elevation(camera.position.x, camera.position.z) + .26);
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
+  const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
+  pilot.decor.visible = pilotDistance < 44 ** 2;
+  if (pilotDistance < 128) {
+    const level = player.position.y > 1.6 ? STOREY : 0;
+    const lightX = THREE.MathUtils.clamp(player.position.x, pilot.x - 5, pilot.x + 5);
+    houseLamp.position.set(lightX, level + 2.65, pilot.z + (player.position.z > pilot.z ? 4 : -4));
+    houseLamp.intensity = 21;
+  }
+  updateBlocks(player.position);
+  if (inHome) {
+    houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
+    houseLamp.intensity = 13;
+  }
+  for (const item of lootItems) {
+    item.mesh.visible = !item.taken && item.mesh.position.distanceToSquared(player.position) < 32 ** 2;
+  }
+  skyline.visible = camera.position.distanceToSquared(cityCenter) < 485 ** 2;
+  camera.updateMatrixWorld();
+  view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const { mesh } of zombies) {
+    actorBounds.center.copy(mesh.position).y += 1;
+    mesh.visible = mesh.position.distanceToSquared(player.position) < 12 ** 2 || view.intersectsSphere(actorBounds);
+  }
+  for (const bike of bicycles) bike.root.visible = bike.root.position.distanceToSquared(camera.position) < 100 ** 2;
   forest.updateDetail(camera.position);
   sun.target.position.copy(player.position);
   sun.position.copy(player.position).add(sunOffset);

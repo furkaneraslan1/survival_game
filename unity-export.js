@@ -10,5 +10,5 @@ export function exportVillage(objects) {
     copy.visible = true;
     world.add(copy);
   }
-  return new GLTFExporter().parseAsync(world, { binary: true, maxTextureSize: 256 });
+  return new GLTFExporter().parseAsync(world, { binary: true, maxTextureSize: 512 });
 }

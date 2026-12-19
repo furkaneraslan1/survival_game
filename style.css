@@ -59,11 +59,17 @@
 .item-slot strong { font-size: 14px; }
 .item-slot small { font-weight: normal; font-size: 11px; }
 #world-map { width: min(100%, 65vh); height: auto; margin: auto; border: 1px solid #56614d; }
-.map-legend { justify-content: center; margin-top: 10px; font-size: 12px; }
+.map-legend { justify-content: center; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
 .map-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: #c7dc86; }
 .map-legend .legend-you::before { background: #ff9967; border-radius: 50%; }
+.map-legend .legend-ruin::before { background: #beaa81; }
+.map-legend .legend-market::before { background: #9bb8c2; border-radius: 50%; }
+.map-legend .legend-farm::before { box-shadow: inset 0 0 0 1px #665036; background: #cfb17a; }
+.map-legend .legend-bike::before { background: #9be3e5; border-radius: 50%; }
 .brand, .stats small, #weapon-display, #start-label { text-transform: uppercase; }
 #overlay h1 { max-width: 8ch; text-transform: uppercase; font-size: clamp(66px, 10vw, 132px); line-height: .88; }
+.asset-credit { margin-top: 12px; color: #aab7a5; font-size: 11px; }
+.asset-credit a { color: inherit; }
 #start #start-label { margin-left: 0; }
 .languages { display: flex; gap: 8px; }
 .languages button {
@@ -108,4 +114,28 @@
   font-size: 13px;
   line-height: 1.5;
   margin: 14px 0 0;
+}
+
+#interaction.riding{top:auto;bottom:13%;width:max-content;max-width:90vw;text-align:center;letter-spacing:1px}
+
+#vitals {
+  position: absolute;
+  top: 66px;
+  left: 36px;
+  padding: 10px 13px;
+  background: #101713b8;
+  color: #f0f1e7;
+  pointer-events: none;
+  font: bold 12px Arial, sans-serif;
+}
+#vitals label { display: grid; grid-template-columns: 86px 100px; align-items: center; line-height: 21px; }
+#vitals progress { width: 100%; height: 9px; accent-color: #c3df82; }
+#vitals #hunger { accent-color: #e2ae66; }
+#vitals #thirst { accent-color: #79c8df; }
+#vitals label.low, #condition { color: #ffa17d; }
+#condition:not(:empty) { display: block; padding-top: 6px; }
+#drop-item { margin-left: auto; background: #494c40; color: #fff; }
+@media (max-width: 700px) {
+  #vitals { top: 80px; left: 12px; }
+  #vitals label { grid-template-columns: 80px 70px; }
 }

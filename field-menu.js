@@ -1,16 +1,24 @@
-import { elevation, roads, worldLimit } from './landscape.js';
+import { city, woods, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { t } from './language.js';
 
 export const items = {
-  gun: { type: 'weapon' },
   knife: { type: 'melee' },
   axe: { type: 'axeType' },
-  bandage: { type: 'healing' },
+  bandage: { type: 'healing', heal: 20 },
+  medkit: { type: 'medkitHeal', heal: 45 },
+  food: { type: 'foodHeal', heal: 10, hunger: 45 },
+  water: { type: 'waterEffect', thirst: 60 },
+  apple: { type: 'appleEffect', hunger: 15, thirst: 12 },
+  milk: { type: 'milkEffect', hunger: 12, thirst: 35 },
+  chocolate: { type: 'chocolateEffect', hunger: 25, stamina: 20 },
+  bread: { type: 'breadEffect', hunger: 40 },
+  soda: { type: 'sodaEffect', thirst: 30, stamina: 15 },
+  salvage: { type: 'salvageWood', wood: 2 },
   smallPack: { capacity: 6 },
   largePack: { capacity: 9 },
 };
 
-export function drawMap(canvas, buildings, position, yaw) {
+export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees = []) {
   const ctx = canvas.getContext('2d');
   const size = canvas.width;
   const margin = 30;
@@ -22,18 +30,31 @@ export function drawMap(canvas, buildings, position, yaw) {
   ctx.beginPath();
   ctx.rect(margin, margin, size - margin * 2, size - margin * 2);
   ctx.clip();
-  for (let z = -worldLimit; z < worldLimit; z += 4) {
-    for (let x = -worldLimit; x < worldLimit; x += 4) {
+  for (let z = -worldLimit; z < worldLimit; z += 8) {
+    for (let x = -worldLimit; x < worldLimit; x += 8) {
       const height = elevation(x, z);
       const slope = elevation(x + 4, z - 4) - height;
       const band = Math.floor((height + 3) / 2.5);
       ctx.fillStyle = `hsl(${87 - band * 2} 16% ${31 + band * 2 + slope * 3}%)`;
-      ctx.fillRect(toMap(x), toMap(z), Math.ceil(4 * scale), Math.ceil(4 * scale));
+      ctx.fillRect(toMap(x), toMap(z), Math.ceil(8 * scale), Math.ceil(8 * scale));
     }
   }
+  ctx.fillStyle = '#17392491';
+  ctx.beginPath();
+  for (const tree of trees) {
+    if (tree.hits >= 3) continue;
+    const x = toMap(tree.x), z = toMap(tree.z), r = tree.size * scale * 4;
+    ctx.moveTo(x + r, z);
+    ctx.arc(x, z, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.fillStyle = '#353b40';
+  ctx.fillRect(toMap(-city.halfWidth - 5), toMap(city.z - city.halfDepth - 5),
+    (city.halfWidth * 2 + 10) * scale, (city.halfDepth * 2 + 10) * scale);
   ctx.strokeStyle = '#e3ddbc25';
   ctx.lineWidth = 1;
-  for (let i = -250; i <= 250; i += 50) {
+  const gridStep = worldLimit > 150 ? 50 : 20;
+  for (let i = -Math.floor(worldLimit / gridStep) * gridStep; i < worldLimit; i += gridStep) {
     const line = toMap(i);
     ctx.beginPath();
     ctx.moveTo(line, margin);
@@ -53,9 +74,44 @@ export function drawMap(canvas, buildings, position, yaw) {
     ctx.lineWidth = width * scale;
     ctx.stroke();
   }
-  for (const { x, z, width, depth, enterable, built } of buildings) {
-    ctx.fillStyle = built ? '#f5a860' : enterable ? '#c7dc86' : '#737e6b';
+  ctx.fillStyle = '#9bb8c2';
+  ctx.beginPath();
+  ctx.arc(toMap(marketSquare.x), toMap(marketSquare.z), 6, 0, Math.PI * 2);
+  ctx.fill();
+  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot } of buildings) {
+    ctx.fillStyle = built ? '#f5a860' : farm ? '#cfb17a' : ruin ? '#beaa81' : enterable ? '#c7dc86' : '#737e6b';
     ctx.fillRect(toMap(x - width / 2), toMap(z - depth / 2), width * scale, depth * scale);
+    if (pilot) {
+      ctx.strokeStyle = '#ffca77';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(toMap(x), toMap(z), 10, 0, 2 * Math.PI);
+      ctx.stroke();
+      ctx.font = 'bold 15px Arial';
+      ctx.fillStyle = '#ffdc94';
+      ctx.fillText('17', toMap(x) - 8, toMap(z) + 28);
+    }
+    if (farm) {
+      ctx.strokeStyle = '#665036';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(toMap(x - width / 2) + 1, toMap(z - depth / 2) + 1, width * scale - 2, depth * scale - 2);
+    }
+  }
+  ctx.fillStyle = '#9be3e5';
+  for (const { x, z } of bicycles) {
+    ctx.beginPath();
+    ctx.arc(toMap(x), toMap(z), 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 15px Arial';
+  ctx.fillStyle = '#f0edcf';
+  ctx.strokeStyle = '#2c392e';
+  ctx.lineWidth = 3;
+  for (const { id, x, z } of [...towns, city, woods, { id: 'homeVillage', x: 0, z: -67 }]) {
+    const labelY = toMap(z - (id === city.id ? 109 : id === woods.id ? 55 : id === 'homeVillage' ? 0 : 42));
+    ctx.strokeText(t(id), toMap(x), labelY);
+    ctx.fillText(t(id), toMap(x), labelY);
   }
   ctx.restore();
   ctx.translate(toMap(position.x), toMap(position.z));
@@ -78,10 +134,10 @@ export function drawMap(canvas, buildings, position, yaw) {
   ctx.fillText(t('north'), size / 2, 21);
   ctx.strokeStyle = '#d5ddcc';
   ctx.beginPath();
-  ctx.moveTo(size - 30 - 50 * scale, size - 16);
+  ctx.moveTo(size - 30 - 100 * scale, size - 16);
   ctx.lineTo(size - 30, size - 16);
   ctx.stroke();
   ctx.textAlign = 'right';
   ctx.font = '11px Arial';
-  ctx.fillText('50 m', size - 35 - 50 * scale, size - 12);
+  ctx.fillText('100 m', size - 35 - 100 * scale, size - 12);
 }
