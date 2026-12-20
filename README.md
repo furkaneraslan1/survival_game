@@ -17,7 +17,9 @@ Run `npm test` for terrain unit tests and the browser gameplay suite. Use `npm r
 
 ## Current world
 
-The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Salt Marsh](http://127.0.0.1:5173/?village=saltmarsh), [Fox Den](http://127.0.0.1:5173/?village=foxden) and [Sun Vale](http://127.0.0.1:5173/?village=sunvale). Press **M** for the full road network.
+The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Salt Marsh](http://127.0.0.1:5173/?village=saltmarsh), [Fox Den](http://127.0.0.1:5173/?village=foxden) and [Sun Vale](http://127.0.0.1:5173/?village=sunvale). Press **M** for the full road network. Scroll over a point to zoom up to 16× and drag to pan. **Find me** centers the view on your position where the map boundaries allow. **Full map** resets the view.
+
+![Zoomed world map near the creek](assets/map-zoom.webp)
 
 ### Regional landscapes
 

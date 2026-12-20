@@ -80,22 +80,32 @@
       </div>
       <div id="map-view" class="hidden">
         <canvas id="world-map" width="960" height="960" data-label="mapLabel"></canvas>
-        <div class="map-legend">
-          <span class="legend-you" data-text="position">Your position</span>
-          <span class="legend-house" data-text="enterable">Enterable building</span>
-          <span class="legend-ruin" data-text="ruin">Ruin</span>
-          <span class="legend-market" data-text="market">Market square</span>
-          <span class="legend-farm" data-text="farm">Abandoned farm</span>
-          <span class="legend-police" data-text="policeLabel">Police station</span>
-          <span class="legend-hospital" data-text="hospitalLabel">Hospital</span>
-          <span class="legend-bunker" data-text="bunkerLabel">Bunker</span>
-          <span class="legend-metro" data-text="metroLabel">Metro</span>
-          <span class="legend-bike" data-text="bicycle">Bicycle</span>
-          <span class="legend-cellar" data-text="cellarHut">Hut with cellar</span>
-          <span class="legend-falls" data-text="waterfall">Waterfall</span>
-          <span class="legend-clearing" data-text="clearing">Building site</span>
-          <span class="legend-structure" data-text="construction">Your structure</span>
-        </div>
+        <aside class="map-tools">
+          <div class="map-controls">
+            <button id="map-out" aria-label="Zoom out">−</button>
+            <output id="map-zoom">100%</output>
+            <button id="map-in" aria-label="Zoom in">+</button>
+          </div>
+          <button id="map-locate">Find me</button>
+          <button id="map-reset">Full map</button>
+          <p>Scroll to zoom · Drag to pan</p>
+          <div class="map-legend">
+            <span class="legend-you" data-text="position">Your position</span>
+            <span class="legend-house" data-text="enterable">Enterable building</span>
+            <span class="legend-ruin" data-text="ruin">Ruin</span>
+            <span class="legend-market" data-text="market">Market square</span>
+            <span class="legend-farm" data-text="farm">Abandoned farm</span>
+            <span class="legend-police" data-text="policeLabel">Police station</span>
+            <span class="legend-hospital" data-text="hospitalLabel">Hospital</span>
+            <span class="legend-bunker" data-text="bunkerLabel">Bunker</span>
+            <span class="legend-metro" data-text="metroLabel">Metro</span>
+            <span class="legend-bike" data-text="bicycle">Bicycle</span>
+            <span class="legend-cellar" data-text="cellarHut">Hut with cellar</span>
+            <span class="legend-falls" data-text="waterfall">Waterfall</span>
+            <span class="legend-clearing" data-text="clearing">Building site</span>
+            <span class="legend-structure" data-text="construction">Your structure</span>
+          </div>
+        </aside>
       </div>
       <div id="build-view" class="hidden">
         <div class="inventory-meta">

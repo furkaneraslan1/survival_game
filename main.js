@@ -16,7 +16,7 @@ import { loadGrove } from './woodland.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { items, drawMap } from './field-menu.js';
+import { items, createWorldMap } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
 import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, sampleCharacterPose, updateCharacterModel, updateInfectedDetail } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
@@ -1210,7 +1210,7 @@ const showBuild = document.querySelector('#show-build');
 const resumeButton = document.querySelector('#resume');
 const slots = document.querySelector('#inventory-slots');
 const useItem = document.querySelector('#use-item');
-const mapCanvas = document.querySelector('#world-map');
+const openWorldMap = createWorldMap(document.querySelector('#world-map'), mapBuildings, player, bicycles, forest.trees);
 const startLabel = document.querySelector('#start-label');
 const message = document.querySelector('#message');
 let screen = 'intro';
@@ -1370,7 +1370,7 @@ function showMenu(name) {
     renderInventory();
     slots.children[selectedSlot]?.focus();
   } else if (name === 'map') {
-    drawMap(mapCanvas, mapBuildings, player.position, yaw, bicycles.map(bike => bike.root.position), forest.trees);
+    openWorldMap(yaw);
     showMap.focus();
   } else {
     fillBuildMenu();

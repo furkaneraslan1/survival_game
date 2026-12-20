@@ -1,3 +1,4 @@
+import { moveMap, zoomMap } from './map-camera.mjs';
 import { drawCreek } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { bunker } from './sites.js';
@@ -24,33 +25,52 @@ export const items = {
   largePack: { capacity: 9 },
 };
 
-export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees = []) {
-  const ctx = canvas.getContext('2d');
-  const size = canvas.width;
-  const margin = 30;
-  const scale = (size - margin * 2) / (worldLimit * 2);
-  const toMap = value => size / 2 + value * scale;
-  ctx.fillStyle = '#252e25';
-  ctx.fillRect(0, 0, size, size);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(margin, margin, size - margin * 2, size - margin * 2);
-  ctx.clip();
-  const step = Math.ceil(4 / scale);
-  for (let z = -worldLimit; z < worldLimit; z += step) {
-    for (let x = -worldLimit; x < worldLimit; x += step) {
+// Elevation never changes during play. Sample it once, then render only the
+// visible markers and tree crowns on top of the cached relief.
+let relief;
+function terrainRelief() {
+  if (relief) return relief;
+  relief = document.createElement('canvas');
+  relief.width = relief.height = 300;
+  const ctx = relief.getContext('2d');
+  const step = 2 * worldLimit / relief.width;
+  for (let row = 0; row < relief.height; row++) {
+    for (let col = 0; col < relief.width; col++) {
+      const x = col * step - worldLimit, z = row * step - worldLimit;
       const height = elevation(x, z);
       const slope = elevation(x + 4, z - 4) - height;
       const band = Math.floor((height + 3) / 2.5);
       ctx.fillStyle = `hsl(${87 - band * 2} 16% ${31 + band * 2 + slope * 3}%)`;
-      ctx.fillRect(toMap(x), toMap(z), Math.ceil(step * scale), Math.ceil(step * scale));
+      ctx.fillRect(col, row, 1, 1);
     }
   }
+  return relief;
+}
+
+const margin = 30;
+const overview = { zoom: 1, x: 0, y: 0 };
+function drawMap(canvas, buildings, position, yaw, bicycles, trees, view) {
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const span = size - margin * 2;
+  const extent = span * view.zoom;
+  const scale = extent / (worldLimit * 2);
+  const toMap = value => size / 2 + value * scale;
+  const dx = view.x * span, dy = view.y * span;
+  ctx.fillStyle = '#252e25';
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(margin, margin, span, span);
+  ctx.clip();
+  ctx.translate(dx, dy);
+  ctx.drawImage(terrainRelief(), toMap(-worldLimit), toMap(-worldLimit), extent, extent);
   ctx.fillStyle = '#17392491';
   ctx.beginPath();
   for (const tree of trees) {
     if (tree.hits >= 3) continue;
     const x = toMap(tree.x), z = toMap(tree.z), r = tree.size * scale * 4;
+    if (x + dx < -r || x + dx > size + r || z + dy < -r || z + dy > size + r) continue;
     ctx.moveTo(x + r, z);
     ctx.arc(x, z, r, 0, Math.PI * 2);
   }
@@ -64,10 +84,10 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   for (let i = -Math.floor(worldLimit / gridStep) * gridStep; i < worldLimit; i += gridStep) {
     const line = toMap(i);
     ctx.beginPath();
-    ctx.moveTo(line, margin);
-    ctx.lineTo(line, size - margin);
-    ctx.moveTo(margin, line);
-    ctx.lineTo(size - margin, line);
+    ctx.moveTo(line, margin - dy);
+    ctx.lineTo(line, size - margin - dy);
+    ctx.moveTo(margin - dx, line);
+    ctx.lineTo(size - margin - dx, line);
     ctx.stroke();
   }
   drawCreek(ctx, toMap);
@@ -212,7 +232,6 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.textAlign = 'right';
   ctx.strokeText(t('bunkerLabel'), bx - 13, bz + 5);
   ctx.fillText(t('bunkerLabel'), bx - 13, bz + 5);
-  ctx.restore();
   ctx.translate(toMap(position.x), toMap(position.z));
   ctx.rotate(yaw * -1);
   ctx.fillStyle = '#ff9967';
@@ -226,17 +245,79 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.restore();
   ctx.font = 'bold 14px Arial';
   ctx.fillStyle = '#d5ddcc';
   ctx.textAlign = 'center';
   ctx.fillText(t('north'), size / 2, 21);
   ctx.strokeStyle = '#d5ddcc';
   ctx.beginPath();
-  ctx.moveTo(size - 30 - 100 * scale, size - 16);
+  const metres = view.zoom > 8 ? 25 : 100;
+  ctx.moveTo(size - 30 - metres * scale, size - 16);
   ctx.lineTo(size - 30, size - 16);
   ctx.stroke();
   ctx.textAlign = 'right';
   ctx.font = '11px Arial';
-  ctx.fillText('100 m', size - 35 - 100 * scale, size - 12);
+  ctx.fillText(metres + ' m', size - 35 - metres * scale, size - 12);
+}
+
+export function createWorldMap(canvas, buildings, player, bicycles, trees) {
+  const less = document.querySelector('#map-out'), more = document.querySelector('#map-in');
+  const reset = document.querySelector('#map-reset'), locate = document.querySelector('#map-locate');
+  const scaleLabel = document.querySelector('#map-zoom');
+  let view = overview, drag, frame, heading;
+  function render() {
+    frame = null;
+    if (!canvas.clientWidth) return;
+    drawMap(canvas, buildings, player.position, heading, bicycles.map(bike => bike.root.position), trees, view);
+    scaleLabel.value = Math.round(view.zoom * 100) + '%';
+    less.disabled = reset.disabled = view.zoom === 1;
+    more.disabled = view.zoom === 16;
+    canvas.classList.toggle('zoomed', view.zoom > 1);
+  }
+  function change(next) {
+    view = next;
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+  function pointer(event) {
+    const rect = canvas.getBoundingClientRect();
+    const span = canvas.clientWidth * (1 - 2 * margin / canvas.width);
+    return {
+      x: (event.clientX - rect.left - rect.width / 2) / span,
+      y: (event.clientY - rect.top - rect.height / 2) / span,
+    };
+  }
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    const { x, y } = pointer(event);
+    const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+    const delta = Math.max(-240, Math.min(240, event.deltaY * units));
+    change(zoomMap(view, 2 ** (-delta / 360), x, y));
+  }, { passive: false });
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || view.zoom === 1 || !event.isPrimary) return;
+    canvas.setPointerCapture(event.pointerId);
+    drag = { ...pointer(event), id: event.pointerId };
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const { x, y } = pointer(event);
+    change(moveMap(view, view.x + x - drag.x, view.y + y - drag.y));
+    drag.x = x;
+    drag.y = y;
+  });
+  canvas.addEventListener('lostpointercapture', () => { drag = null; });
+  less.onclick = () => change(zoomMap(view, .5));
+  more.onclick = () => change(zoomMap(view, 2));
+  reset.onclick = () => change(overview);
+  locate.onclick = () => {
+    const zoom = Math.max(4, view.zoom);
+    const factor = -zoom / (worldLimit * 2);
+    change(moveMap(view, player.position.x * factor, player.position.z * factor, zoom));
+  };
+  return yaw => {
+    heading = yaw;
+    drag = null;
+    change(overview);
+  };
 }
