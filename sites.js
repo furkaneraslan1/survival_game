@@ -292,6 +292,8 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   const front = hx + width / 2;
   prop('S9', hx, hz, 30, .07, 0, 102, model => { model.scale.x *= width / 30; });
   mapBuildings.push({ ...hospital, enterable: true, hospital: true });
+  const clinicWall = new THREE.MeshStandardMaterial({ color:0xbab7a9, roughness:.9 });
+  const clinicPane = new THREE.MeshStandardMaterial({ color:0x38484d, roughness:.35 });
   const red = new THREE.MeshStandardMaterial({ color: 0x9b3029 });
   const white = new THREE.MeshBasicMaterial({ color: 0xfff7df });
   trim(hx, 3.54, hz, width + .6, .28, 6.6);
@@ -299,16 +301,24 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   trim(front + .27, 3.13, hz, .06, .58, .16, white);
   trim(front + .27, 3.13, hz, .06, .16, .58, white);
   for (const side of [-1, 1]) {
-    trim(front, 1.4, hz + side * 2.25, .25, 2.72, 1.54, masonry);
+    trim(front, 1.4, hz + side * 2.25, .25, 2.72, 1.54, clinicWall);
     trim(front, 1.4, hz + side * 1.5, .36, 2.7, .16);
     wall(hx, hz + side * 2.25, width, 1.5);
-    trim(hx, 1.75, hz + side * 3, width, 3.4, .16, masonry);
+    trim(hx, 1.75, hz + side * 3, width, 3.4, .16, clinicWall);
+    for (let bay=-3;bay<=3;bay++) {
+      const bx=hx+bay*2.89;
+      trim(bx,1.7,hz+side*3.1,2.32,1.64,.14);
+      trim(bx,1.7,hz+side*3.19,2.17,1.5,.06,clinicPane);
+      trim(bx,1.7,hz+side*3.24,.075,1.5,.07,clinicWall);
+      trim(bx,2,hz+side*3.24,2.17,.075,.07,clinicWall);
+      trim(bx,.86,hz+side*3.15,2.52,.12,.39,clinicWall);
+    }
     trim(hx, 3.13, hz + side * 3.1, width, .48, .12, red);
     trim(hx, 3.13, hz + side * 3.18, .4, .1, .05, white);
     trim(hx, 3.13, hz + side * 3.18, .1, .4, .05, white);
   }
   wall(hx - width / 2, hz, .25, 6);
-  trim(hx - width / 2, 1.75, hz, .25, 3.4, 6, masonry);
+  trim(hx - width / 2, 1.75, hz, .25, 3.4, 6, clinicWall);
   solidBounds(hx, 2.84, hz, width, .2, 6);
   prop('I6', front - 2.1, hz + .95, 1.18, .11, -.9);
   wall(front - 2.1, hz + .95, .85, .7, 1);

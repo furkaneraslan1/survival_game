@@ -1,21 +1,9 @@
 import * as THREE from 'three';
 import { streamModel } from './streaming.js';
 import { city } from './landscape.js';
-import districtUrl from './assets/north-city.glb?url';
+import districtUrl from './assets/quayside.glb?url';
 
-// Dimensions in the source kit's coordinate space, measured from its front-left
-// corner. The GLB already contains the openings, partitions and stair flights.
-const designs = [
-  { name: 'StudioUnit', span: 4, depth: 6, partition: 4, passages: [2.78], dividers: [2.2] },
-  { name: 'PorchBungalow', span: 6, depth: 9, partition: 5.8, passages: [3.22, 4.38], dividers: [3.8] },
-  { name: 'StandardFamilyBungalow', span: 8, depth: 10, partition: 6.8, passages: [2.42, 5.22, 6.38], dividers: [3, 5.8] },
-  { name: 'OlderDuplexRental', span: 5, units: 2, depth: 7, partition: 3.8, passages: [2.52, 3.68], dividers: [3.1] },
-  { name: 'ThreeStoreyApartment', span: 4, units: 2, levels: 3, depth: 6, partition: 3.8, passages: [2.68], dividers: [2.1] },
-  { name: 'ApartmentBlock', span: 4, units: 3, levels: 3, depth: 7, partition: 4.8, passages: [2.68], dividers: [2.1] },
-  { name: 'TinySingleRoom', span: 3.5, depth: 5, partition: 3, passages: [2.28], dividers: [] },
-  { name: 'BudgetHouse', span: 5, depth: 6, partition: 2.8, passages: [2.22, 3.38], dividers: [2.8] },
-  { name: 'BoardingHouse', span: 10, depth: 10, entry: 5 },
-];
+import { designs } from './city-plans.mjs';
 const scale = 1.24;
 const ground = .1;
 const floorHeight = 3 * scale;

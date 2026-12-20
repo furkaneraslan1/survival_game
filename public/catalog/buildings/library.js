@@ -87,8 +87,9 @@ function description(m) {
   if (m.plan) {
     const plan = [null, ['Verandalı ev','Porch home'], ['Aile evi','Family home'], ['İkiz ev','Twin home'],
       ['3 kat · 6 daire','3 floors · 6 flats'], ['3 kat · 9 daire','3 floors · 9 flats'],
-      ['Küçük ev','Tiny house'], ['Ekonomik ev','Budget home'], ['Pansiyon','Boarding house']];
-    return 'Plan 0' + m.plan + ' · ' + t(plan[m.plan]);
+      ['Küçük ev','Tiny house'], ['Ekonomik ev','Budget home'], ['Pansiyon','Boarding house'],
+      ['4 kat · 8 daire','4 floors · 8 flats'], ['5 kat · 15 daire','5 floors · 15 flats']];
+    return 'Plan ' + String(m.plan).padStart(2, '0') + ' · ' + t(plan[m.plan]);
   }
   return ({
     F1:t(['İç merdivenle G7 üst katına çık.','Take the indoor stairs up to G7.']),

@@ -2133,7 +2133,13 @@ function placePlayer() {
     pitch = .09;
     return;
   }
-  if (new URLSearchParams(location.search).has('city')) {
+  if (options.get('city') === 'market') {
+    player.position.set(-9, .08, -271);
+    player.rotation.y = yaw = .85;
+    pitch = .035;
+    return;
+  }
+  if (options.has('city')) {
     player.position.set(cityStart.front, 0, cityStart.z + 5);
     player.rotation.y = yaw = 0;
     pitch = -.07;

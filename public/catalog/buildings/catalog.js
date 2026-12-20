@@ -4,8 +4,8 @@ const [archive, world, parts, assets, realistic] = await Promise.all(
   ['models', 'world/index', 'parts', 'buildings/assets', 'buildings/real'].map(name =>
     fetch('./catalog/' + name + '.json').then(response => response.json()))
 );
-const plans = { 0:6, 3:8, 4:5, 5:4, 6:2, 7:1, 8:7, 9:6, 11:7, 12:4, 13:2, 14:8,
-  15:5, 22:5, 23:4, 27:8, 47:3, 51:3, 52:7, 56:5, 59:2 };
+const plans = { 0:6, 3:8, 4:5, 5:4, 6:2, 7:1, 8:7, 9:6, 11:7, 12:9, 13:2, 14:8,
+  15:5, 22:10, 23:4, 27:8, 47:3, 51:3, 52:7, 56:5, 59:2 };
 const local = code => './catalog/buildings/' + code + '.webp';
 
 function describe(m) {

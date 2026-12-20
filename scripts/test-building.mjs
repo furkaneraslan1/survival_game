@@ -419,6 +419,24 @@ async function scenario() {
   check(lootItems.some(item => item.type === 'axe' && item.variant && item.mesh.position.y < -7), 'KIT2 on metro shelf');
   check(assets.largePack !== assets.expeditionPack, 'KIT16 and E3 use different models');
   check(new Set(shelters.map(h => h.style)).size === 3, 'All selected forest huts');
+  stand(cityStart.front, .1, cityStart.z + 1);
+  await updateModels(player.position);
+  updateBlocks(player.position);
+  check(cityDoors.every(door => door.sync), 'All Quayside doors have streamed visuals');
+  check(mapBuildings.filter(b => b.code === 'ST5' || b.code === 'ST6').length === 6, 'Six high street storefronts');
+  // The first ground-floor door sits one model unit from the left of each block.
+  const stairScale = 1.24;
+  const tower = mapBuildings.find(b => b.code === 'CT22');
+  const ox = tower.entrance[0] - stairScale, oz = tower.entrance[1] - 2.6 - .04 * stairScale;
+  const left = ox - 2.05 * stairScale, right = ox - .84 * stairScale;
+  stand(left, .1, oz + .54);
+  for (let storey = 1; storey <= 4; storey++) {
+    walkTo(left, oz - 3.02 * stairScale, 'Climb apartment first flight');
+    walkTo(right, oz - 3.02 * stairScale, 'Cross apartment landing');
+    walkTo(right, oz + .54, 'Climb apartment second flight');
+    check(Math.abs(player.position.y - (.1 + storey * 3 * stairScale)) < .05, 'Reach apartment balcony ' + storey);
+    walkTo(left, oz + .54, 'Return to outside stair');
+  }
   const facades = new Set(mapBuildings.filter(b => b.residence).map(b => b.code));
   const selected = picks.filter(code => code.startsWith('CT'));
   check(facades.size === selected.length && selected.every(code => facades.has(code)), 'Exact city frontage selection');

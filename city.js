@@ -1,3 +1,5 @@
+import { streetSigns, streetTrees, decorateShop } from './city-details.js';
+import { plans } from './city-plans.mjs';
 import { precinct, addPrecinct, insidePrecinct } from './police.js';
 import { hospital } from './sites.js';
 import { stations, streetTop } from './metro.js';
@@ -66,8 +68,10 @@ export async function addCity(scene, context) {
   slab(0, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
   const supplies = ['medkit', 'axe', 'food', 'largePack', 'knife', 'bandage'];
   const rations = ['water', 'apple', 'milk', 'bread', 'soda', 'chocolate'];
+  const signs = streetSigns(district);
+  const plots = [];
+  let shopNumber = 0;
   function shop(x, z, index) {
-    const accent = index % 2 ? red : green;
     const wall = (dx, dz, w, d, material) => {
       slab(x + dx, 1.88, z + dz, w, 3.6, d, material);
       solidBounds(x + dx, 1.88, z + dz, w, 3.6, d);
@@ -82,20 +86,7 @@ export async function addCity(scene, context) {
       solidBounds(x + side * 6.7, 1.2, z, 1.4, 2.4, 8);
     }
     slab(x, 3.8, z, 16.6, .28, 12.7, metal);
-    slab(x, 3.3, z + 6.5, 16.6, .85, 1.65, accent);
-    const signZ = z + 7.35;
-    if (index === 0 || index === 5) {
-      slab(x, 3.3, signZ, .66, .18, .05, paint);
-      slab(x, 3.3, signZ, .18, .66, .05, paint);
-    } else {
-      for (const offset of [-1, 0, 1]) slab(x + offset, 3.3, signZ, .42, .42, .05, paint).rotation.z = Math.PI / 4;
-    }
-    for (const side of [-1, 1]) {
-      for (let j = 0; j < 3; j++) {
-        slab(x + side * 4.7, 1.15 + j * .63, z + 6.25, 5.7, .23, .1, furnitureWood).rotation.z =
-          side * (j % 2 ? -.09 : .15);
-      }
-    }
+    decorateShop(x,z,shopNumber++,slab,signs.sign,{ metal,paint,concrete,glass });
     slab(x, .56, z - 2, 5, .96, 1, furnitureWood);
     solidBounds(x, .56, z - 2, 5, .96, 1);
     placeLoot(rations[index], x + 1.2, z - 2, 1.05);
@@ -103,10 +94,6 @@ export async function addCity(scene, context) {
     mapBuildings.push({ x, z, width: 16, depth: 12, enterable: true, code: 'ST' + (index + 1) });
   }
   // Frontages include roof and doorway cutouts. Keep each tied to its floor plan.
-  const plans = {
-    0: 6, 3: 8, 4: 5, 5: 4, 6: 2, 7: 1, 8: 7, 9: 6, 11: 7, 12: 4, 13: 2,
-    14: 8, 15: 5, 22: 5, 23: 4, 27: 8, 47: 3, 51: 3, 52: 7, 56: 5, 59: 2,
-  };
   // Low-rise edges, apartment avenues around transit, retail at intersections.
   // Negative cells reserve the hospital, stations and North 17.
   const blocks = [
@@ -126,10 +113,44 @@ export async function addCity(scene, context) {
     streetSurface(x, z, 24, 24, 0, concrete, station);
     for (const sign of [-1, 1]) {
       const px = x + sign * 11, pz = z + sign * 11;
-      slab(px, 2.8, pz, .15, 5.6, .15, metal);
+      slab(px, 2.8, pz, .115, 5.6, .115, metal);
+      slab(px, .43, pz, .23, .86, .23, metal);
+      slab(px, .16, pz, .32, .23, .32, concrete);
+      slab(px, 5.57, pz, .12, .08, .64, metal);
+      slab(px + sign * .53, 5.2, pz, 1.3, .066, .078, metal).rotation.z = sign * .61;
       slab(px + sign * .75, 5.6, pz, 1.7, .18, .42, metal);
       slab(px + sign * 1.2, 5.48, pz, .8, .08, .36, paint);
       solidBounds(px, 2.8, pz, .18, 5.6, .18);
+    }
+    // Green verges and cabling break up the long concrete sight lines.
+    if (!station && (row + col) % 3 !== 1 && !(x === hospital.x && z === hospital.z)) {
+      const tx = x + (col%2 ? -8.7 : 8.7), tz = z + 8.9;
+      plots.push([tx,tz]);
+      slab(tx,.145,tz,1.65,.13,1.65,metal);
+      for (const sign of [-1,1]) {
+        slab(tx+sign*.81,.23,tz,.12,.26,1.72,concrete);
+        slab(tx,.23,tz+sign*.81,1.55,.26,.12,concrete);
+      }
+      solidBounds(tx,2.3,tz,.34,4.6,.34);
+      solidBounds(tx,.18,tz,1.7,.2,1.7);
+    }
+    if (!station && row%2 === 0 && col%2 && !(x === hospital.x && z === hospital.z)) {
+      const bx = x+6, bz = z+10;
+      for (const side of [-1,1]) slab(bx+side*.88,.31,bz,.13,.5,.54,metal);
+      for (const offset of [-.2,0,.2]) slab(bx,.56,bz+offset,2.35,.083,.18,furnitureWood);
+      for (const dy of [.82,1.03]) slab(bx,dy,bz-.32,2.35,.17,.09,furnitureWood);
+      for (const side of [-1,1]) slab(bx+side*.88,.79,bz-.35,.08,.66,.07,metal);
+      solidBounds(bx,.59,bz,2.35,1,.72);
+    }
+    if (row%2 && col < columns-1) {
+      for (const offset of [-.24,.24]) {
+        for (let i=0;i<10;i++) {
+          const height = t => 5.57-3.85*t*(1-t);
+          const a = height(i/10), b = height((i+1)/10);
+          slab(x+11+(i+.5)*3.2,(a+b)/2,z+11+offset,Math.hypot(3.2,b-a),.033,.032,metal)
+            .rotation.z = Math.atan2(b-a,3.2);
+        }
+      }
     }
     // Kerbs, stop lines and paired zebra crossings frame the asphalt grid.
     for (const side of [-1, 1]) {
@@ -168,6 +189,12 @@ export async function addCity(scene, context) {
     if (typeof frontage === 'string') shop(x, z, frontage === 'ST5' ? 4 : 5);
     else homes.add(x, z, plans[frontage], frontage);
   }
+  for (const side of [-1,1]) {
+    signs.sign(6,hospital.x,3.86,hospital.z+side*3.47,8.4,side<0?Math.PI:0);
+    slab(hospital.x,3.86,hospital.z+side*3.41,8.6,1.14,.09,metal);
+  }
+  signs.finish();
+  streetTrees(district,plots);
   batchFurniture(streets);
   for (const part of streets.children) {
     part.castShadow = part.material === concrete || part.material === metal || part.material === glass;
