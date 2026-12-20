@@ -15,7 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { items, drawMap } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
-import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, updateCharacterModel, updateInfectedDetail } from './character-models.js';
+import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, sampleCharacterPose, updateCharacterModel, updateInfectedDetail } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
@@ -1008,7 +1008,7 @@ function climbTarget() {
 function advanceAction(dt) {
   const a = playerAction;
   const fraction = Math.min(1, (a.time += dt) / a.duration);
-  player.userData.characterRig?.mixer.update(dt);
+  sampleCharacterPose(player.userData.characterRig, dt);
   if (a.name === 'Pickup' || a.name === 'OpenChest') {
     const contact = a.chest ? .47 : .36;
     handlePoint.copy(a.target);
@@ -1571,13 +1571,13 @@ function updateMountedBicycle(dt) {
   player.position.copy(bike.root.position);
   player.rotation.set(-bike.root.rotation.x, bike.yaw, 0, 'YXZ');
   bike.mixer.update(dt * rate);
-  rig.mixer.update(dt * rate);
+  sampleCharacterPose(rig, dt * rate);
   mounted.elapsed += dt;
   if (phase === 'Ride' || mounted.elapsed < bike.action.getClip().duration) return;
   if (phase === 'Board') {
     startBicycleClip('Ride', false);
     bike.mixer.update(0);
-    rig.mixer.update(0);
+    sampleCharacterPose(rig, 0);
   } else {
     player.position.copy(mounted.exit);
     player.rotation.set(0, yaw, 0);
@@ -2448,7 +2448,7 @@ function updateCorpses(dt) {
     const drop = fall * fall;
     const { mesh } = corpse;
     if (mesh.userData.characterRig?.clips.has('Death')) {
-      mesh.userData.characterRig.mixer.update(dt);
+      sampleCharacterPose(mesh.userData.characterRig, dt);
       mesh.position.y = corpse.base - THREE.MathUtils.smoothstep(corpse.age, 8, 9) * .75;
       continue;
     }
@@ -2520,7 +2520,7 @@ function update(timestamp) {
   clock.update(timestamp);
   const dt = Math.min(clock.getDelta(), .05);
   if (deathTime > 0) {
-    player.userData.characterRig?.mixer.update(dt);
+    sampleCharacterPose(player.userData.characterRig, dt);
     deathTime = Math.max(0, deathTime - dt);
     needsRender = true;
     if (!deathTime) {
@@ -2673,15 +2673,18 @@ function update(timestamp) {
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
       const water = creekDepth(mesh.position.x, mesh.position.z);
       const speed = zombie.speed * (chasing ? 1 : .55) * (1 - .79 * THREE.MathUtils.smoothstep(water, .12, .66));
+      const startX = mesh.position.x, startZ = mesh.position.z;
       if (moving) {
         direction.normalize().multiplyScalar(speed * tick);
         // Keep each group on its own level, including while the player uses the stairs.
         if (!metroStair(mesh.position.x + direction.x, mesh.position.z + direction.z, mesh.position.y))
           moveOnGround(mesh.position, direction);
       }
-      const pace = THREE.MathUtils.clamp(speed / 1.55, .45, 1.08);
-      if (!updateCharacterModel(mesh, tick, moving, false, pace)) {
-        animatePerson(mesh, moving, animationTime + zombie.speed, tick, true);
+      const travel = Math.hypot(mesh.position.x - startX, mesh.position.z - startZ);
+      const stepping = travel > .04 * tick;
+      const pace = stepping ? THREE.MathUtils.clamp(travel / (tick * 1.12 * mesh.scale.z), .25, 1.55) : 1;
+      if (!updateCharacterModel(mesh, tick, stepping, false, pace)) {
+        animatePerson(mesh, stepping, animationTime + zombie.speed, tick, true);
       }
       if (zombie.biteTime > 0) {
         zombie.biteTime -= dt;

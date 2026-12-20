@@ -209,9 +209,33 @@ async function scenario() {
     const current = actor.userData.characterRig;
     return current.name === name && current.active.getClip() === current.clips.get(name);
   }
+  function checkStride(actor, speed, label) {
+    const body = actor.userData.characterRig;
+    const velocity = new THREE.Vector3(0, 0, -speed);
+    const tick = dt => {
+      updateCharacterModel(actor, dt, true, speed > 4, 1, false, 0, speed);
+      if (!body.kind) poseMovement(actor, dt, speed, velocity, false, 0, 0);
+    };
+    for (let i = 0; i < 20; i++) tick(1 / 60);
+    const dt = body.active.getClip().duration / body.active.timeScale / 60;
+    const start = body.spine.quaternion.clone();
+    const point = new THREE.Vector3();
+    let low = Infinity, high = -Infinity, height = Infinity;
+    for (let i = 0; i < 240; i++) {
+      tick(dt);
+      const foot = leg => actor.worldToLocal(leg.ankle.getWorldPosition(point)).z;
+      const gap = foot(body.legs[0]) - foot(body.legs[1]);
+      low = Math.min(low, gap);
+      high = Math.max(high, gap);
+      height = Math.min(height, actor.worldToLocal(body.head.getWorldPosition(point)).y);
+    }
+    check(low < -.35 && high > .35, label + ' alternates feet');
+    check(height > 1 && body.spine.quaternion.angleTo(start) < .01, label + ' stable torso over four cycles');
+  }
   for (const [speed, name] of [[3.45, 'Walk'], [6.2, 'Run']]) {
     updateCharacterModel(player, .05, true, speed > 4, 1, false, 0, speed);
     check(clipIs(player, name), 'Selected gait ' + name);
+    checkStride(player, speed, name);
   }
   check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7, 'AN01 and AN03 replace bundled gaits');
   stand(-22.5, .04, 250.62);
@@ -344,6 +368,8 @@ async function scenario() {
     check(clipIs(actor, 'Idle'), 'AN30 infected idle');
     updateCharacterModel(actor, .1, true);
     check(clipIs(actor, 'Walk'), 'AN28 infected walk');
+    actor.userData.characterRig.kind = medic ? 'medic' : 'walker';
+    checkStride(actor, 0, actor.userData.characterRig.kind);
     playCharacterClip(actor, 'Death', true);
     check(clipIs(actor, 'Death'), 'AN13 infected death');
     removeZombieMesh(actor);

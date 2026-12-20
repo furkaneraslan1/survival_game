@@ -125,10 +125,16 @@ export function addCharacterModel(actor, gltf, zombie) {
   rig.spine = model.getObjectByName('Spine');
   rig.head = model.getObjectByName('Head');
   rig.suit = suit;
+  const layered = [rig.spine, rig.head];
+  if (!zombie) {
+    layered.push(upperArm, forearm, left.upperArm, left.forearm);
+    for (const { hip, knee, ankle } of legs) layered.push(hip, knee, ankle);
+  }
+  rig.poseBase = layered.filter(Boolean).map(bone => ({ bone, rotation: bone.quaternion.clone() }));
   rig.bank = rig.lift = 0;
   actor.userData.characterRig = rig;
   playCharacterClip(actor, 'Idle');
-  mixer.update(.12);
+  sampleCharacterPose(rig, .12);
   if (!modelDimensions.has(gltf)) {
     actor.updateMatrixWorld(true);
     const bounds = new THREE.Box3();
@@ -147,6 +153,15 @@ export function addCharacterModel(actor, gltf, zombie) {
     suit.position.y = -bottom * scale;
     rig.restHeight = suit.position.y;
   }
+}
+
+// Three skips writes for constant tracks. Restore the clean sample before
+// mixing so an additive pose never becomes the next frame's starting pose.
+export function sampleCharacterPose(rig, dt) {
+  if (!rig) return;
+  for (const { bone, rotation } of rig.poseBase) bone.quaternion.copy(rotation);
+  rig.mixer.update(dt);
+  for (const { bone, rotation } of rig.poseBase) rotation.copy(bone.quaternion);
 }
 
 export function playCharacterClip(actor, name, once = false, speed = 1) {
@@ -197,19 +212,19 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     const jog = speed > (rig.name === 'Run' ? 3.65 : 3.85);
     const gait = sprint ? 'Sprint' : jog ? 'Run' : 'Walk';
     playCharacterClip(actor, gait);
-    const strideSpeed = jog ? 6.2 : 2.35;
-    rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.55));
+    const strideSpeed = jog ? 7.2 : 1.05;
+    rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.85));
   } else if (!rig.oneShot || !rig.active?.isRunning()) {
     const sprint = running && rig.clips.has('Run');
     playCharacterClip(actor, moving ? (sprint ? 'Run' : 'Walk') : 'Idle');
     if (moving) rig.active.setEffectiveTimeScale(cadence * (running && !sprint ? 1.65 : 1));
   }
-  rig.mixer.update(dt);
+  sampleCharacterPose(rig, dt);
   if (rig.kind && !rig.oneShot) {
     const phase = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
-    const sway = rig.kind === 'brute' ? .13 : rig.kind === 'ambusher' ? .09 : .04;
+    const sway = rig.kind === 'brute' ? .055 : rig.kind === 'ambusher' ? .04 : .022;
     rig.suit.rotation.z = sway * Math.sin(phase);
-    rig.spine?.rotateX(rig.kind === 'ambusher' ? .43 : rig.kind === 'medic' ? .24 : .08);
+    rig.spine?.rotateX(rig.kind === 'ambusher' ? .12 : rig.kind === 'medic' ? .055 : 0);
     rig.head?.rotateZ(rig.kind === 'howler' ? -.32 : .09 * Math.cos(phase));
   }
   return true;
@@ -301,22 +316,6 @@ export function poseMovement(actor, dt, speed, velocity, airborne, verticalSpeed
   const lateral = velocity.x * Math.cos(actor.rotation.y) - velocity.z * Math.sin(actor.rotation.y);
   rig.bank = THREE.MathUtils.damp(rig.bank, THREE.MathUtils.clamp(lateral * .07, -.19, .19), 9, dt);
   rig.lift = THREE.MathUtils.damp(rig.lift, airborne ? 1 : 0, 17, dt);
-  const running = rig.name === 'Run' || rig.name === 'Sprint';
-  const drive = running ? THREE.MathUtils.smoothstep(speed, 2, 6.2) : 0;
-  rig.drive = THREE.MathUtils.damp(rig.drive ?? 0, drive, 12, dt);
-  const cycle = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
-  if (rig.drive > .001) {
-    // Counter-rotate the chest and head as weight passes from foot to foot.
-    const twist = Math.sin(cycle) * rig.drive;
-    rig.spine.rotateX(.15 * rig.drive);
-    rig.spine.rotateY(.105 * twist);
-    rig.head?.rotateX(-.09 * rig.drive);
-    rig.head?.rotateY(-.07 * twist);
-    if (running) {
-      rig.left.upperArm?.rotateX(.16 * twist);
-      rig.upperArm?.rotateX(-.16 * twist);
-    }
-  }
   if (rig.clips.has('Jump')) {
     // Tuck on ascent, then extend before contact. Running jumps lead with one knee.
     const tuck = rig.lift * THREE.MathUtils.smoothstep(verticalSpeed, -5, 1);
@@ -346,11 +345,10 @@ export function poseMovement(actor, dt, speed, velocity, airborne, verticalSpeed
     return;
   }
   const compress = Math.sin(Math.PI * landing / .24);
-  const stride = rig.name === 'Walk' || rig.name === 'Run' ? Math.min(1, speed / 2) : 0;
-  rig.suit.rotation.z = rig.bank + Math.sin(cycle) * .023 * stride;
+
+  rig.suit.rotation.z = rig.bank;
   rig.suit.position.y = (rig.restHeight ?? 0) - compress * .14;
-  rig.spine.rotateX(.12 * rig.lift + .27 * compress + stride * speed * .012);
-  rig.spine.rotateY(.052 * stride * Math.sin(cycle));
+  rig.spine.rotateX(.12 * rig.lift + .27 * compress);
   rig.head?.rotateZ(-.5 * rig.bank);
   if (rig.lift < .01 && !landing) return;
   const tuck = THREE.MathUtils.smoothstep(verticalSpeed, -6, 2);
