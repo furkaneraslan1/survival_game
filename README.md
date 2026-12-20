@@ -31,7 +31,7 @@ Open **In game** in the catalog and use **Visit in game** on a model to start in
 | --- | --- | --- | --- |
 | ![M3 platform](assets/depot.webp) | ![Hospital entrance](assets/hospital.webp) | ![Farm](assets/farms.webp) | ![Underground](assets/bunker.webp) |
 
-- Descend the [M3 stairs](http://127.0.0.1:5173/?metro=3) in North City. Walk north along the platform to the second flight of stairs, then follow the tracks past the carriage to the maintenance tunnel. The rolling stock is stationary. Approach the [mountain bike](http://127.0.0.1:5173/?site=bike) and press **E** to ride.
+- Descend the [M3 stairs](http://127.0.0.1:5173/?metro=3) in North City. Search the platform for supplies or use the blue signs to transfer. Approach the [mountain bike](http://127.0.0.1:5173/?site=bike) and press **E** to ride.
 - Look for the crowbar in the [city hospital](http://127.0.0.1:5173/?site=clinic) across the street from M3 and the bat in the [barn](http://127.0.0.1:5173/?site=farms). Select them with **Tab** or **3** and **4** for the bat and crowbar respectively.
 - Follow the southern road past the [forest cabins](http://127.0.0.1:5173/?site=cabins). Press **E** at the [concrete hatch](http://127.0.0.1:5173/?site=bunker) to enter the bunker. Return to the entry point and press **E** to leave.
 - Z5 and Z6 use the infected animation skeleton in limited encounters. A survivor from K3 keeps watch outside the barn. They use approximate skin weights fitted to the static source meshes.

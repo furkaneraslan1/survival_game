@@ -3,13 +3,13 @@ import { selectedUrl, fitModel } from './selected-models.js';
 import { streamModel } from './streaming.js';
 
 // M3 follows the long axis of the selected M1 asset. Positive distances run north
-// from the bottom landing. The last flight leads directly onto the maintenance track.
+// from the bottom landing.
 export const central = { x: 16, z: -254, code: 'M3' };
-export const maintenance = { start: 64, end: 94, stairRun: 2.1 };
+export const centralLength = 64;
 export function stationAt(position) {
   if (!underground(position)) return;
   return stations.find(s => Math.abs(position.x - s.x) < (s === central ? 6 : trackHalf + 1) &&
-    Math.abs(position.z - s.z) < (s === central ? 110 : 24));
+    Math.abs(position.z - s.z) < (s === central ? centralLength - platformOffset + 1 : 24));
 }
 
 export const stations = [
@@ -41,12 +41,7 @@ export function metroFloor(x, z, y) {
     const dx = x - stop.x, north = stop.z + platformOffset - z;
     if (Math.abs(dx) < 1.7 && north >= platformOffset - streetFoot && north < -1) return platformY;
     if (stop === central) {
-      const { start, end, stairRun } = maintenance;
-      if (north < -1.15 || north > end) continue;
-      if (north <= start && dx >= -1.6 && dx <= 2.2) return platformY;
-      if (north > start && Math.abs(dx) < 3.4) {
-        return platformY - railDrop * Math.min(1, (north - start) / stairRun);
-      }
+      if (north >= -1.15 && north <= centralLength && dx >= -1.6 && dx <= 2.2) return platformY;
       continue;
     }
     if (Math.abs(dx) <= 26 && north >= -1.14 && north <= edge) return platformY;
@@ -115,43 +110,28 @@ function openPassage(model, x, z) {
   return () => copies.forEach(copy => copy.dispose());
 }
 
-function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurniture }, { steel, yellow, lamp }) {
+function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurniture }, { steel, lamp }) {
   const { x, z } = group.position;
-  const { start, end, stairRun } = maintenance;
-  const rollingStock = new THREE.Group();
-  stop.rollingStock = rollingStock;
   function part(dx, y, north, w, h, d, material, solid = false) {
     box(w, h, d, material, dx, y, -north, group);
     if (solid) solidBounds(x + dx, platformY + y, z - north, w, h, d);
   }
   for (const side of [-1, 1]) {
     part(side * 3.85, 1.5, -1, 4.35, 3.4, .25, steel, true);
-    part(side * 3.7, 1, 79, .25, 5, 30, steel, true);
-    part(side * 2.45, 1, start, 2.48, 5, .24, steel, true);
   }
-  part(0, 1, end, 7.6, 5, .32, steel, true);
+  part(0, 1, centralLength, 13, 5, .32, steel, true);
   part(0, 3.14, 32, 13, .3, 67, steel, true);
-  part(0, 3.56, 79, 7.6, .25, 30, steel, true);
-  part(0, -railDrop - .13, 79, 7.6, .25, 30, steel);
   part(0, -.13, 31.5, 12, .24, 65, steel);
   part(0, 2.46, -1, 3.44, 1.05, .24, steel, true);
   box(2.6, .5, .07, sign('↑  M3', '#17614b'), 0, 2.4, .8, group).rotation.y = Math.PI;
   solidBounds(x - 3.5, platformY + 1.5, z - 31.5, 3.8, 3, 65);
   solidBounds(x + 4, platformY + 1.5, z - 31.5, 3.6, 3, 65);
-  for (let i = 0; i < 7; i++) {
-    const drop = railDrop * i / 7;
-    const run = stairRun / 7;
-    part(0, -drop - .12, start + (i + .5) * run, 2.5, .24, run + .01, steel);
-    part(0, .01 - drop, start + (i + .9) * run, 2.5, .025, .055, yellow);
-  }
-  for (let n = 65; n < end; n += 5) part(0, 3.35, n, 3.6, .09, .26, lamp);
   for (const [i, target] of stations.slice(0, 2).entries()) {
     const north = 6 + i * 7;
     box(1.9, .46, .08, sign('→  ' + target.code, '#135777'), 1.12, 2.36, -north, group);
     part(1.1, .055, north, 1.8, .04, .15, lamp);
   }
   batchFurniture(group);
-  group.add(rollingStock);
 
   // Trim the closed ends, leaving the original carriage and platform intact.
   streamModel(selectedUrl('M1'), x, z - 32, 46, source => {
@@ -159,7 +139,7 @@ function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurnit
     model.position.set(0, -1.2, -51);
     const copies = new Map();
     const planes = [new THREE.Plane(new THREE.Vector3(0, 0, -1), z + 1),
-      new THREE.Plane(new THREE.Vector3(0, 0, 1), start - z)];
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), centralLength - z)];
     model.traverse(node => {
       if (!node.isMesh) return;
       if (!copies.has(node.material)) {
@@ -180,39 +160,10 @@ function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurnit
     };
   }, 0, 32);
 
-  // Mount the train and tunnel only near the northern end of the platform.
-  function trackModel(code, size, dx, y, north, angle = 0) {
-    streamModel(selectedUrl(code), x, z - north, 49, source => {
-      const model = fitModel(source, size);
-      model.position.set(dx, y - railDrop, -north);
-      model.rotation.y = angle;
-      rollingStock.add(model);
-      return () => rollingStock.remove(model);
-    });
-  }
-  trackModel('Y7', 17, 1.96, .1, 75.5);
-  solidBounds(x + 1.96, platformY - railDrop + 1.9, z - 75.5, 3.15, 3.8, 17);
-  for (const side of [-1, 1]) trackModel('Y9', 10, side * .35, -1.14, 89, side < 0 ? 0 : Math.PI);
-  streamModel(selectedUrl('Y6'), x, z - 79, 50, source => {
-    const root = fitModel(source, 3);
-    root.rotation.y = Math.PI / 2;
-    root.updateMatrixWorld(true);
-    const rails = new THREE.Group();
-    root.traverse(part => {
-      if (!part.isMesh) return;
-      const batch = new THREE.InstancedMesh(part.geometry, part.material, 6);
-      const m = new THREE.Matrix4();
-      for (let i = 0; i < 6; i++) batch.setMatrixAt(i,
-        m.makeTranslation(1.96, -railDrop - .16, -67.5 - i * 3).multiply(part.matrixWorld));
-      rails.add(batch);
-    });
-    rollingStock.add(rails);
-    return () => { rollingStock.remove(rails); rails.children.forEach(batch => batch.dispose()); };
-  });
   placeLoot('water', x, z - 10, platformY + .08, 'L8', .57);
   placeLoot('food', x, z - 37, platformY + .07, 'L6', .69);
   placeLoot('largePack', x, z - 60, platformY + .08);
-  placeLoot('knife', x, z - 90, platformY - railDrop + .17);
+  placeLoot('knife', x, z - 24, platformY + .08);
 }
 
 export function addMetro(scene, context) {
@@ -273,7 +224,7 @@ export function addMetro(scene, context) {
     platform.visible = false;
     scene.add(platform);
     if (stop === central) {
-      centralPlatform(stop, platform, context, { steel, yellow, lamp });
+      centralPlatform(stop, platform, context, { steel, lamp });
       stop.platform = platform;
       return;
     }
@@ -387,6 +338,5 @@ export function showPlatform(position) {
     stop.platform.visible = nearEntry || current === stop;
     // From street level the stairs only need the dark backing, not the train interior.
     if (stop.model) stop.model.visible = position.y < -2.5;
-    if (stop.rollingStock) stop.rollingStock.visible = current === stop && position.y < -7;
   }
 }

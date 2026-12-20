@@ -1,4 +1,4 @@
-import { stations, stationAt, central, maintenance, platformOffset, trackHalf, railStairs } from './metro.js';
+import { stations, stationAt, central, centralLength, platformOffset, trackHalf, railStairs } from './metro.js';
 import { clearings, roads } from './landscape.js';
 import { bunker, inBunker } from './sites.js';
 import { t } from './language.js';
@@ -34,11 +34,7 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
     if (station === central) {
       const cx = central.x, cz = central.z + platformOffset;
       ctx.fillStyle = '#827e74';
-      ctx.fillRect(cx - 1.6, cz - maintenance.start, 3.8, maintenance.start + 1);
-      ctx.fillStyle = '#3e474b';
-      ctx.fillRect(cx - 3.4, cz - maintenance.end, 6.8, maintenance.end - maintenance.start);
-      ctx.fillStyle = '#ffce5b';
-      ctx.fillRect(cx - 1.2, cz - maintenance.start - maintenance.stairRun, 2.4, maintenance.stairRun);
+      ctx.fillRect(cx - 1.6, cz - centralLength, 3.8, centralLength + 1);
       ctx.fillStyle = '#bdec9e';
       ctx.fillRect(cx - 1.7, cz + 1, 3.4, 17.5);
       ctx.font = 'bold 4px Arial';
