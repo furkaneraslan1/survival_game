@@ -135,6 +135,41 @@ async function scenario() {
     const { x, y, z } = mesh.position;
     return y - walkingHeight(x, z, y) > .35;
   }), 'All exposed loot is raised above the walking surface');
+  const walkTo = (x, z, label) => {
+    const p = player.position;
+    const step = new THREE.Vector3(x-p.x, 0, z-p.z);
+    const count = Math.ceil(step.length()/.09);
+    step.divideScalar(count);
+    for (let i = 0; i < count; i++) moveOnGround(p, step);
+    check(Math.hypot(p.x-x, p.z-z)<.02 && !airborne, label + ' at ' + p.toArray());
+  };
+  const farmLots = mapBuildings.filter(b => b.visit);
+  check(farmLots.length === 42, 'Six selected buildings per settlement');
+  for (const home of farmLots) {
+    const [x, z, heading] = home.visit;
+    stand(x, 0, z, heading);
+    const name = home.code + ' ' + home.x;
+    walkTo(x-Math.sin(heading)*3.8, z, name+' entry');
+    check(farmInside(player.position.x, z) === home, name+' inside');
+    walkTo(x, z, name+' exit');
+    if (home.code === 'F1' || home.code === 'F5') {
+      const path = home.code === 'F1'
+        ? [[-3.5, 2.25], [-3.5, -3.05], [0, -3.05]]
+        : [[2, 1.88], [-3.88, 1.88], [-3.88, -.82], [-1, -.82]];
+      stand(home.point(...path[0])[0], .12, home.point(...path[0])[1]);
+      for (const step of path.slice(1)) walkTo(...home.point(...step), name+' ascend');
+      check(player.position.y > 2.5, name+' upper floor');
+      for (const step of path.reverse().slice(1)) walkTo(...home.point(...step), name+' descend');
+      check(player.position.y < .2, name+' ground floor');
+    }
+  }
+  for (const c of mapBuildings.filter(b => b.cellar && farmSteps(b.x, b.z))) {
+    stand(c.x, 0, c.z+4);
+    walkTo(c.x, c.z-6.5, 'Enter cellar');
+    check(player.position.y < -4 && farmBasement(c.x, c.z-6.5, player.position.y), 'Reach cellar room');
+    walkTo(c.x, c.z+4, 'Exit cellar');
+    check(Math.abs(player.position.y)<.1, 'Back on street');
+  }
   for (const type of Object.keys(items)) {
     const image = itemImage(type);
     await image.decode();
@@ -143,7 +178,8 @@ async function scenario() {
   for (const chest of chests) {
     const p = chest.group.position;
     const inside = (x, z, half) => Math.abs(p.x - x) < half && Math.abs(p.z - z) < half;
-    check(houses.some(h => h.layout === 'cottage' && inside(h.x, h.z, 4)) ||
+    check(farmBasement(p.x, p.z, p.y) || farmInside(p.x, p.z)?.code.startsWith('F') ||
+      houses.some(h => h.layout === 'cottage' && inside(h.x, h.z, 4)) ||
       ruinLots.some(([x, z]) => inside(x, z, 3)) ||
       [[-16, 222], [-21, 251], [-22, 323], [23, 375]].some(([x, z]) => inside(x, z, 3)),
       'Only houses and ruins contain generated chests at ' + p.toArray());
@@ -209,6 +245,19 @@ async function scenario() {
   check(undoBuild() && wood === 148 && chests.length === originalCount, 'Undo empty chest and refund wood');
   reset();
   check(ruin.contents.includes('axe') && !inventory.length, 'New game restores supplies');
+  for (const code of ['F1','F2','F3','F4','F5','G4','G7','G8','U1','U2','U4','U5','U6','U8','U10']) {
+    const [x,z,heading] = farmVisits[code];
+    stand(x,0,z,heading);
+    await updateModels(player.position);
+    const model = scene.children.find(m => m.name === code && m.position.distanceTo(player.position) < 25);
+    check(model, 'Stream ' + code);
+    if (code.startsWith('F') || code === 'G4' || code === 'G8') {
+      model.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster(new THREE.Vector3(x,1.48,z),
+        new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading)),0,3.8);
+      check(!ray.intersectObject(model,true).length, 'Clear visible entrance ' + code);
+    }
+  }
   return results;
 }
 

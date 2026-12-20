@@ -68,3 +68,23 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were obta
 - **Y7** [Bombardier S Train Carriage - London Underground](https://sketchfab.com/3d-models/bombardier-s-train-carriage-london-underground-09c298622ed74c46bd85d6969396943f) by timblewee
 - **Y9** [Urban Series – Subway Section: Train Tunnel](https://sketchfab.com/3d-models/urban-series-subway-section-train-tunnel-26668039209f41a1a793e0e28ed8589c) by UPWARD
 - **P9** [City Road Layout Mockup](https://sketchfab.com/3d-models/free-city-road-layout-mockup-3260e3fef3434939bc8df94a0a15ead3) by 99.Miles
+
+## Farm homes and cellars
+
+These Sketchfab models use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The browser versions use compressed geometry, resized textures, adapted doorways and stair openings. U1 omits the original skinned figures. U5 is cropped to its stairwell. G7 and U8 are partial room scenes fitted into F1 and U6 respectively.
+
+- **F1** [Old Stash House](https://sketchfab.com/3d-models/old-stash-house-693383503d6a48b38881855b1c9d333f) by Michael V
+- **F2** [Old Russian house](https://sketchfab.com/3d-models/old-russian-house-fe85536dad8e4a27b711a369a29921cf) by Yury Misiyuk
+- **F3** [Old Russian house](https://sketchfab.com/3d-models/old-russian-house-be5c284793b149d1bc3e359bd8c44cdc) by Yury Misiyuk
+- **F4** [Wooden Cabin](https://sketchfab.com/3d-models/wooden-cabin-c90674a377864ac1b8fd141ad1917ee3) by donnichols
+- **F5** [Shanty | House | Building | Enterable](https://sketchfab.com/3d-models/shanty-house-building-enterable-64f09376d1a44ffd8716d7cc5f28db9c) by YadroGames
+- **U1** [basement](https://sketchfab.com/3d-models/basement-6a93c0b301014f22bd1eec9a3521e5c2) by user16.1914
+- **U2** [Rock Wall Basement with Baked Lighting](https://sketchfab.com/3d-models/rock-wall-basement-with-baked-lighting-71912d43c4724e3ab12d9bf2be80f728) by jimbogies
+- **U4** [Basement Entrance](https://sketchfab.com/3d-models/basement-entrance-a760a81ec6aa48e4aeaf976d3b56cb59) by CrazyScans
+- **U5** [abandoned basement entry](https://sketchfab.com/3d-models/abandoned-basement-entry-7bd756f57f82401e9aadbb5849f534c0) by SPLEEN VISION
+- **U6** [Low Poly Abandoned Brick Room](https://sketchfab.com/3d-models/low-poly-abandoned-brick-room-dd2a99fd9f3f456cac3680dc7127ac22) by jimbogies
+- **U8** [Storage room full photogrammetry scan](https://sketchfab.com/3d-models/storage-room-full-photogrammetry-scan-5eb3e90ff8bb4b838422357f4fa0a293) by Miguel Bandera
+- **U10** [office is old abandoned FREE](https://sketchfab.com/3d-models/office-is-old-abandoned-free-3977a108b2304b85a698f3dda1777015) by dasy444
+- **G4** [Free Abandoned Apartment](https://sketchfab.com/3d-models/free-abandoned-apartment-bf0509f58e46411daf7da5d6a9ea8a48) by ahz_khn_05
+- **G7** [Abandoned Soviet office room](https://sketchfab.com/3d-models/abandoned-soviet-office-room-5a3b00c6a8914e58a6a94ef1b66961b0) by Coozy
+- **G8** [Abandoned Hallway](https://sketchfab.com/3d-models/abandoned-hallway-389f0b2a34a143418f02ccc827633a7a) by AleixoAlonso

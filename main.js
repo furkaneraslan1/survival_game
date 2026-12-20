@@ -1,3 +1,4 @@
+import { addFarm, addFarmCellars, updateFarmDetails, farmBasement, farmInside, farmFloor, farmSteps, farmVisits } from './farm-homes.js';
 import { atCliff, creekDepth, creekX, falls, ledges, riverZ, waterLevel } from './creek.js';
 import { addMetro, metroAction, metroFloor, metroStair, platformOffset, platformY, showPlatform, stations, underground } from './metro.js';
 import { addLookout, siteInfected } from './site-characters.js';
@@ -391,7 +392,13 @@ function house({ x, z, side, lane, loot: contents, layout, district, homeId }) {
     proxy, roofReady: () => roof.children.length > 0, details: [shell, hinge, approach, floor] });
   mapBuildings.push({ x, z, width: 8, depth: 8, enterable: true });
 }
-houseLots.forEach(house);
+const farmContext = { solidBounds, box, floorboards, furnitureWood, batchFurniture, mapBuildings, placeChest, placeLoot, masonry, clue };
+for (const lot of houseLots) {
+  if (!lot.model) house(lot);
+  else if (!exportingVillage) addFarm(scene, lot, farmContext);
+  else if (lot.homeId !== undefined) house(lot);
+}
+if (!exportingVillage) addFarmCellars(scene, farmContext);
 
 const localScenery = [];
 function ruinedHouse(x, z, type, roofIntact) {
@@ -939,7 +946,7 @@ function canWalkAt(x, z, base) {
     const floor = metroFloor(x, z, base);
     return floor !== null && floor - base < .48;
   }
-  if ((structures.size || base < 0) && walkingHeight(x, z, base) - base > .48) return false;
+  if ((structures.size || base < 0 || farmInside(x, z)) && walkingHeight(x, z, base) - base > .48) return false;
   if (inCity(x, z) && !stairHouseAt(x, z)) {
     return Math.abs((cityFloorAt(x, z, base) ?? 0) - base) < .49;
   }
@@ -949,6 +956,8 @@ function canWalkAt(x, z, base) {
   return height === null || Math.abs(height - base) < .46;
 }
 function walkingHeight(x, z, previousHeight) {
+  const farm = farmFloor(x, z, previousHeight);
+  if (farm !== null) return farm;
   const dock = loadingHeight(x, z);
   if (dock !== null) return dock;
   if (inBunker(x, z, previousHeight)) return bunkerRoom.y;
@@ -1506,7 +1515,7 @@ function updateMountedBicycle(dt) {
   let rate = 1;
   if (phase === 'Ride') {
     yaw += driveBicycle(bike, keys, dt, (x, z, radius, y) =>
-      loadingHeight(x, z) !== null || metroStair(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
+      loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
     rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
   }
   player.position.copy(bike.root.position);
@@ -1908,7 +1917,7 @@ let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
   const options = new URLSearchParams(location.search);
-  const site = tours[options.get('site')];
+  const site = farmVisits[options.get('site')] ?? tours[options.get('site')];
   if (Array.isArray(site)) {
     player.position.set(site[0], elevation(site[0], site[1]), site[1]);
     player.rotation.y = yaw = site[2] ?? 0;
@@ -2401,7 +2410,7 @@ function update(timestamp) {
     animationTime += dt;
     const moving = !mounted && !doorMotion && movement.lengthSq() > 0;
     const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
-    const stair = stationStair || stairwell(player.position.x, player.position.z);
+    const stair = stationStair || farmSteps(player.position.x, player.position.z) || stairwell(player.position.x, player.position.z);
     const onDock = loadingHeight(player.position.x, player.position.z) !== null;
     const onSteps = !!stair || onDock || (Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
       player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4);
@@ -2558,7 +2567,7 @@ function update(timestamp) {
   const flat = Math.cos(pitch);
   lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(pitch), -Math.cos(yaw) * flat);
   const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
-  const below = cellarAt(player.position.x, player.position.z, player.position.y);
+  const below = farmBasement(player.position.x, player.position.z, player.position.y) || cellarAt(player.position.x, player.position.z, player.position.y);
   const sheltered = updateShelters(player.position);
   const inMetro = underground(player.position);
   const onPlatform = player.position.y < -7;
@@ -2566,7 +2575,8 @@ function update(timestamp) {
   const belowHatch = inBunker(pivot.x, pivot.z, player.position.y);
   const undergroundOnly = belowHatch || onPlatform || (inMetro && player.position.y < -2.4 && lookDirection.z < -.55);
   showPlatform(player.position);
-  const inHome = insideSites(pivot.x, pivot.z) || belowHatch || inMetro || insideOutpost(pivot.x, pivot.z) ||
+  const nearFarm = !below && farmInside(pivot.x, pivot.z);
+  const inHome = nearFarm || insideSites(pivot.x, pivot.z) || belowHatch || inMetro || insideOutpost(pivot.x, pivot.z) ||
     below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
   const offset = inMetro ? .2 : .85 - .47 * shoulderBlend;
@@ -2579,7 +2589,7 @@ function update(timestamp) {
   const safe = Math.max(.06, Math.min(cameraLength, obstacleDistance(cameraRay, inMetro ? .12 : 0) - .22));
   cameraBoom = Math.min(safe, THREE.MathUtils.damp(cameraBoom, safe, 11, dt));
   let limit = cameraBoom;
-  const cameraFloor = (x, z) => loadingHeight(x, z) ?? metroFloor(x, z, player.position.y) ??
+  const cameraFloor = (x, z) => farmFloor(x, z, player.position.y) ?? loadingHeight(x, z) ?? metroFloor(x, z, player.position.y) ??
     (onPlatform || inBunker(x, z, player.position.y) ? player.position.y : shelterFloor(x, z, player.position.y) ?? elevation(x, z));
   const stride = inMetro ? .09 : .22;
   for (let distance = stride; distance < limit + stride; distance += stride) {
@@ -2603,12 +2613,13 @@ function update(timestamp) {
   }
   if (!exportingVillage) {
     updateModels(player.position);
+    updateFarmDetails(player.position);
     for (const group of localScenery) group.visible = group.position.distanceToSquared(player.position) < 145 ** 2;
   }
   updateBlocks(player.position);
   if (inHome) {
-    houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
-    houseLamp.intensity = inMetro ? 17 : below || insideOutpost(pivot.x, pivot.z) ? 24 : 13;
+    houseLamp.position.set(pivot.x, player.position.y + (nearFarm ? 1.85 : 2.5), pivot.z);
+    houseLamp.intensity = inMetro ? 17 : below?.farm ? 12 : below || insideOutpost(pivot.x, pivot.z) ? 24 : nearFarm ? 7 : 13;
   }
   for (const chest of chests) {
     const p = chest.group.position;

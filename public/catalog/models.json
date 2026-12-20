@@ -2046,14 +2046,16 @@
       "likes": 299,
       "downloads": 3843,
       "animations": 0,
-      "access": "interior",
+      "access": "tested",
       "size": 88445060,
       "collection": "farm",
       "caption": [
         "İki kat ve çatı arası",
         "Two floors and an attic"
       ],
-      "recommended": true
+      "recommended": true,
+      "status": "active",
+      "visit": "site=F1"
     },
     {
       "code": "F2",
@@ -2065,13 +2067,15 @@
       "likes": 916,
       "downloads": 12381,
       "animations": 0,
-      "access": "interior",
+      "access": "tested",
       "size": 84806392,
       "collection": "farm",
       "caption": [
         "Kapalı verandası olan ahşap ev",
         "Timber home with enclosed porch"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=F2"
     },
     {
       "code": "F3",
@@ -2083,13 +2087,15 @@
       "likes": 1047,
       "downloads": 15107,
       "animations": 0,
-      "access": "interior",
+      "access": "tested",
       "size": 119154368,
       "collection": "farm",
       "caption": [
         "Kütük köy evi",
         "Log village house"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=F3"
     },
     {
       "code": "F4",
@@ -2101,14 +2107,16 @@
       "likes": 198,
       "downloads": 4424,
       "animations": 0,
-      "access": "enterable",
+      "access": "tested",
       "size": 19352436,
       "collection": "farm",
       "caption": [
         "Küçük orman evi",
         "Small woodland cabin"
       ],
-      "recommended": true
+      "recommended": true,
+      "status": "active",
+      "visit": "site=F4"
     },
     {
       "code": "F5",
@@ -2120,13 +2128,15 @@
       "likes": 727,
       "downloads": 6605,
       "animations": 0,
-      "access": "enterable",
+      "access": "tested",
       "size": 59799712,
       "collection": "farm",
       "caption": [
         "Dış merdivenli baraka",
         "Shack with exterior stairs"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=F5"
     },
     {
       "code": "F6",
@@ -2411,14 +2421,16 @@
       "likes": 406,
       "downloads": 6999,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 14767888,
       "collection": "farm",
       "caption": [
         "Merdivenli eski kiler",
         "Old cellar with stairs"
       ],
-      "recommended": true
+      "recommended": true,
+      "status": "active",
+      "visit": "site=U1"
     },
     {
       "code": "U2",
@@ -2430,14 +2442,16 @@
       "likes": 215,
       "downloads": 1833,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 4259304,
       "collection": "farm",
       "caption": [
         "Taş duvarlı bodrum",
         "Stone basement"
       ],
-      "recommended": true
+      "recommended": true,
+      "status": "active",
+      "visit": "site=U2"
     },
     {
       "code": "U3",
@@ -2467,13 +2481,15 @@
       "likes": 538,
       "downloads": 2385,
       "animations": 0,
-      "access": "entrance",
+      "access": "tested",
       "size": 37079396,
       "collection": "farm",
       "caption": [
         "Dış merdiven girişi",
         "Exterior stairs only"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=U4"
     },
     {
       "code": "U5",
@@ -2485,13 +2501,15 @@
       "likes": 66,
       "downloads": 617,
       "animations": 0,
-      "access": "entrance",
+      "access": "tested",
       "size": 33540872,
       "collection": "farm",
       "caption": [
         "Yosunlu bodrum girişi",
         "Mossy entrance only"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=U5"
     },
     {
       "code": "U6",
@@ -2503,13 +2521,15 @@
       "likes": 379,
       "downloads": 4080,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 3566628,
       "collection": "farm",
       "caption": [
         "Tuğla duvarlı boş oda",
         "Empty brick room"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=U6"
     },
     {
       "code": "U7",
@@ -2539,13 +2559,15 @@
       "likes": 176,
       "downloads": 852,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 27297696,
       "collection": "farm",
       "caption": [
         "Dağınık teknik oda",
         "Cluttered utility room"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=U8"
     },
     {
       "code": "U9",
@@ -2575,13 +2597,15 @@
       "likes": 580,
       "downloads": 3558,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 42396824,
       "collection": "farm",
       "caption": [
         "Terk edilmiş kontrol odası",
         "Abandoned control room"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=U10"
     },
     {
       "code": "G1",
@@ -2648,14 +2672,16 @@
       "likes": 14,
       "downloads": 525,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 44110252,
       "collection": "farm",
       "caption": [
         "Terk edilmiş daire",
         "Abandoned apartment"
       ],
-      "recommended": true
+      "recommended": true,
+      "status": "active",
+      "visit": "site=G4"
     },
     {
       "code": "G5",
@@ -2709,7 +2735,9 @@
       "caption": [
         "Eski çalışma odası",
         "Old study"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=G7"
     },
     {
       "code": "G8",
@@ -2721,13 +2749,15 @@
       "likes": 516,
       "downloads": 3969,
       "animations": 0,
-      "access": "scene",
+      "access": "tested",
       "size": 56328824,
       "collection": "farm",
       "caption": [
         "Harabe koridoru",
         "Derelict hallway"
-      ]
+      ],
+      "status": "active",
+      "visit": "site=G8"
     }
   ],
   "project": [
@@ -2795,6 +2825,21 @@
     "Y6",
     "Y7",
     "Y9",
-    "P9"
+    "P9",
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "U1",
+    "U2",
+    "U4",
+    "U5",
+    "U6",
+    "U8",
+    "U10",
+    "G4",
+    "G7",
+    "G8"
   ]
 }

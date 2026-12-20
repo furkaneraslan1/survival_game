@@ -17,9 +17,24 @@ Run `npm test` to check construction in a headless browser. The test starts a te
 
 ![Model library and selection controls](assets/catalog-preview.webp)
 
-Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 65 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for the selected models and earlier previews. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
+Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 188 models in 21 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 80 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for the selected models and earlier previews. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
 
-Compare [farmhouses, barns, ruins, ground floors and basements](http://127.0.0.1:5173/secim.html?collection=farm). These are candidates. The access labels reflect creator descriptions, pending in-game testing. Select an entrance and a room separately if needed. Open a preview to note a pairing such as `F1 + U1`. Copying or exporting from this collection includes only its picks.
+Compare [farmhouses, barns, ruins, ground floors and basements](http://127.0.0.1:5173/secim.html?collection=farm). Use the **Enterable in game** filter to see tested entrances. Other access labels reflect creator descriptions. Select an entrance and a room separately if needed. Open a preview to note a pairing such as `F1 + U1`. Copying or exporting from this collection includes only its picks.
+
+### Village homes and cellars
+
+Each of the seven outlying villages has five different farm homes, an older two-storey home, and either an [abandoned apartment](http://127.0.0.1:5173/?site=G4) or a [derelict hall](http://127.0.0.1:5173/?site=G8). The new entrances stay open. Walk straight in and use **E** at a chest.
+
+- Climb the indoor stairs in [F1](http://127.0.0.1:5173/?site=F1) to the G7 study. [F5](http://127.0.0.1:5173/?site=F5) has an outside staircase.
+- Visit the [porch house](http://127.0.0.1:5173/?site=F2), [log home](http://127.0.0.1:5173/?site=F3) or [cabin](http://127.0.0.1:5173/?site=F4).
+- Look for cyan steps on **M** at the southeast home. Walk down the exterior stairwell and return the same way. Try the [laundry cellar](http://127.0.0.1:5173/?site=U1), [stone basement](http://127.0.0.1:5173/?site=U2), [brick room](http://127.0.0.1:5173/?site=U6), [storage annex](http://127.0.0.1:5173/?site=U8) or [abandoned control room](http://127.0.0.1:5173/?site=U10). U4 and U5 provide the two stair designs.
+
+| Side entrance | Exterior stairs |
+| --- | --- |
+| ![F2 porch](assets/village-porch.webp) | ![F5 stairs](assets/village-stairs.webp) |
+| ![U1 cellar](assets/village-cellar.webp) | ![U10 control room](assets/village-office.webp) |
+
+### Other collections
 
 Browse [metro stations](http://127.0.0.1:5173/secim.html?category=M), [underground and rail models](http://127.0.0.1:5173/secim.html?category=Y) or [models you haven’t picked](http://127.0.0.1:5173/secim.html?project=unpicked). Check the source license before approving any new asset.
 

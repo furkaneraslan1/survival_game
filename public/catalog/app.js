@@ -15,7 +15,7 @@ const dictionary = {
   full: ['Tüm arşiv', 'Full library'],
   recommended: ['Önerilen', 'Recommended'],
   size: ['En küçük GLB', 'Smallest GLB'],
-  farmHelp: ['Birden çok model seçebilirsin. Görsele tıklayıp hangi eve veya kata istediğini not et. “Kodları kopyala” ile sadece bu gruptaki seçimlerini paylaşabilirsin. Girişler henüz oyunda test edilmedi.', 'Pick multiple models. Click a preview to note the house or floor. Copy codes includes only this collection. Entrances have not been tested in game.'],
+  farmHelp: ['Birden çok model seçebilirsin. Görsele tıklayıp hangi eve veya kata istediğini not et. “Kodları kopyala” ile sadece bu gruptaki seçimlerini paylaşabilirsin. Test edilen girişlerde “Oyunda ziyaret et” bağlantısını kullan.', 'Pick multiple models. Click a preview to note the house or floor. Copy codes includes only this collection. Use Visit in game to try tested entrances.'],
   unpicked: ['Seçmediklerim', 'Not picked'],
   project: ['Proje seçimi', 'Project picks'], status: ['Model durumu', 'Model status'],
   active: ['Oyunda', 'In game'], ready: ['Yerel önizleme', 'Local preview'],

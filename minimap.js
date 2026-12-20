@@ -74,9 +74,12 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
     } else if (cellar) {
       const { x: cx, z: cz } = cellar;
       ctx.fillStyle = '#696354';
-      ctx.fillRect(cx - 5, cz - 10, 10, 10);
+      if (cellar.farm) {
+        ctx.fillRect(cx - 5, cz - 12, 10, 10);
+        ctx.fillRect(cx - 1.25, cz - 2, 2.5, 2);
+      } else ctx.fillRect(cx - 5, cz - 10, 10, 10);
       ctx.fillStyle = '#181c1c';
-      for (const side of [-1, 1]) ctx.fillRect(cx + side * 3.25 - 1.75, cz + cellar.bay, 3.5, .45);
+      if (!cellar.farm) for (const side of [-1, 1]) ctx.fillRect(cx + side * 3.25 - 1.75, cz + cellar.bay, 3.5, .45);
       ctx.fillStyle = '#e1bd7e';
       for (let i = 0; i < 8; i++) ctx.fillRect(cx - 1.25, cz + i * .625, 2.5, .45);
       ctx.fillStyle = '#bde588';

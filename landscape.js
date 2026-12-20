@@ -1,3 +1,4 @@
+import { planFarms, cellars, farmSteps } from './farm-homes.js';
 import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ } from './creek.js';
 import { stations } from './metro.js';
 import { nearSites, northGrade } from './sites.js';
@@ -138,11 +139,12 @@ for (const [index, town] of towns.entries()) {
     };
     const slot = (laneOffset / 24 + 1) * 2 + Number(offsetZ > 0);
     const homeId = 9 + 6 * index + slot;
-    houseLots.push({ x: lane + side * setback, z: town.z + offsetZ, side, lane, loot,
+    houseLots.push({ town: town.id, x: lane + side * setback, z: town.z + offsetZ, side, lane, loot,
       homeId, layout: plans[town.style][slot] ?? layout, district: true });
   }
 }
 
+planFarms(towns, houseLots);
 export const ruinLots = [
   [26, -37, 'knife', true],
   [31, 13, 'axe', false],
@@ -158,7 +160,7 @@ export function elevation(x, z) {
   const district = THREE.MathUtils.smoothstep(Math.abs(x - districtCenter(Math.sign(x), z)), 27, 65);
   let grade = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - city.halfWidth, Math.abs(z - city.z) - city.halfDepth), 10, 56);
   for (const town of towns) {
-    grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.max(Math.abs(x - town.x), Math.abs(z - town.z)), 35, 58));
+    grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.max(Math.abs(x - town.x), Math.abs(z - town.z)), 44, 62));
     if ((x - roadCenter(town.connection)) * Math.sign(town.x) > -5 &&
         (x - town.x) * Math.sign(town.x) < 7) {
       grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(z - townRoadZ(town, x)), 5, 27));
@@ -287,13 +289,14 @@ export function addLandscape(scene, assets, templates) {
     }
     // Remove complete grid cells only where actual descending stairs replace the soil.
     const entrances = stations.filter(s => Math.floor(s.x / 150) === col && Math.floor(s.z / 150) === row);
-    if (templates && (entrances.length || shelters.some(s => s.cellar && Math.floor(s.x / 150) === col &&
+    if (templates && (entrances.length || cellars.some(c => Math.floor(c.x / 150) === col &&
+        c.z < (row + 1) * 150 && c.z + 5 > row * 150) || shelters.some(s => s.cellar && Math.floor(s.x / 150) === col &&
         s.z < (row + 1) * 150 && s.z + 5 > row * 150))) {
       const indices = [];
       for (let i = 0; i < land.index.count; i += 6) {
         const a = land.index.getX(i);
         const cx = position.getX(a) + 75 / steps, cz = position.getZ(a) + 75 / steps;
-        if (stairwell(cx, cz) || entrances.some(s => Math.abs(cx - s.x) < 3 && cz > s.z - 3.25 && cz < s.z + 6.25)) continue;
+        if (farmSteps(cx, cz) || stairwell(cx, cz) || entrances.some(s => Math.abs(cx - s.x) < 3 && cz > s.z - 3.25 && cz < s.z + 6.25)) continue;
         for (let j = 0; j < 6; j++) indices.push(land.index.getX(i + j));
       }
       land.setIndex(indices);
@@ -371,10 +374,11 @@ export function addLandscape(scene, assets, templates) {
   }
   const roadClearance = (x, z, margin) => !inCity(x, z) && !roadCells.get(cellKey(x, z))?.some(
     ({ px, pz, half }) => Math.abs(px - x) < half + margin && Math.abs(pz - z) < half + margin);
-  const nearHomes = (x, z) => towns.some(town => Math.abs(x - town.x) < 40 && Math.abs(z - town.z) < 39) || Math.abs(z) < 46 && (
+  const nearHomes = (x, z) => towns.some(town => Math.abs(x - town.x) < 44 && Math.abs(z - town.z) < 39) || Math.abs(z) < 46 && (
     Math.abs(x - roadCenter(z)) < 34 || Math.abs(x - districtCenter(Math.sign(x), z)) < 15
   );
-  const insideLot = (x, z) => houseLots.some(lot => Math.abs(x - lot.x) < 4.3 && Math.abs(z - lot.z) < 4.3) ||
+  const insideLot = (x, z) => houseLots.some(lot => Math.abs(x - lot.x) < (lot.model ? 7.5 : 4.3) && Math.abs(z - lot.z) < (lot.model ? 7.5 : 4.3)) ||
+    cellars.some(c => Math.abs(x - c.x) < 2 && Math.abs(z - c.z - 2.5) < 3) ||
     ruinLots.some(([rx, rz]) => Math.abs(x - rx) < 3.8 && Math.abs(z - rz) < 3.3) ||
     (Math.abs(x - marketSquare.x) < marketSquare.width / 2 && Math.abs(z - marketSquare.z) < marketSquare.depth / 2);
 
