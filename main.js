@@ -1,4 +1,4 @@
-import { addMetro, metroAction, platformY, showPlatform, stations, underground } from './metro.js';
+import { addMetro, metroAction, metroFloor, metroStair, platformOffset, platformY, showPlatform, stations, underground } from './metro.js';
 import { addOutpost, insideOutpost } from './selected-models.js';
 import { addShelters, cellarAt, shelters, shelterFloor, stairwell } from './shelters.js';
 import { createMinimap } from './minimap.js';
@@ -27,6 +27,7 @@ scene.background = new THREE.Color(0xc9c2a9);
 scene.fog = new THREE.FogExp2(0xc9c2a9, .0042);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 540);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.localClippingEnabled = true;
 renderer.setSize(innerWidth, innerHeight);
 function updateRenderScale() {
   const pixelBudget = 2560 * 1440;
@@ -508,7 +509,7 @@ const updateShelters = exportingVillage ? () => false : addShelters(scene, {
   box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
   furnitureWood, shingles, tileRoof, clue,
 });
-if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot });
+if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture });
 if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
@@ -793,6 +794,12 @@ function stairHeight({ center, width, start, end }, x, z) {
 }
 function canWalkAt(x, z, base) {
   if (blocked(x, z, .35, base)) return false;
+  const stair = metroStair(x, z);
+  if (stair || base < -7) {
+    if (stair && !stair.ready && z < stair.z + 4.8 && base >= -.15) return false;
+    const floor = metroFloor(x, z, base);
+    return floor !== null && floor - base < .48;
+  }
   if ((structures.size || base < 0) && walkingHeight(x, z, base) - base > .48) return false;
   if (inCity(x, z) && !stairHouseAt(x, z)) {
     return Math.abs((cityFloorAt(x, z, base) ?? 0) - base) < .49;
@@ -803,6 +810,8 @@ function canWalkAt(x, z, base) {
   return height === null || Math.abs(height - base) < .46;
 }
 function walkingHeight(x, z, previousHeight) {
+  const metro = metroFloor(x, z, previousHeight);
+  if (metro !== null) return metro;
   const shelter = shelterFloor(x, z, previousHeight);
   if (shelter !== null) return shelter;
   const house = stairHouseAt(x, z);
@@ -845,14 +854,12 @@ function moveOnGround(position, step) {
   const x = THREE.MathUtils.clamp(position.x + step.x, -worldLimit, worldLimit);
   const z = THREE.MathUtils.clamp(position.z + step.z, -worldLimit, worldLimit);
   const controlled = position === player.position;
-  if (controlled && underground(position)) {
-    if (!blocked(x, position.z, .35, platformY)) position.x = x;
-    if (!blocked(position.x, z, .35, platformY)) position.z = z;
-    return;
-  }
+
   if (controlled && airborne) {
-    if (!blocked(x, position.z, .35, position.y)) position.x = x;
-    if (!blocked(position.x, z, .35, position.y)) position.z = z;
+    const allowed = (px, pz) => !blocked(px, pz, .35, position.y) &&
+      (launchHeight > -7 || metroFloor(px, pz, launchHeight) !== null);
+    if (allowed(x, position.z)) position.x = x;
+    if (allowed(position.x, z)) position.z = z;
     return;
   }
   if (canWalkAt(x, position.z, position.y)) position.x = x;
@@ -1278,7 +1285,7 @@ function updateMountedBicycle(dt) {
   const rig = player.userData.characterRig;
   let rate = 1;
   if (phase === 'Ride') {
-    yaw += driveBicycle(bike, keys, dt, (x, z, radius, y) => stairwell(x, z) || blocked(x, z, radius, y));
+    yaw += driveBicycle(bike, keys, dt, (x, z, radius, y) => metroStair(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
     rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
   }
   player.position.copy(bike.root.position);
@@ -1308,13 +1315,10 @@ function interact() {
   }
   const action = metroAction(player.position);
   if (action) {
-    const { key, stop, other } = action;
-    if (key === 'metroWait') return;
-    const target = other || stop;
-    const exit = key === 'metroExit';
-    player.position.set(target.x, exit ? .08 : platformY, target.z + (exit ? 3.6 : -.25));
+    const target = action.other;
+    player.position.set(target.x, platformY, target.z + platformOffset);
     velocity.setScalar(0);
-    yaw = player.rotation.y = exit ? Math.PI : -Math.PI / 2;
+    yaw = player.rotation.y = Math.PI;
     pitch = .04;
     updateModels(player.position);
     return;
@@ -1564,7 +1568,7 @@ function placePlayer() {
   const options = new URLSearchParams(location.search);
   if (options.has('metro')) {
     const stop = stations[options.get('metro') === '2' ? 1 : 0];
-    player.position.set(stop.x, .08, stop.z + 7);
+    player.position.set(stop.x, .08, stop.z + 10);
     player.rotation.y = yaw = 0;
     pitch = .05;
     return;
@@ -1963,7 +1967,8 @@ function update(timestamp) {
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
     const moving = !mounted && !doorMotion && movement.lengthSq() > 0;
-    const stair = stairwell(player.position.x, player.position.z);
+    const stationStair = metroStair(player.position.x, player.position.z);
+    const stair = stationStair || stairwell(player.position.x, player.position.z);
     const onSteps = !!stair || (Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
       player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4);
     const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps,
@@ -1991,7 +1996,8 @@ function update(timestamp) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
       if (onSteps && !airborne) {
-        liftFeet(player, stair ? z => -.09 - .18 * THREE.MathUtils.clamp(Math.floor((stair.z + 5 - z) * 4), 0, 19)
+        if (stationStair) liftFeet(player, z => -.07 - .2 * THREE.MathUtils.clamp(Math.floor((stationStair.z + 5 - z) * 4), 0, 59));
+        else liftFeet(player, stair ? z => -.09 - .18 * THREE.MathUtils.clamp(Math.floor((stair.z + 5 - z) * 4), 0, 19)
           : pilot.stairs.treadHeight);
       }
       poseMovement(player, dt, speed, velocity, airborne, verticalSpeed, landing);
@@ -2036,7 +2042,8 @@ function update(timestamp) {
       const nearLoot = nearbyLoot();
       const tree = equipped === 'axe' && treeTarget(forward);
       const action = metroAction(player.position);
-      interaction.textContent = action ? 'E · ' + t(action.key, action.other?.code)
+      interaction.textContent = stationStair && !stationStair.ready ? t('metroWait')
+        : action ? 'E · ' + t(action.key, action.other?.code)
         : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : pile ? 'E · ' + t('woodPickup')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
@@ -2114,6 +2121,7 @@ function update(timestamp) {
   const below = cellarAt(player.position.x, player.position.z, player.position.y);
   const sheltered = updateShelters(player.position);
   const inMetro = underground(player.position);
+  const onPlatform = player.position.y < -7;
   showPlatform(player.position);
   const inHome = inMetro || insideOutpost(pivot.x, pivot.z) || below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
@@ -2129,14 +2137,16 @@ function update(timestamp) {
   const limit = cameraBoom;
   player.visible = limit > .58;
   cameraRay.at(limit, camera.position);
-  for (let distance = .3; !inMetro && distance < limit; distance += .22) {
+  const cameraFloor = (x, z) => metroFloor(x, z, player.position.y) ??
+    (onPlatform ? player.position.y : shelterFloor(x, z, player.position.y) ?? elevation(x, z));
+  for (let distance = .3; distance < limit; distance += .22) {
     cameraRay.at(distance, groundProbe);
-    if (groundProbe.y < (shelterFloor(groundProbe.x, groundProbe.z, player.position.y) ?? elevation(groundProbe.x, groundProbe.z)) + .26) {
+    if (groundProbe.y < cameraFloor(groundProbe.x, groundProbe.z) + .26) {
       cameraRay.at(Math.max(.06, distance - .22), camera.position);
       break;
     }
   }
-  camera.position.y = Math.max(camera.position.y, inMetro ? platformY + .26 : (shelterFloor(camera.position.x, camera.position.z, player.position.y) ?? elevation(camera.position.x, camera.position.z)) + .26);
+  camera.position.y = Math.max(camera.position.y, cameraFloor(camera.position.x, camera.position.z) + .26);
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
@@ -2168,7 +2178,7 @@ function update(timestamp) {
       mesh.clear();
     }
   }
-  skyline.visible = !inMetro && Math.abs(camera.position.x - city.x) < city.halfWidth + 185 &&
+  skyline.visible = !onPlatform && Math.abs(camera.position.x - city.x) < city.halfWidth + 185 &&
     Math.abs(camera.position.z - city.z) < city.halfDepth + 185;
   pilot.shell.visible = pilot.door.hinge.visible = pilotDistance < 195 ** 2;
   camera.updateMatrixWorld();

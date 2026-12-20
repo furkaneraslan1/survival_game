@@ -7,7 +7,41 @@ export const stations = [
   { x: 112, z: -222, code: 'M2' },
 ];
 export const platformY = -12;
-export const underground = position => position.y < -8;
+export const platformOffset = -13.5;
+export const railStairs = [-17, 0, 17];
+export const trackHalf = 57;
+export const streetTop = 5;
+export const streetFoot = -10;
+const railDrop = 1.21;
+const edge = 1.54;
+
+export function metroStair(x, z) {
+  return stations.find(s => Math.abs(x - s.x) < 1.7 && z >= s.z + streetFoot && z <= s.z + streetTop);
+}
+
+// The same plan is used for the street opening, walking surface and camera.
+export function metroFloor(x, z, y) {
+  const stair = metroStair(x, z);
+  if (stair && y >= -.5 && z < stair.z - 2) return null;
+  if (stair) return platformY * (stair.z + streetTop - z) / (streetTop - streetFoot);
+  if (y > -7) return null;
+  for (const stop of stations) {
+    const dx = x - stop.x, north = stop.z + platformOffset - z;
+    if (Math.abs(dx) < 1.7 && north >= platformOffset - streetFoot && north < -1) return platformY;
+    if (Math.abs(dx) <= 26 && north >= -1.14 && north <= edge) return platformY;
+    if (Math.abs(dx) <= trackHalf && north >= edge && north <= 5.72) {
+      if (railStairs.some(mid => Math.abs(dx - mid) < 1.15)) {
+        return platformY - railDrop * Math.min(1, (north - edge) / 2.1);
+      }
+      return platformY - railDrop;
+    }
+  }
+  return null;
+}
+
+export function underground(position) {
+  return position.y < -7 || (position.y < -.01 && !!metroStair(position.x, position.z));
+}
 
 function sign(label, color) {
   const canvas = document.createElement('canvas');
@@ -25,9 +59,35 @@ function sign(label, color) {
   return new THREE.MeshBasicMaterial({ map });
 }
 
-export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot }) {
+// Open only the rear wall where the staircase joins the imported platform.
+// Material copies keep each cut local to its own station.
+function openPassage(model, x, z) {
+  const planes = [
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), -x - 1.68),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), x - 1.68),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), z + .98),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), platformY + .03),
+  ];
+  const copies = new Map();
+  function cut(material) {
+    if (!copies.has(material)) {
+      const copy = material.clone();
+      copy.clippingPlanes = planes;
+      copy.clipIntersection = true;
+      copies.set(material, copy);
+    }
+    return copies.get(material);
+  }
+  model.traverse(node => {
+    if (node.isMesh) node.material = Array.isArray(node.material) ? node.material.map(cut) : cut(node.material);
+  });
+  return () => copies.forEach(copy => copy.dispose());
+}
+
+export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture }) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x263d42 });
   const stone = new THREE.MeshStandardMaterial({ color: 0x827e74 });
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xe1ad42, emissive: 0x453110 });
   const lamp = new THREE.MeshBasicMaterial({ color: 0xffefb2 });
   stations.forEach((stop, index) => {
     const { x, z, code } = stop;
@@ -35,63 +95,109 @@ export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot }) {
     const entry = new THREE.Group();
     entry.position.set(x, 0, z);
     scene.add(entry);
-    const gate = new THREE.MeshStandardMaterial({ color: 0x687472, metalness: .4, roughness: .5 });
     const board = sign(code + '  METRO', '#135777');
-    mapBuildings.push({ x, z, metro: code, width: 6, depth: 5, enterable: true });
+    mapBuildings.push({ x, z: z + streetTop, metro: code, width: 6, depth: 6, enterable: true });
     function piece(dx, y, dz, w, h, d, material) {
       box(w, h, d, material, dx, y, dz, entry);
       solidBounds(x + dx, y, z + dz, w, h, d);
     }
-    piece(0, 3.4, 0, 6.5, .28, 5.6, steel);
-    piece(0, 1.65, -2.35, 6, 3.3, .3, stone);
+    piece(0, 3.35, 2, 5, .28, 8, steel);
+    piece(0, 1.6, -1.9, 4.5, 3.3, .2, steel);
+    piece(0, .56, streetFoot, 4, 1.12, .26, stone);
     for (const side of [-1, 1]) {
-      piece(side * 2.8, 1.65, 0, .35, 3.3, 5, steel);
-      piece(side * 2, .59, 1, 1.25, 1.18, 3, stone);
-      box(4.8, .85, .06, board, 0, 2.93, side * 2.74, entry);
-      box(.19, 2.55, .12, lamp, side * 1.15, 1.35, -.55, entry);
+      piece(side * 1.91, -5.47, -3.75, .42, 13.2, 17.5, stone);
+      piece(side * 1.96, 2.05, 1.6, .32, 2.35, 7, steel);
+      box(4.4, .85, .06, board, 0, 2.86, 2 + side * 3.98, entry);
+      box(.15, .14, 19.2, yellow, side * 1.52, -5, -2.5, entry).rotation.x = -.675;
+      for (let i = 0; i <= 5; i++) {
+        box(.12, 1, .12, steel, side * 1.52, .48 - i * 2.4, 5 - i * 3, entry);
+      }
     }
-    piece(0, 1.4, -.85, 2.6, 2.8, .4, steel);
-    for (const side of [-1, 1]) {
-      box(1.05, 2.4, .09, gate, side * .54, 1.25, -.6, entry);
-      box(.65, .46, .1, steel, side * .54, 1.72, -.53, entry);
-      box(.68, .04, 2.8, steel, side * 2, 1.2, 1, entry);
-      box(.42, .06, .36, lamp, side * 2, 1.24, 2.1, entry);
-      for (let j = 0; j < 4; j++) box(.16, .08, .16, lamp, side * 2.8, 2.7, j - 1.5, entry);
+    const steps = 60;
+    for (let j = 0; j < steps; j++) {
+      const dz = streetTop - (j + .5) * .25;
+      box(3.44, .28, .255, stone, 0, -.2 * j - .21, dz, entry);
+      box(3.42, .02, .045, j % 5 ? steel : yellow, 0, -.2 * j - .065, dz - .1, entry);
     }
-    box(2, .34, .05, board, 0, 2.59, -.55, entry);
+    box(3.44, .2, 2.6, stone, 0, platformY - .1, -11.29, entry);
+    box(3.44, .16, 10, stone, 0, -.1, -7, entry);
+    for (let j = 0; j < 6; j++) {
+      box(2.8, .07, .24, lamp, 0, j > 1 ? -.2 : 3.15, 3 - j * 2.8, entry);
+    }
+    // A solid ceiling below the pavement prevents a camera looking through the street.
+    solidBounds(x, -.03, z - 7, 3.4, .16, 10);
+    batchFurniture(entry);
+    stop.entry = entry;
 
-    // M2's north platform is at y=.88, z=3.25 in the 110-unit source bounds.
-    const scale = 1.65;
     const platform = new THREE.Group();
-    platform.position.set(x, platformY, z);
+    const az = z + platformOffset;
+    platform.position.set(x, platformY, az);
     platform.visible = false;
     scene.add(platform);
-    // Enclose the open edges of the imported set so the sky cannot show through.
     const lining = new THREE.MeshBasicMaterial({ color: 0x171b1e, side: THREE.BackSide });
-    const tunnel = box(190, 13, 32, lining, 15, 3, 7, platform);
-    tunnel.castShadow = tunnel.receiveShadow = false;
+    box(190, 13, 32, lining, -15, 3, -7, platform);
     const exit = sign('↑  ' + code, '#17614b');
+    const up = sign('↑', '#17614b');
     const train = sign('→  ' + other.code, '#135777');
-    for (const [dx, material] of [[0, exit], [10, train]]) {
-      box(2, .5, .06, material, dx, 1.65, -1.07, platform);
-      box(2, .04, .12, lamp, dx, .03, -.82, platform);
-    }
+    box(2.9, .52, .08, exit, 0, 2.4, 1, platform).rotation.y = Math.PI;
+    box(2, .5, .06, train, 10, 1.65, 1.04, platform).rotation.y = Math.PI;
+    box(2, .04, .12, lamp, 10, .03, .8, platform);
     for (const side of [-1, 1]) {
-      solidBounds(x, platformY + 1.7, z + side * 1.42, 48, 3.5, .18);
-      solidBounds(x + side * 24, platformY + 1.7, z, .24, 3.5, 3);
+      solidBounds(x + side * 13.84, platformY + 1.7, az + 1.28, 24.32, 3.5, .18);
+      solidBounds(x + side * 26, platformY + 1.7, az, .24, 3.5, 3);
+      // The rock wall closes in where the platform ends.
+      solidBounds(x + side * (trackHalf + 26) / 2, platformY + 1, az - 1.76, trackHalf - 26, 5, .38);
+      box(.26, 5, 4.6, steel, side * trackHalf, 1, -3.68, platform);
+      solidBounds(x + side * trackHalf, platformY + 1, az - 3.68, .26, 5, 4.6);
+      for (let i = 0; i < 4; i++) {
+        const dx = side * (29 + i * 8);
+        box(2.8, .1, .16, lamp, dx, 2.75, -3.75, platform);
+        box(.28, 4, .24, yellow, dx, .77, -1.85, platform);
+        solidBounds(x + dx, platformY + .77, az - 1.85, .28, 4, .24);
+      }
     }
-    for (const dx of [-21.55, -11.96, -2.37, 7.22, 16.81]) {
-      solidBounds(x + dx, platformY + 1.7, z + .78, .68, 3.5, .52);
+    for (const dx of [21.55, 11.96, 2.37, -7.22, -16.81]) {
+      solidBounds(x + dx, platformY + 1.7, az - .78, .68, 3.5, .52);
     }
-    solidBounds(x, platformY + 3.45, z, 48, .2, 3);
-    placeLoot(index ? 'water' : 'bandage', x - 5, z, platformY + .08);
-    streamModel(selectedUrl('M2'), x, z, 55, source => {
-      const model = fitModel(source, 110 * scale);
-      model.position.set(10 * scale, -.88 * scale, (7.504 - 3.25) * scale);
+    solidBounds(x, platformY + 2.94, az, 52, .22, 2.95);
+    solidBounds(x, platformY + 1, az - 6, 115, 5, .3);
+    for (const dx of railStairs) {
+      for (let j = 0; j < 7; j++) {
+        const height = railDrop * (7 - j) / 7;
+        box(2.3, height, .31, steel, dx, -railDrop + height / 2, -edge - .15 - j * .3, platform);
+        box(2.3, .025, .05, yellow, dx, height - railDrop, -edge - .28 - j * .3, platform);
+      }
+      if (dx !== 0) {
+        box(1.3, .38, .06, up, dx, 2.06, -edge + .14, platform).rotation.y = Math.PI;
+        box(.06, .7, .06, steel, dx, 2.57, -edge + .14, platform);
+      }
+    }
+    // Raised maintenance lockers keep the rare pickups clear of the running rails.
+    for (const dx of [-51, 53]) {
+      box(1.65, .82, .8, steel, dx, .41 - railDrop, -5.23, platform);
+      box(1.7, .08, .86, stone, dx, .85 - railDrop, -5.23, platform);
+      box(1.58, .06, .04, yellow, dx, .69 - railDrop, -4.82, platform);
+      box(.36, .09, .04, lamp, dx, .54 - railDrop, -4.82, platform);
+      solidBounds(x + dx, platformY - railDrop + .44, az - 5.23, 1.65, .88, .8);
+      placeLoot(dx < 0 ? 'medkit' : index ? 'axe' : 'smallPack', x + dx, az - 5.12, platformY - railDrop + .91);
+    }
+    batchFurniture(platform);
+    for (const [dx, type] of [[-22, 'food'], [-5, index ? 'water' : 'bandage'], [20, 'soda']]) {
+      placeLoot(type, x + dx, az, platformY + .05);
+    }
+    for (const [dx, type] of [[-31, 'water'], [-9, 'food'], [14, 'bandage'], [36, 'knife']]) {
+      placeLoot(type, x + dx, az - 3.7, platformY - railDrop + .04);
+    }
+    streamModel(selectedUrl('M2'), x, az, 66, source => {
+      const model = fitModel(source, 110 * 1.65);
+      model.rotation.y = Math.PI;
+      model.position.set(-10 * 1.65, -.88 * 1.65, (3.25 - 7.504) * 1.65);
+      const dispose = openPassage(model, x, az);
       platform.add(model);
       stop.ready = true;
       return () => {
         platform.remove(model);
+        dispose();
         stop.ready = false;
       };
     });
@@ -100,22 +206,16 @@ export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot }) {
 }
 
 export function metroAction(position) {
-  for (const stop of stations) {
-    const dx = position.x - stop.x, dz = position.z - stop.z;
-    const other = stations.find(s => s !== stop);
-    if (!underground(position)) {
-      if (Math.abs(position.y) < .5 && Math.abs(dx) < 1.22 && dz > -.6 && dz < 2.5) {
-        return { key: stop.ready ? 'metroEnter' : 'metroWait', stop };
-      }
-    } else if (Math.abs(dz) < 2) {
-      if (Math.abs(dx) < 1.5) return { key: 'metroExit', stop };
-      if (Math.abs(dx - 10) < 1.8) return { key: 'metroRide', stop, other };
-    }
-  }
+  if (!underground(position)) return;
+  const stop = stations.find(s => Math.abs(position.x - s.x - 10) < 1.8 &&
+    Math.abs(position.z - s.z - platformOffset) < 1.3);
+  if (stop) return { key: 'metroRide', other: stations.find(s => s !== stop) };
 }
 
 export function showPlatform(position) {
   for (const stop of stations) {
-    if (stop.platform) stop.platform.visible = underground(position) && Math.abs(position.x - stop.x) < 30;
+    if (!stop.platform) continue;
+    stop.entry.visible = Math.hypot(position.x - stop.x, position.z - stop.z) < 150;
+    stop.platform.visible = position.y < -3 && Math.abs(position.x - stop.x) < 65;
   }
 }

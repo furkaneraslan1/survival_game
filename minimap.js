@@ -1,4 +1,4 @@
-import { stations, underground } from './metro.js';
+import { stations, underground, platformOffset, trackHalf, railStairs } from './metro.js';
 import { clearings, roads } from './landscape.js';
 import { t } from './language.js';
 
@@ -13,12 +13,12 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
   let last = -1;
   return (position, yaw, cellar, time) => {
     const { x, z } = position;
-    const station = underground(position) && stations.find(stop => Math.abs(x - stop.x) < 30);
+    const station = underground(position) && stations.find(stop => Math.abs(x - stop.x) <= trackHalf + 1);
     if (time >= last && time - last < .1) return;
     last = time;
-    const scale = station ? 5.6 : cellar ? 12 : 1.9;
-    const centerX = station ? station.x : cellar ? cellar.x : x;
-    const centerZ = station ? station.z : cellar ? cellar.z - 2 : z;
+    const scale = station ? 4.8 : cellar ? 12 : 1.9;
+    const centerX = station ? Math.max(station.x - 31, Math.min(station.x + 31, x)) : cellar ? cellar.x : x;
+    const centerZ = station ? station.z + platformOffset + 3 : cellar ? cellar.z - 2 : z;
     ctx.setTransform(1, 0, 0, 1, 160, 160);
     ctx.clearRect(-160, -160, 320, 320);
     ctx.save();
@@ -30,18 +30,23 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
     ctx.scale(scale, scale);
     ctx.translate(-centerX, -centerZ);
     if (station) {
-      const { x: cx, z: cz } = station;
+      const cx = station.x, cz = station.z + platformOffset;
       ctx.fillStyle = '#827e74';
-      ctx.fillRect(cx - 24, cz - 2, 48, 4);
-      ctx.fillStyle = '#eac665';
-      ctx.fillRect(cx - 24, cz + 1.7, 48, .4);
-      ctx.font = 'bold 3.6px Arial';
-      ctx.textAlign = 'center';
+      ctx.fillRect(cx - 26, cz - 1.6, 52, 3);
+      ctx.fillStyle = '#3e474b';
+      ctx.fillRect(cx - trackHalf, cz - 6, trackHalf * 2, 4.4);
+      ctx.fillStyle = '#b5b7b5';
+      for (const d of [2.7, 5]) ctx.fillRect(cx - trackHalf, cz - d, trackHalf * 2, .34);
+      ctx.fillStyle = '#ffce5b';
+      for (const dx of railStairs) ctx.fillRect(cx + dx - 1.2, cz - 4, 2.4, 3.2);
       ctx.fillStyle = '#bdec9e';
-      ctx.fillText(t('platformExit'), cx, cz - 6);
+      for (let i = 0; i < 12; i++) ctx.fillRect(cx - 1.7, cz + 1.4 + i * 1.5, 3.4, 1);
+      ctx.font = 'bold 4px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(t('platformExit'), cx - 7, cz + 11);
       ctx.fillStyle = '#8dcff7';
-      ctx.fillText(stations.find(s => s !== station).code, cx + 10, cz - 6);
-      for (const dx of [0, 10]) ctx.fillRect(cx + dx - .25, cz - 5, .5, 3);
+      ctx.fillText(stations.find(s => s !== station).code, cx + 10, cz + 8);
+      ctx.fillRect(cx + 9.5, cz, 1, 4);
     } else if (cellar) {
       const { x: cx, z: cz } = cellar;
       ctx.fillStyle = '#696354';

@@ -23,9 +23,11 @@ Visit the [forest cabin](http://127.0.0.1:5173/?outpost=cabin), [barn](http://12
 
 ### Metro and shelters
 
-Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Press **E** at the lift, follow the platform minimap to the blue destination marker and press **E** to travel. Press **E** at the green exit to return to street level. Both stops stream the same M2 model. Transfers are instant.
+Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Walk down the main stairs to reach the platform. The three yellow stairways on the minimap connect it to a 114 m stretch of track. Search the platform and tunnels for nine pickups per station. Take the green stairs back to street level or press **E** by the blue destination sign to travel to the other stop. Both stops stream the same M2 model. Transfers are instant.
 
-![Metro platform](assets/metro-preview.webp)
+| Platform access | Track level |
+| --- | --- |
+| ![Metro stairs](assets/metro-preview.webp) | ![Metro tracks](assets/metro-tracks.webp) |
 
 Use [Shelter selection](http://127.0.0.1:5173/?barinak) to pair any of the three wooden houses with an infirmary, a storeroom or a solid floor. **Save and visit** stores all three layouts in this browser and starts a new game at the selected site.
 

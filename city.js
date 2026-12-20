@@ -1,4 +1,4 @@
-import { stations } from './metro.js';
+import { stations, streetTop } from './metro.js';
 import * as THREE from 'three';
 import { loadResidences } from './residences.js';
 import { block17 } from './apartment.js';
@@ -20,7 +20,31 @@ export async function addCity(scene, context) {
   const red = surface('#953f32');
   const green = surface('#376e61');
   const slab = (x, y, z, w, h, d, material) => box(w, h, d, material, x, y, z, streets);
-  slab(0, -.06, city.z, city.halfWidth * 2 + 9, .16, city.halfDepth * 2 + 9, asphalt);
+  // Asphalt and concrete must both leave the same opening above the first flight.
+  function streetSurface(x, z, width, depth, y, material, station) {
+    if (!station) return slab(x, y, z, width, .16, depth, material);
+    const sideWidth = width / 2 - 1.7;
+    for (const side of [-1, 1]) {
+      slab(x + side * (1.7 + sideWidth / 2), y, z, sideWidth, .16, depth, material);
+    }
+    const north = depth / 2 - 2, south = depth / 2 - streetTop;
+    slab(x, y, z - 2 - north / 2, 3.4, .16, north, material);
+    slab(x, y, z + streetTop + south / 2, 3.4, .16, south, material);
+  }
+  const pavementWidth = city.halfWidth * 2 + 9;
+  let cursor = city.z - city.halfDepth - 4.5;
+  for (const stop of stations) {
+    const end = stop.z - 12;
+    slab(0, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
+    for (const side of [-1, 1]) {
+      const width = pavementWidth / 2 - side * stop.x - 12;
+      slab(stop.x + side * (12 + width / 2), -.06, stop.z, width, .16, 24, asphalt);
+    }
+    streetSurface(stop.x, stop.z, 24, 24, -.06, asphalt, true);
+    cursor = stop.z + 12;
+  }
+  const end = city.z + city.halfDepth + 4.5;
+  slab(0, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
   const supplies = ['medkit', 'axe', 'food', 'largePack', 'knife', 'bandage'];
   const rations = ['water', 'apple', 'milk', 'bread', 'soda', 'chocolate'];
   function shop(x, z, index) {
@@ -73,7 +97,8 @@ export async function addCity(scene, context) {
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
     const x = (col + .5) * city.block - city.halfWidth;
     const z = city.z + (row + .5) * city.block - city.halfDepth;
-    slab(x, 0, z, 24, .16, 24, concrete);
+    const station = stations.some(stop => stop.x === x && stop.z === z);
+    streetSurface(x, z, 24, 24, 0, concrete, station);
     for (const sign of [-1, 1]) {
       const px = x + sign * 11, pz = z + sign * 11;
       slab(px, 2.8, pz, .15, 5.6, .15, metal);
@@ -103,7 +128,7 @@ export async function addCity(scene, context) {
       slab(x + 10.6 + Math.cos(seed), .091, z + Math.sin(seed * 3) * 9,
         .19, .014, .28, i % 3 ? paint : metal).rotation.y = seed;
     }
-    if (stations.some(stop => stop.x === x && stop.z === z)) continue;
+    if (station) continue;
     if (x === block17.x && z === block17.z) continue;
     if (col === [1, 7, 4, 8, 2, 5][row]) {
       shop(x, z, row);

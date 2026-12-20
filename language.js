@@ -1,5 +1,5 @@
 const tr = {
-  metroEnter: 'Perona in', metroExit: 'Sokağa çık', metroWait: 'Peron yükleniyor', metroRide: '{value} durağına git',
+  metroWait: 'Peron yükleniyor', metroRide: '{value} durağına git',
   platformExit: 'Çıkış', metroLabel: 'Metro', shelterPicker: 'Barınak seçimi',
   hunger: 'Tokluk', thirst: 'Su', stamina: 'Dayanıklılık', rest: 'Yorgunsun · Dinlen', slow: 'Hareket yavaşladı',
   water: 'İçme suyu', apple: 'Elma', bread: 'Ekmek', milk: 'Süt', soda: 'Gazoz', chocolate: 'Çikolata',
@@ -40,7 +40,7 @@ const tr = {
   useSupply: 'Kullan · {value}', healthRestored: 'Can: {value}.',
 };
 const en = {
-  metroEnter: 'Enter platform', metroExit: 'Exit to street', metroWait: 'Loading platform', metroRide: 'Travel to {value}',
+  metroWait: 'Loading platform', metroRide: 'Travel to {value}',
   platformExit: 'Exit', metroLabel: 'Metro', shelterPicker: 'Shelter selection',
   hunger: 'Food', thirst: 'Water', stamina: 'Stamina', rest: 'Exhausted · Rest', slow: 'Movement slowed',
   water: 'Drinking water', apple: 'Apple', bread: 'Bread', milk: 'Milk', soda: 'Soda', chocolate: 'Chocolate',

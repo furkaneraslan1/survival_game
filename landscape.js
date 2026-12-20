@@ -1,3 +1,4 @@
+import { stations } from './metro.js';
 import { nearOutpost } from './selected-models.js';
 import { nearShelter, shelters, stairwell } from './shelters.js';
 import soilUrl from './assets/soil.webp?url';
@@ -268,12 +269,14 @@ export function addLandscape(scene, assets, templates) {
       colors.push(shade.r, shade.g, shade.b);
     }
     // Remove complete grid cells only where actual descending stairs replace the soil.
-    if (templates && shelters.some(s => s.cellar && Math.floor(s.x / 150) === col &&
-        s.z < (row + 1) * 150 && s.z + 5 > row * 150)) {
+    const entrances = stations.filter(s => Math.floor(s.x / 150) === col && Math.floor(s.z / 150) === row);
+    if (templates && (entrances.length || shelters.some(s => s.cellar && Math.floor(s.x / 150) === col &&
+        s.z < (row + 1) * 150 && s.z + 5 > row * 150))) {
       const indices = [];
       for (let i = 0; i < land.index.count; i += 6) {
         const a = land.index.getX(i);
-        if (stairwell(position.getX(a) + 1.25, position.getZ(a) + 1.25)) continue;
+        const cx = position.getX(a) + 1.25, cz = position.getZ(a) + 1.25;
+        if (stairwell(cx, cz) || entrances.some(s => Math.abs(cx - s.x) < 3 && cz > s.z - 3.25 && cz < s.z + 6.25)) continue;
         for (let j = 0; j < 6; j++) indices.push(land.index.getX(i + j));
       }
       land.setIndex(indices);
