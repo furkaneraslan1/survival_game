@@ -1,6 +1,6 @@
 const tr = {
   metroWait: 'Peron yükleniyor', metroRide: '{value} durağına git',
-  platformExit: 'Çıkış', hospitalLabel: 'Hastane', metroLabel: 'Metro', shelterPicker: 'Barınak seçimi',
+  platformExit: 'Çıkış', waterfall: 'Şelale', hospitalLabel: 'Hastane', metroLabel: 'Metro', shelterPicker: 'Barınak seçimi',
   hunger: 'Tokluk', thirst: 'Su', stamina: 'Dayanıklılık', rest: 'Yorgunsun · Dinlen', slow: 'Hareket yavaşladı',
   water: 'İçme suyu', apple: 'Elma', bread: 'Ekmek', milk: 'Süt', soda: 'Gazoz', chocolate: 'Çikolata',
   waterEffect: '+60 su', appleEffect: '+15 tokluk, +12 su', milkEffect: '+12 tokluk, +35 su',
@@ -43,7 +43,7 @@ const tr = {
 };
 const en = {
   metroWait: 'Loading platform', metroRide: 'Travel to {value}',
-  platformExit: 'Exit', hospitalLabel: 'Hospital', metroLabel: 'Metro', shelterPicker: 'Shelter selection',
+  platformExit: 'Exit', waterfall: 'Waterfall', hospitalLabel: 'Hospital', metroLabel: 'Metro', shelterPicker: 'Shelter selection',
   hunger: 'Food', thirst: 'Water', stamina: 'Stamina', rest: 'Exhausted · Rest', slow: 'Movement slowed',
   water: 'Drinking water', apple: 'Apple', bread: 'Bread', milk: 'Milk', soda: 'Soda', chocolate: 'Chocolate',
   waterEffect: '+60 water', appleEffect: '+15 food, +12 water', milkEffect: '+12 food, +35 water',

@@ -1,4 +1,4 @@
-import { addCreek, creekDepth, creekWidth, creekX } from './creek.js';
+import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ } from './creek.js';
 import { stations } from './metro.js';
 import { nearSites, northGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
@@ -14,7 +14,7 @@ export const worldLimit = 700;
 export const city = { id: 'harbor', x: 0, z: -270, block: 32, halfWidth: 160, halfDepth: 96 };
 export const woods = { id: 'woods', x: 0, z: 237 };
 // These sites follow the naturally level strips on either side of the road.
-export const clearings = [[43, 228], [-43, 174], [-43, 310]];
+export const clearings = [[43, 228], [-43, 174], [-43, 310], ...ledges];
 function inClearing(x, z) {
   return clearings.some(([cx, cz]) => (x - cx) ** 2 + (z - cz) ** 2 < 13 ** 2);
 }
@@ -153,7 +153,7 @@ export const marketSquare = { x: 18, z: -4, width: 16, depth: 13 };
 
 export function elevation(x, z) {
   const depth = creekDepth(x, z);
-  if (depth) return -depth;
+  if (depth) return riverTerrain(x, z, 0) - depth;
   const main = THREE.MathUtils.smoothstep(Math.abs(x - roadCenter(z)), 28, 85);
   const district = THREE.MathUtils.smoothstep(Math.abs(x - districtCenter(Math.sign(x), z)), 27, 65);
   let grade = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - city.halfWidth, Math.abs(z - city.z) - city.halfDepth), 10, 56);
@@ -164,8 +164,9 @@ export function elevation(x, z) {
       grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(z - townRoadZ(town, x)), 5, 27));
     }
   }
-  return northGrade(x, z) * grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
+  const height = northGrade(x, z) * grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
     4 * Math.cos(z / 46) + 1.4 * Math.sin(x / 19 - z / 23));
+  return riverTerrain(x, z, height);
 }
 
 export function surface(color, detail = 'grain', repeat = 1) {
@@ -254,7 +255,10 @@ export function addLandscape(scene, assets, templates) {
           float patches = sin(p.x * .36 + sin(p.y * .5)) + cos(p.y * .42 - p.x * .21);
           float dirt = smoothstep(-.6, 1.55, patches + .35 * forest);
           vec3 base = mix(diffuseColor.rgb * 1.85, litter * 1.55, forest * .9);
-          diffuseColor.rgb = mix(base, texture2D(soil, vMapUv).rgb * 1.55, .12 + dirt * .72);`);
+          vec3 rock = texture2D(soil, vMapUv).rgb;
+          diffuseColor.rgb = mix(base, rock * 1.55, .12 + dirt * .72);
+          float cliff = 1. - smoothstep(.45, .8, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));
+          diffuseColor.rgb = mix(diffuseColor.rgb, rock * vec3(.56,.6,.62), cliff);`);
     };
   }
   const shade = new THREE.Color();
@@ -278,7 +282,7 @@ export function addLandscape(scene, assets, templates) {
       const patch = .5 + .23 * Math.sin(x * .053 + z * .071) + .21 * Math.cos(z * .115 - x * .085);
       const dry = THREE.MathUtils.smoothstep(Math.sin(x * .035 - z * .067), .05, .93);
       shade.copy(meadow).lerp(scrub, patch).lerp(dryGrass, dry * .75);
-      shade.multiplyScalar(1 - .78 * THREE.MathUtils.smoothstep(-position.getY(i), 0, .26));
+      shade.multiplyScalar(1 - .78 * THREE.MathUtils.smoothstep(creekDepth(x, z), 0, .26));
       colors.push(shade.r, shade.g, shade.b);
     }
     // Remove complete grid cells only where actual descending stairs replace the soil.
@@ -382,7 +386,7 @@ export function addLandscape(scene, assets, templates) {
   const treeCells = new Map();
   const cellSize = 12;
   const cutTrees = new Set();
-  const treeCount = 5500;
+  const treeCount = 5810;
   const random = (() => {
     let seed = 827;
     return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -403,6 +407,9 @@ export function addLandscape(scene, assets, templates) {
         const radius = Math.sqrt(random()) * (1 + .13 * Math.sin(5 * theta) + .08 * Math.cos(9 * theta));
         x = woods.x + radius * Math.cos(theta) * 144;
         z = woods.z + radius * Math.sin(theta) * 105;
+      } else if (i >= 5500) {
+        x = 107 + random() * 271;
+        z = riverZ(x) + (random() - .5) * 112;
       } else if (i >= 2400) {
         const border = 365 + random() * (worldLimit - 375);
         const along = (random() - .5) * (worldLimit - 10) * 2;
@@ -418,7 +425,7 @@ export function addLandscape(scene, assets, templates) {
     const size = .66 + random() * .62;
     const patch = Math.sin(x / 21) * Math.cos(z / 17);
     const kind = random() < (z > 140 ? .35 : .56) + patch * .32 ? 2 : i % 2;
-    if (y < -.015 || Math.hypot(x - (creekX(237) - 6.5), z - 237) < 1.5) continue;
+    if (creekDepth(x, z) > .015 || nearFalls(x, z) || Math.hypot(x - (creekX(237) - 6.5), z - 237) < 1.5) continue;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
     if (!treeCells.has(cell)) treeCells.set(cell, []);
     const tree = { x, y, z, size, hits: 0 };
@@ -479,7 +486,7 @@ export function addLandscape(scene, assets, templates) {
         } else {
           x = (random() - .5) * 2 * worldLimit;
         }
-      } while (creekDepth(x, z) > .07 || nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
+      } while (atCliff(x, z) || creekDepth(x, z) > .07 || nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
       const size = .28 + random() * .85;
       transform.position.set(x, elevation(x, z) - .04, z);
       transform.rotation.set(0, random() * Math.PI, 0);
@@ -507,6 +514,21 @@ export function addLandscape(scene, assets, templates) {
           if (!cells.has(key)) cells.set(key, []);
           cells.get(key).push({ matrix: transform.matrix.clone(), shade: (grass ? .68 : .18) + random() * .23 });
         }
+      }
+    }
+    // Group boulders along both edges of the drop and around the plunge pool.
+    if (name === 'Rocks') for (const edge of falls) {
+      for (const side of [-1, 1]) for (let i = 0; i < 90; i++) {
+        const x = edge + (i < 52 ? random() * 2.5 : -random() * 5);
+        const z = riverZ(x) + side * (6 + random() * 12);
+        const size = .45 + random() * (i < 52 ? 1.5 : .64);
+        transform.position.set(x + (i < 52 ? .55 : 0), elevation(x, z) - size * .53, z);
+        transform.rotation.set(random() * .65, random() * Math.PI, random() * .6);
+        transform.scale.set(size, size * .9, size * 1.18);
+        transform.updateMatrix();
+        const key = Math.floor(x / 72) + ':' + Math.floor(z / 72);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push({ matrix: transform.matrix.clone(), shade: .09 + random() * .12 });
       }
     }
     for (const [key, instances] of cells) {

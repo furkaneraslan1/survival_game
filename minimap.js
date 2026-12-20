@@ -91,7 +91,7 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
         ctx.arc(tree.x, tree.z, radius, 0, Math.PI * 2);
       }
       ctx.fill();
-      if (x > -80 && x < 120 && z > 50 && z < 450) drawCreek(ctx);
+      if (x > -80 && x < 460 && z > 50 && z < 450) drawCreek(ctx);
       ctx.strokeStyle = '#a09979';
       for (const { path, width } of routes) {
         ctx.lineWidth = width;

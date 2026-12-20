@@ -1,4 +1,4 @@
-import { creekDepth, creekX, waterLevel } from './creek.js';
+import { atCliff, creekDepth, creekX, falls, ledges, riverZ, waterLevel } from './creek.js';
 import { addMetro, metroAction, metroFloor, metroStair, platformOffset, platformY, showPlatform, stations, underground } from './metro.js';
 import { addLookout, siteInfected } from './site-characters.js';
 import { addSites, bunker as bunkerRoom, bunkerAction, inBunker, insideSites, loadingHeight, tours, useBunker } from './sites.js';
@@ -504,7 +504,8 @@ function addAbandonedFarm() {
       const t = (i + .5) / steps;
       const px = THREE.MathUtils.lerp(x1, x2, t);
       const pz = THREE.MathUtils.lerp(z1, z2, t);
-      obstacle(px - .16, px + .16, pz - .16, pz + .16, 3.65);
+      // Keep the angled leaf continuous without boxing out the middle of the doorway.
+      obstacle(px - .075, px + .075, pz - .16, pz + .16, 3.65);
     }
   }
   placeLoot('bandage', x + .1, z + 19.7 * scale, farm.position.y + .86 * scale);
@@ -806,7 +807,7 @@ function stairHeight({ center, width, start, end }, x, z) {
   return Math.max(.12, THREE.MathUtils.clamp((z - start) / (end - start), 0, 1) * STOREY);
 }
 function canWalkAt(x, z, base) {
-  if (blocked(x, z, .35, base)) return false;
+  if (atCliff(x, z) || blocked(x, z, .35, base)) return false;
   const stair = metroStair(x, z, base);
   const dock = loadingHeight(x, z);
   if (dock !== null) return dock - base < .48;
@@ -875,7 +876,7 @@ function moveOnGround(position, step) {
   const controlled = position === player.position;
 
   if (controlled && airborne) {
-    const allowed = (px, pz) => !blocked(px, pz, .35, position.y) &&
+    const allowed = (px, pz) => !atCliff(px, pz) && !blocked(px, pz, .35, position.y) &&
       (launchHeight > -7 || metroFloor(px, pz, launchHeight) !== null);
     if (allowed(x, position.z)) position.x = x;
     if (allowed(position.x, z)) position.z = z;
@@ -1441,8 +1442,10 @@ function buildSite(type) {
   const level = Math.max(0, Math.round((player.position.y - elevation(player.position.x, player.position.z)) / WALL_HEIGHT));
   const key = isWall ? edgeKey(column, row, edge, level) : tileKey(type, column, row, level);
   const heights = [elevation(cx, cz)];
+  let wet = creekDepth(cx, cz) > .12;
   for (const ox of [-tile / 2, tile / 2]) for (const oz of [-tile / 2, tile / 2]) {
     heights.push(elevation(cx + ox, cz + oz));
+    wet ||= creekDepth(cx + ox, cz + oz) > .12;
   }
   const terrain = Math.max(...heights);
   const floor = structures.get(tileKey('floor', column, row, level));
@@ -1465,7 +1468,7 @@ function buildSite(type) {
   let issue = '';
   if (inBunker(cx, cz, player.position.y) || underground(player.position) || structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
-      (!level && (terrain - Math.min(...heights) > .4 || heights.some(y => y < waterLevel))) || level >= maxLevels || airborne ||
+      (!level && (terrain - Math.min(...heights) > .4 || wet || atCliff(cx, cz))) || level >= maxLevels || airborne ||
       (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1)) || (Math.abs(offsetX) < 1.5 && Math.abs(offsetZ) < 1.5))) ||
       (type === 'floor' && (structures.has(tileKey('stairs', column, row, level - 1)) ||
@@ -1512,7 +1515,8 @@ function createPopulation() {
       const radius = 9 + Math.random() * 29;
       const x = cx + Math.sin(angle) * radius;
       const z = cz + Math.cos(angle) * radius;
-      if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75)) continue;
+      if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75) ||
+          atCliff(x, z) || creekDepth(x, z) > .12 || ledges.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 19)) continue;
       const roll = Math.random();
       const kind = roll < (inCity(x, z) ? .27 : .14) ? 'medic' : roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
       sites.push({ x, z, phase: angle, kind, medic: kind === 'medic' || kind === 'howler', active: false, dead: false });
@@ -1628,6 +1632,17 @@ function placePlayer() {
     player.position.set(site.x, 0, site.z + 14);
     player.rotation.y = yaw = 0;
     pitch = .05;
+    return;
+  }
+  if (options.has('falls')) {
+    const index = options.get('falls') === '2' ? 1 : 0;
+    const edge = falls[index];
+    const camp = options.has('camp');
+    const [x, z] = camp ? ledges[index] : [edge - 12, riverZ(edge) + 10];
+    player.position.set(x, elevation(x, z), z);
+    player.rotation.y = yaw = camp ? .72 : -.93;
+    pitch = camp ? .18 : -.035;
+    if (campDemo) updateWood(150);
     return;
   }
   if (campDemo) {
@@ -2054,7 +2069,7 @@ function update(timestamp) {
       advanceDoor(dt);
     } else {
       const depth = creekDepth(player.position.x, player.position.z);
-      const wading = depth && !airborne ? THREE.MathUtils.smoothstep(waterLevel - player.position.y, 0, .52) : 0;
+      const wading = depth && !airborne ? THREE.MathUtils.smoothstep(waterLevel(player.position.x) - player.position.y, 0, .52) : 0;
       const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace * (1 - .53 * wading);
       const beforeX = player.position.x, beforeZ = player.position.z;
       movement.normalize().multiplyScalar(targetSpeed);
@@ -2168,7 +2183,8 @@ function update(timestamp) {
       }
       const moving = direction.lengthSq() > (chasing ? 1.15 ** 2 : .8 ** 2) && zombie.biteTime <= 0;
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
-      const speed = zombie.speed * (chasing ? 1 : .55);
+      const water = creekDepth(mesh.position.x, mesh.position.z);
+      const speed = zombie.speed * (chasing ? 1 : .55) * (1 - .79 * THREE.MathUtils.smoothstep(water, .12, .66));
       if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(speed * tick));
       const pace = THREE.MathUtils.clamp(speed / 1.55, .45, 1.08);
       if (!updateCharacterModel(mesh, tick, moving, false, pace)) {

@@ -48,13 +48,19 @@ Use [Shelter selection](http://127.0.0.1:5173/?barinak) to pair any of the three
 
 ![Shelter selection](assets/shelter-options.webp)
 
-Use [Enterable building](http://127.0.0.1:5173/secim.html?access=enterable) for models explicitly described as enterable by their creators. Separate filters cover modeled interiors, movable doors, interior scenes and unknown access. These labels describe the listings. In-game collision and entry still need testing.
+Use [Enterable in game](http://127.0.0.1:5173/secim.html?access=tested) for entrances checked in the browser. The southern cabins and farm buildings have open thresholds. Approach [B4](http://127.0.0.1:5173/?site=B4) from the east. The closed V7 shell remains in the preview library, and its plot now uses V8.
 
 The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each preview links to its creator and original model through [the catalog manifest](public/catalog/models.json). Statistics and license checks reflect the collection date. Check the original source and any third-party credits before integrating a model. The game does not load the gallery or its previews during play.
 
 ## Gameplay
 
 [Start beside Blackwood Creek](http://127.0.0.1:5173/?creek) east of the southern road. The blue line on the map and minimap follows the channel. You can wade across, but deeper water slows you down.
+
+Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?falls=1) and [upper falls](http://127.0.0.1:5173/?falls=2). Walk around either end of the cliff to reach the level campsite above it. Infected slow down in water and cannot climb the rock face. Keep watch along the banks. On the development server, [try building at the upper camp](http://127.0.0.1:5173/?falls=2&camp) with 150 wood.
+
+| Lower falls | Upper camp | Southern cabin |
+| --- | --- | --- |
+| ![Lower falls](assets/lower-falls.webp) | ![Timber foundation](assets/upper-camp.webp) | ![Open cabin](assets/open-cabin.webp) |
 
 | Blackwood forest | Creek bank |
 | --- | --- |
@@ -77,7 +83,7 @@ The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) 
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Climb the stairs and extend a floor from the landing. Repeat up to eight levels. Roofs need two opposing walls.
 - The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.
 - Try the [north hut](http://127.0.0.1:5173/?shelter=1), [west hut](http://127.0.0.1:5173/?shelter=2) or [south hut](http://127.0.0.1:5173/?shelter=3) on the development server. By default, the first has an infirmary and the second has a storeroom. Use **E** at the supply table.
-- Tent icons on **M** mark three level clearings in Blackwood. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.
+- Tent icons on **M** mark five level clearings, including two near waterfalls. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.
 - Try [construction with 150 wood](http://127.0.0.1:5173/?build) on the development server or [start in Blackwood](http://127.0.0.1:5173/?forest).
 
 Each run starts at a random point along a road. The seven outlying settlements each have six searchable buildings. Roads north of the city lead to [Highridge](http://127.0.0.1:5173/?village=ridge) and [Northhaven](http://127.0.0.1:5173/?village=haven). Follow the southern highway beyond Blackwood for [Orchard Hill](http://127.0.0.1:5173/?village=grove) and [Stonepit](http://127.0.0.1:5173/?village=quarry). Intact houses open with **E**, farmhouses have walkable stairs, and four doorless ruins can also be explored. Starting a new run resets loot, constructions, zombies, and bicycle locations.

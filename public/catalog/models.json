@@ -116,7 +116,7 @@
       "likes": 327,
       "downloads": 5610,
       "animations": 0,
-      "access": "door",
+      "access": "tested",
       "status": "active",
       "visit": "site=B1"
     },
@@ -130,7 +130,7 @@
       "likes": 181,
       "downloads": 3900,
       "animations": 0,
-      "access": "door",
+      "access": "tested",
       "status": "active",
       "visit": "site=B2"
     },
@@ -158,7 +158,7 @@
       "likes": 60,
       "downloads": 738,
       "animations": 0,
-      "access": "door",
+      "access": "tested",
       "status": "active",
       "visit": "site=B4"
     },
@@ -184,7 +184,7 @@
       "likes": 138,
       "downloads": 1322,
       "animations": 0,
-      "access": "interior",
+      "access": "tested",
       "status": "active",
       "visit": "site=B6"
     },
@@ -639,7 +639,7 @@
       "downloads": 34878,
       "animations": 0,
       "size": 12234672,
-      "access": "unknown",
+      "access": "tested",
       "status": "active",
       "visit": "site=V1"
     },
@@ -654,7 +654,7 @@
       "downloads": 31904,
       "animations": 0,
       "size": 317106892,
-      "access": "enterable",
+      "access": "tested",
       "status": "active",
       "visit": "site=V2"
     },
@@ -669,7 +669,7 @@
       "downloads": 9909,
       "animations": 0,
       "size": 95735452,
-      "access": "unknown",
+      "access": "tested",
       "status": "active",
       "visit": "site=V3"
     },
@@ -684,7 +684,7 @@
       "downloads": 5863,
       "animations": 0,
       "size": 259049284,
-      "access": "unknown",
+      "access": "tested",
       "status": "active",
       "visit": "site=V4"
     },
@@ -699,7 +699,7 @@
       "downloads": 3603,
       "animations": 0,
       "size": 27128724,
-      "access": "unknown",
+      "access": "tested",
       "status": "active",
       "visit": "site=V5"
     },
@@ -730,8 +730,7 @@
       "animations": 0,
       "size": 27024076,
       "access": "unknown",
-      "status": "active",
-      "visit": "site=V7"
+      "status": "ready"
     },
     {
       "code": "V8",

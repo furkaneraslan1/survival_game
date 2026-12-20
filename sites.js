@@ -5,13 +5,48 @@ import walls from './assets/site-walls.json';
 
 // Measured in metres after fitting each model. The last value is its ground-floor offset.
 const buildings = [
-  ['B1', -16, 222, 6, 4, .38], ['B2', 20, 251, 7, 4.9, .23],
+  ['B1', -16, 222, 6, 4, .38], ['B2', -21, 251, 7, 4.9, .23],
   ['B4', -22, 323, 7.8, 10, 1.12], ['B6', 23, 375, 7, 6.2, .61],
   ['V1', -19, 437, 13, 12.3, .15], ['V2', 18, 439, 10, 9.7, .12],
   ['V3', 22, 490, 14, 7, .42], ['V4', -21, 469, 6, 10, .72],
   ['V5', 22, 464, 12, 12, .02], ['V6', -20, 499, 11.3, 12, .05],
-  ['V7', 23, 518, 28, 17.5, .88],
+  ['V8', 23, 518, 10, 8, .21],
 ];
+// Local bounds of the original door leaves and thresholds. The same rectangles
+// clear the rendered entrance and the rasterised collision grid.
+const openings = {
+  B1: [-2.52, -1.27, -.14, 1.86],
+  B2: [1.34, 2.54, 1.44, 2.5],
+  B4: [1.48, 2.52, -.66, .66],
+  B6: [-1.18, .08, .24, 3.18],
+  V1: [-1.39, -.18, 1.23, 2.32],
+  V2: [-1.96, -.62, 2.89, 3.9],
+  V3: [-2.96, -1.68, 2.45, 3.5],
+  V4: [.85, 2.11, 1.96, 5.2],
+  V5: [2.15, 3.42, 1.95, 5.02],
+};
+function openDoor(model, x, z, [left, right, back, front]) {
+  const planes = [
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), -x - right),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), x + left),
+    new THREE.Plane(new THREE.Vector3(0, 0, 1), -z - front),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), z + back),
+    new THREE.Plane(new THREE.Vector3(0, 1, 0), -2.17),
+    new THREE.Plane(new THREE.Vector3(0, -1, 0), .04),
+  ];
+  const materials = [];
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    const material = node.material.clone();
+    material.side = THREE.DoubleSide;
+    material.clipIntersection = material.clipShadows = true;
+    material.clippingPlanes = planes;
+    node.material = material;
+    materials.push(material);
+  });
+  return () => materials.forEach(m => m.dispose());
+}
+
 export const hospital = { x: -16, z: -254, width: 21, depth: 6 };
 export const tours = {
   bus: [-18, 420], bike: [6, -420], clinic: [hospital.x + 15, hospital.z, Math.PI / 2],
@@ -19,7 +54,12 @@ export const tours = {
   avenue: [-53, -383], refuge: [15, 354], tools: [-10, 475], groves: [34, 227],
   ridgeTrees: [-41, 357], rocks: [43, 477], lights: [-55, -410],
 };
-for (const [code, x, z, , depth] of buildings) tours[code] = [x, z + depth / 2 + 6];
+for (const [code, x, z, , depth] of buildings) {
+  const door = openings[code];
+  const offset = door ? (door[0] + door[1]) / 2 : code === 'V8' ? -.35 : .8;
+  tours[code] = code === 'B4' ? [x + 7, z, Math.PI / 2] : [x + offset, z + depth / 2 + 4];
+}
+tours.V7 = tours.V8;
 
 export function loadingHeight(x, z) {
   if (x >= -13.5 && x < -10.5 && Math.abs(z - 466) <= .7) return (x + 13.5) * .7;
@@ -29,7 +69,8 @@ export function loadingHeight(x, z) {
 
 export function insideSites(x, z) {
   return Math.abs(x - hospital.x) < hospital.width / 2 && Math.abs(z - hospital.z) < 2 ||
-    Math.abs(x + 19) < 3.7 && Math.abs(z - 498) < 4.5;
+    (z > 215 && z < 525 && buildings.some(([, bx, bz, w, d]) =>
+      Math.abs(x - bx) < w / 2 && Math.abs(z - bz) < d / 2));
 }
 
 export function northGrade(x, z) {
@@ -92,18 +133,53 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   // Rasterised horizontal mesh slices at shin, chest and eye height, merged into rectangles.
   function footprint(code, x, z, y = 0) {
     for (const [i, j, w, d] of walls[code]) {
-      wall(x + (i + (w - 1) / 2) * .16, z + (j + (d - 1) / 2) * .16, w * .16, d * .16, 2.6, y);
+      const x0 = (i - .5) * .16, x1 = x0 + w * .16;
+      const z0 = (j - .5) * .16, z1 = z0 + d * .16;
+      const piece = (a, b, c, e) => {
+        if (b > a && e > c) wall(x + (a + b) / 2, z + (c + e) / 2, b - a, e - c, 2.6, y);
+      };
+      const gap = openings[code];
+      if (!gap || x1 <= gap[0] || x0 >= gap[1] || z1 <= gap[2] || z0 >= gap[3]) {
+        piece(x0, x1, z0, z1);
+        continue;
+      }
+      const [left, right, back, front] = gap;
+      piece(x0, left, z0, z1);
+      piece(right, x1, z0, z1);
+      piece(Math.max(x0, left), Math.min(x1, right), z0, back);
+      piece(Math.max(x0, left), Math.min(x1, right), front, z1);
     }
   }
   function marker(x, z, width, depth, enterable = false) {
     mapBuildings.push({ x, z, width, depth, enterable });
   }
   for (const [code, x, z, w, d, floor] of buildings) {
-    prop(code, x, z, Math.max(w, d), .025 - floor, 0, 111);
-    marker(x, z, w, d, code === 'V6');
-    if (code === 'V7') wall(x, z, 23, 10);
-    else footprint(code, x, z);
+    const gap = openings[code];
+    prop(code, x, z, Math.max(w, d), .025 - floor, 0, 111,
+      gap ? model => openDoor(model, x, z, gap) : undefined);
+    marker(x, z, w, d, true);
+    if (code === 'V8') {
+      wall(x - .4, z - 3.1, 7.7, .19);
+      for (const side of [-1, 1]) {
+        wall(x - .4 + side * 3.85, z - .05, .19, 6.1);
+        wall(x - .4 + side * 2.2, z + 3, 3.2, .19);
+      }
+    } else footprint(code, x, z);
   }
+  // Floors and furnishings for the open-backed farm shells.
+  const rooms = new THREE.Group();
+  scene.add(rooms);
+  box(4.35, .1, 6.68, floorboards, 16.75, -.015, 439, rooms);
+  box(13.25, .1, 5.04, floorboards, 21.9, -.015, 490.34, rooms);
+  box(2.24, .1, 6.96, floorboards, -19.44, -.015, 467.8, rooms);
+  prop('I3', 25, 489.1, 1.95, .045);
+  wall(25, 489.1, 1.95, .95, .83);
+  placeLoot('food', 25, 489.1, .89);
+  prop('I1', 16.1, 437, 2.1, .045, Math.PI / 2);
+  wall(16.1, 437, 1, 2.1, .94);
+  placeLoot('water', -19.5, 466, .08);
+  placeLoot('bandage', 24.4, 518, .08);
+  batchFurniture(rooms);
   // North approach.
   prop('P9', -58, -440, 115, .052, 0, 170, model => { model.scale.y *= .025; });
   prop('P1', -59, -424, 75, -1.45, 0, 115, model => {
@@ -173,7 +249,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   box(.1, .1, 3, amber, -7.2, 3.04, 466, dock);
   wall(-7.2, 466, .1, 3, 1, 2.1);
   batchFurniture(dock);
-  marker(-10.3, 466, 6.4, 3.1);
+  marker(-10.3, 466, 6.4, 3.1, true);
   prop('C11', -8.8, 468, 2.9, 0, Math.PI, 112);
   wall(-8.8, 467.89, 2.9, .64, 2.1);
   placeLoot('smallPack', -8.6, 466, 2.15);
@@ -182,7 +258,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   placeLoot('salvage', -11, 470, .05);
   placeLoot('bat', -19, 499, .07);
   placeLoot('axe', -13, 225, .04);
-  placeLoot('food', 16, 254, .06, 'L6', .63);
+  placeLoot('food', -20, 250, .06, 'L6', .63);
   placeLoot('water', -17, 328, .06, 'L8', .6);
   placeLoot('bandage', 18, 377, .06, 'L4', .35);
   prop('I3', 16, 468, 1.95);
@@ -210,6 +286,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   placeLoot('medkit', -22, 361, bunker.y + .1);
   placeLoot('largePack', -21.4, 363, bunker.y + .1);
   return position => {
+    rooms.visible = Math.abs(position.x) < 140 && Math.abs(position.z - 465) < 135;
     dock.visible = Math.abs(position.x + 10) < 112 && Math.abs(position.z - 466) < 112;
     exterior.visible = Math.abs(position.x - hx) < 155 && Math.abs(position.z - hz) < 155;
     if (bunker.model) bunker.model.visible = inBunker(position.x, position.z, position.y);
