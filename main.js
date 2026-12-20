@@ -14,7 +14,7 @@ import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
 import { loadSupplies, lootModel } from './supplies.js';
 import { addApartment } from './apartment.js';
 import { addCity } from './city.js';
-import { city, woods, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
+import { city, woods, clearings, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
 
 const scene = new THREE.Scene();
 const characterKitLoading = loadCharacterKit();
@@ -680,7 +680,7 @@ function blocked(x, z, radius = .35, base = elevation(x, z)) {
   return nearbyWalls(x, z).some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
     x > w.min.x - radius && x < w.max.x + radius && z > w.min.z - radius && z < w.max.z + radius) ||
     forest.treesNear(x, z, radius + .78).some(tree =>
-      tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.size * .44);
+      tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.radius);
 }
 const velocity = new THREE.Vector3();
 const handlePoint = new THREE.Vector3();
@@ -1206,7 +1206,11 @@ function createWoodPile(tree) {
     log.position.set(x, y, 0);
     group.add(log);
   }
-  group.position.z += .66;
+  const direction = Math.atan2(player.position.x - tree.x, player.position.z - tree.z);
+  group.position.x += .65 * Math.sin(direction);
+  group.position.z += .65 * Math.cos(direction);
+  group.position.y = elevation(group.position.x, group.position.z);
+  group.rotation.y = direction + Math.PI / 2;
   scene.add(group);
   logPiles.push(group);
 }
@@ -1390,8 +1394,8 @@ function buildSite(type) {
     Math.abs(h.z - cz) < h.depth / 2 + margin);
   const road = roads.some(({ width, points }) =>
     points.some(([rx, rz]) => Math.hypot(rx - cx, rz - cz) < width / 2 + margin));
-  const tree = forest.treesNear(cx, cz, margin * Math.SQRT2).some(tree =>
-    tree.hits < 3 && Math.abs(tree.x - cx) < margin && Math.abs(tree.z - cz) < margin);
+  const tree = forest.treesNear(cx, cz, (margin + .42) * Math.SQRT2).some(tree =>
+    tree.hits < 3 && Math.abs(tree.x - cx) < margin + tree.radius && Math.abs(tree.z - cz) < margin + tree.radius);
   const occupied = isWall && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
     Math.abs(position.x - x) < (dx ? .53 : margin) && Math.abs(position.z - z) < (dz ? .53 : margin));
   let issue = '';
@@ -1413,6 +1417,7 @@ function tryBuild() {
   const cost = buildPieces[buildMode].cost;
   if (wood < cost || site.issue) return false;
   createStructure(site);
+  if (!site.level && site.type === 'floor') forest.clearPlot(site.x, site.z, BUILD_TILE / 2 + .3);
   updateWood(-cost);
   setNotice('partPlaced', t(buildMode));
   return true;
@@ -1522,7 +1527,24 @@ const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
   !blocked(x, z, 1) && houses.some(house => Math.hypot(house.x - x, house.z - z) < 52)
 ));
 let lastSpawn;
+const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
+  if (campDemo) {
+    const [x, z] = clearings[0];
+    const trunk = forest.treesNear(x, z, 20).sort((a, b) =>
+      Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+    player.rotation.y = yaw = trunk ? Math.atan2(x - trunk.x, z - trunk.z) : 0;
+    player.position.set(x, elevation(x, z), z);
+    if (trunk) {
+      player.position.x = trunk.x + 1.7 * Math.sin(yaw);
+      player.position.z = trunk.z + 1.7 * Math.cos(yaw);
+      player.position.y = elevation(player.position.x, player.position.z);
+    }
+    pitch = .08;
+    inventory.push('axe');
+    equip('axe');
+    return;
+  }
   const options = new URLSearchParams(location.search);
   const town = towns.find(t => t.id === options.get('village'));
   if (town) {
@@ -1597,7 +1619,6 @@ function reset() {
   setBuildMode(null);
   updateWood(-wood);
   noticeEl.textContent = '';
-  placePlayer();
   health = MAX_HEALTH; score = 0; wave = 1; populationTick = 0;
   lastBite = -Infinity;
   biteFlash.style.opacity = 0;
@@ -1606,6 +1627,7 @@ function reset() {
   selectedSlot = 0;
   inventoryMessage = '';
   equipped = null;
+  placePlayer();
   updateWeapon();
   Object.assign(vitals, freshVitals());
   showVitals();
@@ -1789,7 +1811,7 @@ function updateMelee(dt, forward) {
   if (previous < impact && meleeSwing >= impact) {
     const target = meleeTarget(forward);
     if (target?.tree) {
-      if (forest.cutTree(target.tree)) createWoodPile(target.tree);
+      if (forest.cutTree(target.tree, player.position)) createWoodPile(target.tree);
     } else if (target) {
       damageZombie(target, 2);
     }
@@ -1909,7 +1931,7 @@ function update(timestamp) {
       if (meleeSwing !== null || buildMode) player.rotation.y = yaw;
       else if (speed > .15) turnPlayer(Math.atan2(-dx, -dz), dt, 17);
       const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.7), .48, 1.38);
-      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing)) {
+      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing, speed)) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
       if (onSteps && !airborne) liftFeet(player, pilot.stairs.treadHeight);
@@ -1917,6 +1939,7 @@ function update(timestamp) {
       updateMelee(dt, forward);
     }
     if (noticeUntil < animationTime) noticeEl.textContent = '';
+    forest.advanceFelling(dt);
     updateCorpses(dt);
     biteFlash.style.opacity = Math.max(0, 1 - (animationTime - lastBite) / .35);
     houseLamp.intensity = 0;

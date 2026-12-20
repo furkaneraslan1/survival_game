@@ -1,9 +1,16 @@
-import { nearbyGrove } from './woodland.js';
+import floorUrl from './assets/forest-ground.webp?url';
+import { nearbyGrove, groundCover, trunkRadii } from './woodland.js';
 import * as THREE from 'three';
 
 export const worldLimit = 700;
 export const city = { id: 'harbor', x: 0, z: -270, block: 32, halfWidth: 160, halfDepth: 96 };
 export const woods = { id: 'woods', x: 0, z: 237 };
+// These sites follow the naturally level strips on either side of the road.
+export const clearings = [[43, 228], [-43, 174], [-43, 310]];
+function inClearing(x, z) {
+  return clearings.some(([cx, cz]) => (x - cx) ** 2 + (z - cz) ** 2 < 13 ** 2);
+}
+
 export function inCity(x, z) {
   return Math.abs(x - city.x) < city.halfWidth + 6 && Math.abs(z - city.z) < city.halfDepth + 6;
 }
@@ -193,6 +200,24 @@ export function addLandscape(scene, assets, templates) {
   const grass = surface('#939871', 'soil', 36);
   grass.map.anisotropy = 4;
   grass.vertexColors = true;
+  if (templates) {
+    const litter = new THREE.TextureLoader().load(floorUrl);
+    litter.wrapS = litter.wrapT = THREE.RepeatWrapping;
+    litter.colorSpace = THREE.SRGBColorSpace;
+    litter.anisotropy = 4;
+    grass.onBeforeCompile = shader => {
+      shader.uniforms.forestFloor = { value: litter };
+      shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n terrainXZ = position.xz;');
+      shader.fragmentShader = 'varying vec2 terrainXZ; uniform sampler2D forestFloor;\n' +
+        shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          vec2 p = terrainXZ - vec2(0., 237.);
+          float edge = length(p / vec2(144., 105.)) + .06 * sin(p.x * .14) * cos(p.y * .13);
+          float forest = 1. - smoothstep(.73, 1.12, edge);
+          vec3 litter = texture2D(forestFloor, terrainXZ * .19).rgb;
+          diffuseColor.rgb = mix(diffuseColor.rgb, litter * 1.5, forest * .85);`);
+    };
+  }
   const shade = new THREE.Color();
   const meadow = new THREE.Color('#bec597');
   const scrub = new THREE.Color('#8d9a76');
@@ -303,43 +328,49 @@ export function addLandscape(scene, assets, templates) {
   const cellSize = 12;
   const cutTrees = new Set();
   const treeCount = 5500;
+  const random = (() => {
+    let seed = 827;
+    return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  })();
   for (let i = 0; i < treeCount; i++) {
     let x, z, attempts = 0;
     do {
       const [gx, gz] = groveCenters[i % groveCenters.length];
       if (++attempts > 80) {
         // A new road may leave too little space for the assigned grove.
-        x = (Math.random() - .5) * (worldLimit - 10) * 2;
-        z = (Math.random() - .5) * (worldLimit - 10) * 2;
+        x = (random() - .5) * (worldLimit - 10) * 2;
+        z = (random() - .5) * (worldLimit - 10) * 2;
       } else if (i < 360) {
-        x = gx + (Math.random() - .5) * 44;
-        z = gz + (Math.random() - .5) * 42;
+        x = gx + (random() - .5) * 44;
+        z = gz + (random() - .5) * 42;
       } else if (i < 1610) {
-        const theta = Math.random() * Math.PI * 2;
-        const radius = Math.sqrt(Math.random()) * (1 + .13 * Math.sin(5 * theta) + .08 * Math.cos(9 * theta));
+        const theta = random() * Math.PI * 2;
+        const radius = Math.sqrt(random()) * (1 + .13 * Math.sin(5 * theta) + .08 * Math.cos(9 * theta));
         x = woods.x + radius * Math.cos(theta) * 144;
         z = woods.z + radius * Math.sin(theta) * 105;
       } else if (i >= 2400) {
-        const border = 365 + Math.random() * (worldLimit - 375);
-        const along = (Math.random() - .5) * (worldLimit - 10) * 2;
+        const border = 365 + random() * (worldLimit - 375);
+        const along = (random() - .5) * (worldLimit - 10) * 2;
         const side = (i % 4 < 2 ? 1 : -1) * border;
         x = i % 2 ? side : along;
         z = i % 2 ? along : side;
       } else {
-        x = (i % 2 ? 1 : -1) * (215 + Math.random() * 176);
-        z = (Math.random() - .5) * 770;
+        x = (i % 2 ? 1 : -1) * (215 + random() * 176);
+        z = (random() - .5) * 770;
       }
-    } while (nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 2.4).length);
+    } while (inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
     const y = elevation(x, z);
-    const size = .7 + Math.random() * 1.05;
+    const size = .66 + random() * .62;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
     if (!treeCells.has(cell)) treeCells.set(cell, []);
     const tree = { x, y, z, size, hits: 0 };
     treeCells.get(cell).push(tree);
-    const kind = Math.random() < (z > 140 ? .18 : .56) ? 2 : i % 2;
+    const patch = Math.sin(x / 21) * Math.cos(z / 17);
+    const kind = random() < (z > 140 ? .35 : .56) + patch * .32 ? 2 : i % 2;
     const region = (Math.floor(x / 80) * 100 + Math.floor(z / 80)) * 3 + kind;
     tree.kind = kind;
-    tree.species = i % 13 === 0 ? 4 : kind === 2 && i % 3 === 0 ? 3 : kind;
+    tree.species = kind === 2 ? 2 + (i % 3) : kind;
+    tree.radius = size * trunkRadii[tree.species];
     if (!regions.has(region)) regions.set(region, []);
     regions.get(region).push(tree);
   }
@@ -350,12 +381,14 @@ export function addLandscape(scene, assets, templates) {
       const { x, y, z, size, kind } = tree;
       Object.assign(tree, { mesh, index });
       const spread = size * (kind === 2 ? 5.5 : 3.8);
-      transform.rotation.set(0, Math.random() * Math.PI * 2, (Math.random() - .5) * .07);
-      transform.scale.set(spread, size * (kind === 2 ? 6 : 9), spread);
+      transform.rotation.set(0, random() * Math.PI * 2, (random() - .5) * .07);
+      if (templates) transform.scale.setScalar(size);
+      else transform.scale.set(spread, size * (kind === 2 ? 6 : 9), spread);
       transform.position.set(x, y - .16, z);
       transform.updateMatrix();
+      tree.scale = transform.scale.clone();
       tree.original = transform.matrix.clone();
-      tree.shade = new THREE.Color(.72 + Math.random() * .48, .74 + Math.random() * .26, .68 + Math.random() * .3);
+      tree.shade = new THREE.Color(.72 + random() * .48, .74 + random() * .26, .68 + random() * .3);
       mesh?.setMatrixAt(index, transform.matrix);
       mesh?.setColorAt(index, tree.shade);
     });
@@ -369,8 +402,8 @@ export function addLandscape(scene, assets, templates) {
   const color = new THREE.Color();
   const scenery = [
     { name: 'Rocks', asset: assets.rock_largeC, count: 280 },
-    { name: 'Scrub', asset: assets.plant_bushDetailed, count: 780 },
-    { name: 'Grass', asset: assets.grass_leafsLarge, count: 1800, grass: true },
+    { name: 'Scrub', asset: templates ? groundCover(templates, false) : assets.plant_bushDetailed, count: 780 },
+    { name: 'Grass', asset: templates ? groundCover(templates, true) : assets.grass_leafsLarge, count: templates ? 3800 : 1800, grass: true },
   ];
   for (const { name, asset, count, grass } of scenery) {
     const { geometry, material } = asset;
@@ -378,26 +411,27 @@ export function addLandscape(scene, assets, templates) {
     for (let i = 0; i < count; i++) {
       let x, z;
       do {
-        z = (Math.random() - .5) * 2 * worldLimit;
+        z = (random() - .5) * 2 * worldLimit;
         if (i < count * .45) {
-          x = woods.x + (Math.random() - .5) * 265;
-          z = woods.z + (Math.random() - .5) * 186;
+          x = woods.x + (random() - .5) * 265;
+          z = woods.z + (random() - .5) * 186;
         } else if (grass && i < count * .75) {
           const lane = i % 3;
           x = (lane ? districtCenter(lane === 1 ? -1 : 1, z) : roadCenter(z)) +
-            (i % 2 ? 1 : -1) * (5 + Math.random() * 4);
+            (i % 2 ? 1 : -1) * (5 + random() * 4);
         } else {
-          x = (Math.random() - .5) * 2 * worldLimit;
+          x = (random() - .5) * 2 * worldLimit;
         }
-      } while (insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
-      const size = .28 + Math.random() * .85;
+      } while (inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
+      const size = .28 + random() * .85;
       transform.position.set(x, elevation(x, z) - .04, z);
-      transform.rotation.set(0, Math.random() * Math.PI, 0);
-      transform.scale.set(size * 1.6, size * .56, size);
+      transform.rotation.set(0, random() * Math.PI, 0);
+      if (templates && name !== 'Rocks') transform.scale.set(size * .85, size, size * .85);
+      else transform.scale.set(size * 1.6, size * .56, size);
       transform.updateMatrix();
       const key = Math.floor(x / 72) + ':' + Math.floor(z / 72);
       if (!cells.has(key)) cells.set(key, []);
-      cells.get(key).push({ matrix: transform.matrix.clone(), shade: .7 + Math.random() * .3 });
+      cells.get(key).push({ matrix: transform.matrix.clone(), shade: .7 + random() * .3 });
     }
     for (const [key, instances] of cells) {
       const mesh = new THREE.InstancedMesh(geometry, material, instances.length);
@@ -406,6 +440,7 @@ export function addLandscape(scene, assets, templates) {
         mesh.setMatrixAt(i, matrix);
         mesh.setColorAt(i, color.setScalar(shade));
       });
+      if (templates) mesh.userData.cover = instances;
       mesh.computeBoundingSphere();
       vegetation.push({ mesh, distance: grass ? 105 : 165 });
       scene.add(mesh);
@@ -434,20 +469,74 @@ export function addLandscape(scene, assets, templates) {
   const trees = [...regions.values()].flat();
   const refresh = templates && nearbyGrove(scene, templates, trees);
   let dirty = true;
-  function cutTree(tree) {
+  const falling = [];
+  const cleared = new Map();
+  function clearPlot(x, z, half) {
+    for (const { mesh } of vegetation) {
+      if (!mesh.userData.cover) continue;
+      mesh.userData.cover.forEach(({ matrix }, i) => {
+        if (Math.abs(matrix.elements[12] - x) < half && Math.abs(matrix.elements[14] - z) < half) {
+          if (!cleared.has(mesh)) cleared.set(mesh, new Set());
+          cleared.get(mesh).add(i);
+          mesh.setMatrixAt(i, hidden);
+          mesh.instanceMatrix.needsUpdate = true;
+        }
+      });
+    }
+    for (const tree of cutTrees) {
+      if (Math.abs(tree.x - x) <= half && Math.abs(tree.z - z) <= half) {
+        stumps.setMatrixAt(tree.stump, hidden);
+        stumps.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+  function cutTree(tree, player) {
     if (tree.hits >= 3 || ++tree.hits < 3) return false;
     dirty = true;
     if (tree.mesh) {
       tree.mesh.setMatrixAt(tree.index, hidden);
       tree.mesh.instanceMatrix.needsUpdate = true;
     }
-    section.makeScale(tree.size * .69, tree.size * .44, tree.size * .69).setPosition(tree.x, tree.y - .04, tree.z);
+    if (templates && player) {
+      const pivot = new THREE.Group();
+      pivot.position.set(tree.x, tree.y, tree.z);
+      const trunk = templates[tree.species].root.clone();
+      const pose = new THREE.Group();
+      tree.original.decompose(pose.position, pose.quaternion, pose.scale);
+      pose.position.set(0, -.16, 0);
+      pose.add(trunk);
+      pivot.add(pose);
+      scene.add(pivot);
+      const axis = new THREE.Vector3(tree.z - player.z, 0, player.x - tree.x).normalize();
+      falling.push({ pivot, axis, time: 0 });
+    }
+    tree.stump = stumps.count;
+    section.makeScale(tree.radius * 2.2, tree.size * .4, tree.radius * 2.2).setPosition(tree.x, tree.y - .04, tree.z);
     stumps.setMatrixAt(stumps.count++, section);
     stumps.instanceMatrix.needsUpdate = true;
     cutTrees.add(tree);
     return true;
   }
+  function advanceFelling(dt) {
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const fall = falling[i];
+      const t = fall.time += dt;
+      fall.pivot.setRotationFromAxisAngle(fall.axis, Math.min(t / 1.3, 1) ** 2 * 1.53);
+      if (t > 1.3) fall.pivot.position.y -= dt * 3;
+      if (t >= 1.9) {
+        scene.remove(fall.pivot);
+        falling.splice(i, 1);
+      }
+    }
+  }
   function resetTrees() {
+    for (const { pivot } of falling) scene.remove(pivot);
+    falling.length = 0;
+    for (const [mesh, indices] of cleared) {
+      for (const i of indices) mesh.setMatrixAt(i, mesh.userData.cover[i].matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    cleared.clear();
     for (const cell of treeCells.values()) for (const tree of cell) tree.hits = 0;
     for (const tree of cutTrees) {
       if (tree.mesh) {
@@ -474,7 +563,7 @@ export function addLandscape(scene, assets, templates) {
       if (tree) mesh.castShadow = distanceSq < (55 + mesh.boundingSphere.radius) ** 2;
     }
   }
-  return { trees, treesNear, cutTree, resetTrees, updateDetail };
+  return { trees, treesNear, cutTree, advanceFelling, clearPlot, resetTrees, updateDetail };
 }
 
 function addFieldRows(scene) {

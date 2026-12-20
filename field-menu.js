@@ -1,4 +1,4 @@
-import { city, woods, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
+import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { t } from './language.js';
 
 export const items = {
@@ -97,6 +97,24 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
       ctx.strokeRect(toMap(x - width / 2) + 1, toMap(z - depth / 2) + 1, width * scale - 2, depth * scale - 2);
     }
   }
+  // Mark level building sites with a tent on the forest map.
+  for (const [x, z] of clearings) {
+    const cx = toMap(x), cz = toMap(z);
+    ctx.fillStyle = '#e6ce89';
+    ctx.strokeStyle = '#253326';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 6, cz + 4);
+    ctx.lineTo(cx, cz - 6);
+    ctx.lineTo(cx + 6, cz + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, cz - 1);
+    ctx.lineTo(cx, cz + 4);
+    ctx.stroke();
+  }
   ctx.fillStyle = '#9be3e5';
   for (const { x, z } of bicycles) {
     ctx.beginPath();
@@ -109,7 +127,7 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.strokeStyle = '#2c392e';
   ctx.lineWidth = 3;
   for (const { id, x, z } of [...towns, city, woods, { id: 'homeVillage', x: 0, z: -67 }]) {
-    const labelY = toMap(z - (id === city.id ? 109 : id === woods.id ? 55 : id === 'homeVillage' ? 0 : 42));
+    const labelY = toMap(z - (id === city.id ? 109 : id === woods.id ? 103 : id === 'homeVillage' ? 0 : 42));
     ctx.strokeText(t(id), toMap(x), labelY);
     ctx.fillText(t(id), toMap(x), labelY);
   }

@@ -1,32 +1,77 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import groveUrl from './assets/grove.glb?url';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import groveUrl from './assets/blackwood.glb?url';
+import crownsUrl from './assets/blackwood-far.webp?url';
 
-// One cutout atlas for the five nearby species. Both detail levels share it.
+// Dimensions in metres, measured from the five exported EZ-Tree meshes.
+const heights = [12, 16, 10, 11, 13];
+export const trunkRadii = [.29, .31, .23, .16, .29];
+
 export async function loadGrove() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene } = await loader.loadAsync(groveUrl);
-  scene.updateMatrixWorld();
-  const species = ['Pine_3', 'Pine_5', 'Tree_4', 'Birch_2', 'DeadTree_4'];
-  return [...species, ...species.map(name => name + 'Far')].map(name => {
-    const source = scene.getObjectByName(name).getObjectByProperty('isMesh', true);
-    return { geometry: source.geometry, matrix: source.matrixWorld.clone(), material: source.material };
+  const [{ scene }, map] = await Promise.all([
+    loader.loadAsync(groveUrl), new THREE.TextureLoader().loadAsync(crownsUrl),
+  ]);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const distant = new THREE.MeshBasicMaterial({ map, alphaTest: .21, name: 'grove' });
+  return heights.map((height, i) => {
+    const root = scene.getObjectByName('Tree' + i);
+    root.updateMatrixWorld(true);
+    const parts = [];
+    root.traverse(node => {
+      if (!node.isMesh) return;
+      node.castShadow = node.receiveShadow = true;
+      node.material.map.anisotropy = 4;
+      if (node.material.alphaTest) node.material.shadowSide = THREE.DoubleSide;
+      parts.push(node);
+    });
+    // A single camera-facing silhouette baked from the same model at long range.
+    const width = height * 1.16;
+    const plane = new THREE.PlaneGeometry(width, width).translate(0, width / 2, 0);
+    const uv = plane.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setX(j, (i + .01 + .98 * uv.getX(j)) / heights.length);
+    return { root, parts, far: new THREE.Mesh(plane, distant) };
   });
 }
 
-// Keep close shadow casters, but exclude distant trees behind the camera.
+// Reuse the ash cutout for low plants rather than loading another atlas.
+export function groundCover(templates, grass) {
+  const material = templates[4].parts.find(part => part.material.alphaTest).material.clone();
+  material.color.set(grass ? 0xa3b377 : 0x809362);
+  const leaves = [];
+  const count = grass ? 5 : 11;
+  for (let i = 0; i < count; i++) {
+    const h = grass ? .55 : 1.45 + .28 * Math.sin(i * 4);
+    const leaf = new THREE.PlaneGeometry(h * .78, h);
+    // gltfpack stores quantized UVs with a compensating texture transform.
+    const uv = leaf.attributes.uv;
+    for (let j = 0; j < uv.count; j++) {
+      uv.setXY(j, uv.getX(j) / material.map.repeat.x, uv.getY(j) / material.map.repeat.y);
+    }
+    leaf.translate(0, h * .45, 0);
+    leaf.rotateX(.35 + (i % 4) * .23);
+    leaf.rotateY(i * 2.4);
+    leaves.push(leaf);
+  }
+  return { geometry: mergeGeometries(leaves), material };
+}
+
 export function nearbyGrove(scene, templates, trees) {
-  const count = templates.length / 2;
-  const batches = templates.map(({ geometry, material }, i) => {
-    const capacity = trees.reduce((n, tree) => n + Number(tree.species === i % count), 0);
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    mesh.count = 0;
-    mesh.castShadow = i < count;
-    mesh.receiveShadow = true;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(mesh);
-    return mesh;
+  const meshes = [];
+  const groups = templates.map(({ parts, far }, i) => {
+    const capacity = trees.reduce((n, tree) => n + Number(tree.species === i), 0);
+    function batch(source) {
+      const mesh = new THREE.InstancedMesh(source.geometry, source.material, capacity);
+      mesh.count = 0;
+      mesh.castShadow = mesh.receiveShadow = source !== far;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      meshes.push(mesh);
+      scene.add(mesh);
+      return mesh;
+    }
+    return { near: parts.map(batch), far: batch(far) };
   });
   const previous = new THREE.Vector3(Infinity, 0, 0);
   const matrix = new THREE.Matrix4();
@@ -34,30 +79,39 @@ export function nearbyGrove(scene, templates, trees) {
   const bounds = new THREE.Sphere();
   let aspect = 0;
   return (position, force = false, camera, frustum) => {
-    if (!force && previous.distanceToSquared(position) < 16 && camera &&
+    if (!force && previous.distanceToSquared(position) < 9 && camera &&
         aspect === camera.aspect && rotation.angleTo(camera.quaternion) < .09) return;
     if (camera) {
       rotation.copy(camera.quaternion);
       aspect = camera.aspect;
     }
     previous.copy(position);
-    for (const mesh of batches) mesh.count = 0;
+    for (const mesh of meshes) mesh.count = 0;
     for (const tree of trees) {
-      const distanceSq = (position.x - tree.x) ** 2 + (position.z - tree.z) ** 2;
+      const { x, y, z, species, size, shade } = tree;
+      const dx = position.x - x, dz = position.z - z;
+      const distanceSq = dx * dx + dz * dz;
       if (tree.hits >= 3 || distanceSq > 210 ** 2) continue;
-      const distant = distanceSq > 48 ** 2;
-      if (distant && frustum) {
-        bounds.center.set(tree.x, tree.y + 4.5 * tree.size, tree.z);
-        // Pad for the camera travel and rotation between successive updates.
-        bounds.radius = 6 * tree.size + 4 + .1 * Math.sqrt(distanceSq);
+      const distant = distanceSq > 27 ** 2;
+      if (frustum && distanceSq > 16 ** 2) {
+        bounds.center.set(x, y + heights[species] * .5 * size, z);
+        bounds.radius = 9 * size + 3 + .1 * Math.sqrt(distanceSq);
         if (!frustum.intersectsSphere(bounds)) continue;
       }
-      const index = tree.species + (distant ? count : 0);
-      const mesh = batches[index];
-      mesh.setColorAt(mesh.count, tree.shade);
-      mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(tree.original, templates[index].matrix));
+      const { near, far } = groups[species];
+      if (distant) {
+        matrix.makeRotationY(Math.atan2(dx, dz)).scale(tree.scale).setPosition(x, y - .16, z);
+        far.setColorAt(far.count, shade);
+        far.setMatrixAt(far.count++, matrix);
+      } else {
+        for (let j = 0; j < near.length; j++) {
+          const mesh = near[j];
+          mesh.setColorAt(mesh.count, shade);
+          mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(tree.original, templates[species].parts[j].matrixWorld));
+        }
+      }
     }
-    for (const mesh of batches) {
+    for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
       mesh.computeBoundingSphere();

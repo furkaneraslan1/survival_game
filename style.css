@@ -102,6 +102,7 @@
   text-shadow: 0 2px 6px #000;
   pointer-events: none;
 }
+.map-legend .legend-clearing::before { background: #e6ce89; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .map-legend .legend-structure::before { background: #f5a860; }
 #build-options {
   display: grid;

@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as temp, tarfile.open(package) as archive:
             continue
         name = Path(archive.extractfile(entry).read().decode().splitlines()[0]).name
         if name not in {"HumanM_Model.fbx", "HumanM@Idle01.fbx", "HumanM@Walk01_Forward.fbx",
-                         "HumanM@Run01_Forward.fbx", "HumanM@Jump01.fbx", "HumanM@Fall01.fbx"}:
+                         "HumanM@Run01_Forward.fbx", "HumanM@Sprint01_Forward.fbx", "HumanM@Jump01.fbx", "HumanM@Fall01.fbx"}:
             continue
         data = archive.extractfile(entry.name.split("/")[0] + "/asset").read()
         Path(temp, name).write_bytes(data)

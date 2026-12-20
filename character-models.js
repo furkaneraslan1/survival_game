@@ -44,7 +44,7 @@ const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
   walk: 'Walk', zombieshamble: 'Walk',
-  run: 'Run', stab: 'Stab', slash: 'Slash', death: 'Death',
+  run: 'Run', sprint: 'Sprint', stab: 'Stab', slash: 'Slash', death: 'Death',
   jump: 'Jump', fall: 'Fall', land: 'Land',
   ride: 'Ride', board: 'Board', alight: 'Alight',
   idleattack: 'Idle_Attack', zombieattack: 'Idle_Attack',
@@ -164,8 +164,8 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
     rig.suit.rotation.z = 0;
   }
   if (cycling) rig.mixer.stopAllAction();
-  const gait = ['Walk', 'Run'].includes(name);
-  const previousGait = ['Walk', 'Run'].includes(rig.name);
+  const gait = ['Walk', 'Run', 'Sprint'].includes(name);
+  const previousGait = ['Walk', 'Run', 'Sprint'].includes(rig.name);
   const phase = gait && previousGait ? rig.active.time / rig.active.getClip().duration : 0;
   const blend = gait && previousGait ? .19 : once ? .075 : .14;
   if (!cycling && rig.active !== action) rig.active?.fadeOut(blend);
@@ -180,7 +180,7 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
   rig.oneShot = once;
 }
 
-export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0) {
+export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0, speed = 0) {
   const rig = actor.userData.characterRig;
   if (!rig) return false;
   const flight = (airborne || landing > 0) && rig.clips.has('Jump');
@@ -190,6 +190,15 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     } else if (rig.name !== 'Land') {
       playCharacterClip(actor, 'Land', true, rig.clips.get('Land').duration / .24);
     }
+  } else if (moving && speed && rig.clips.has('Sprint') && (!rig.oneShot || !rig.active.isRunning())) {
+    // Measured stance speeds of the retargeted clips in metres per second.
+    // Hysteresis keeps stamina and shallow turns from alternating gaits.
+    const sprint = speed > (rig.name === 'Sprint' ? 4.75 : 5.15);
+    const jog = speed > (rig.name === 'Run' ? 2.55 : 2.9);
+    const gait = sprint ? 'Sprint' : jog ? 'Run' : 'Walk';
+    playCharacterClip(actor, gait);
+    const strideSpeed = sprint ? 6.2 : jog ? 4.2 : 2.15;
+    rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.35));
   } else if (!rig.oneShot || !rig.active?.isRunning()) {
     const sprint = running && rig.clips.has('Run');
     playCharacterClip(actor, moving ? (sprint ? 'Run' : 'Walk') : 'Idle');

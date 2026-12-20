@@ -13,6 +13,8 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 ## Gameplay
 
+![Blackwood forest in the browser](assets/blackwood-preview.webp)
+
 - Use **WASD** to move, **Shift** to sprint, **Space** to jump over low obstacles (12 stamina), and the **mouse** to look around. You start unarmed with an empty inventory. Find a melee weapon before attacking with **left-click**. Five zombie bites end the run unless you heal.
 - Press **E** to open doors and pick up items, **Tab** to open your inventory, and **M** to open the map. You can carry 3 items without a backpack, 6 with a small backpack, or 9 with a large one.
 - Press **E** near a bicycle to mount. Use **W** to pedal, **A/D** to steer, **S** to brake, **R** to reverse, and **Shift** for more speed. Slow down and press **E** to dismount. The map marks settlements, tree cover, and bicycles.
@@ -24,6 +26,7 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
 - Search intact houses and doorless ruins for supplies. Hit a tree three times with a looted axe, then press **E** to collect the 3 wood it drops.
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Climb the stairs and extend a floor from the landing. Repeat up to eight levels. Roofs need two opposing walls.
+- Tent icons on **M** mark three level clearings in Blackwood. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.
 - Try [construction with 150 wood](http://127.0.0.1:5173/?build) on the development server or [start in Blackwood](http://127.0.0.1:5173/?forest).
 
 Each run starts at a random point along a road. The seven outlying settlements each have six searchable buildings. Roads north of the city lead to [Highridge](http://127.0.0.1:5173/?village=ridge) and [Northhaven](http://127.0.0.1:5173/?village=haven). Follow the southern highway beyond Blackwood for [Orchard Hill](http://127.0.0.1:5173/?village=grove) and [Stonepit](http://127.0.0.1:5173/?village=quarry). Intact houses open with **E**, farmhouses have walkable stairs, and four doorless ruins can also be explored. Starting a new run resets loot, constructions, zombies, and bicycle locations.
@@ -34,7 +37,7 @@ Follow the southeast dirt track to the abandoned farm. You can enter the barn th
 
 Download [Human Basic Motions FREE by Kevin Iglesias](https://assetstore.unity.com/packages/3d/animations/human-basic-motions-free-154271) in Unity Package Manager. After `npm ci`, run `python scripts/prepare-motions.py` with Python 3. Pass the downloaded `.unitypackage` path as an argument for a custom cache location. Restart Vite after conversion.
 
-The converter retargets idle, walk, run, jump, fall and landing poses to the survivor. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
+The converter retargets idle, walk, jog, sprint, jump, fall and landing poses to the survivor. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
 
 ## Optional local infected model
 
@@ -66,7 +69,7 @@ Open [localhost:5174](http://127.0.0.1:5174/). Click the preview to focus it, dr
 
 ## Performance and deployment
 
-The browser loads village exteriors at 120 m, the abandoned farm at 145 m and the residential city pack within 155 m of the district. A 32 m buffer prevents repeated loading at the boundary. Door, loot and collision state persist after the visual resources are released. Terrain is generated in 150 m tiles. Distant forest batches exclude trees outside the camera view. Shared characters, materials, furniture and equipment are initialized at startup.
+The browser loads village exteriors at 120 m, the abandoned farm at 145 m and the residential city pack within 155 m of the district. A 32 m buffer prevents repeated loading at the boundary. Door, loot and collision state persist after the visual resources are released. Terrain is generated in 150 m tiles. Trees within 27 m use instanced trunks and foliage. Beyond that, camera-facing silhouettes share one texture and are culled by view and distance (210 m). Shared characters, materials, furniture and equipment are initialized at startup.
 
 The browser prototype uses multi-draw for compatible city meshes when supported, indexes nearby walls, batches repeated city models, draws terrain details in regional GPU batches, skips distant groups of grass and shrubs, and limits the render buffer to about 3.7 million pixels at high resolutions. Zombies activate in regions near the player. The Unity village export caps texture dimensions at 512 pixels to reduce its Web download. Frame rates on target hardware are still unmeasured.
 
@@ -78,8 +81,9 @@ The browser and Unity use the same character models. The game ships an unarmed s
 
 - The survivor, infected road worker, and infected paramedic are based on CC0 MakeHuman character data exported with Ara 3D Gen. The bicycle and its synchronized rider animations also come from Ara 3D Gen. Zombie textures were recolored, and the models were simplified for real-time use. [Ara 3D Gen and its licensing notes](https://github.com/olatunde85/3d-gen#licensing) · [MakeHuman](https://github.com/makehumancommunity/makehuman)
 - Zombie idle, walk, and scratch motion incorporates clips from the free CC0 edition of Quaternius’s Universal Animation Library 2, retargeted to the infected characters. [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2)
-- The playable forest uses five models from Quaternius’s [Textured LowPoly Trees](https://quaternius.itch.io/textured-lowpoly-trees) (CC0), with a shared WebP atlas and two mesh detail levels. The Unity export keeps the Kenney tree set.
-- Trees in the Unity export, stumps, ground cover, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.
+- Blackwood uses five baked variants of pine, oak, aspen and ash from Daniel Greenheck’s [EZ-Tree](https://github.com/dgreenheck/ez-tree) 1.1.0 ([MIT](assets/EZ-Tree-LICENSE.txt)). Ground cover reuses the ash leaves. Bark sources include [TextureCan pine](https://www.texturecan.com/details/588/), [TextureCan birch](https://www.texturecan.com/details/221/) and [Poly Haven brown bark](https://polyhaven.com/a/bark_brown_02).
+- Blackwood soil uses [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) by Rob Tuytel (Poly Haven, CC0).
+- Trees in the Unity export, stumps, rocks, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.
 - The browser city uses nine adapted residential designs from [Midnight Streets: Houses & Shops](https://jericowalang.itch.io/midnight-streets-houses-shops) by Jerico. The free asset license permits modification and use in personal and commercial games, but prohibits standalone redistribution or resale. The game combines these into a compressed scene with distance variants. Original doorway and stair locations are preserved.
 - Backpacks ([small](https://poly.pizza/m/vF7TuXCPDH), [large](https://poly.pizza/m/2g9Jm7kvIU)), [knife](https://poly.pizza/m/N9bfPFP1hr), [axe](https://poly.pizza/m/W0UYZPYSXf), [water bottle](https://poly.pizza/m/KpxDpidn1Z), [first aid kit](https://poly.pizza/m/Hp80p6148W) and [log](https://poly.pizza/m/L4E32Wee6C) by Quaternius, CC0 via Poly Pizza.
 - [Bandage](https://poly.pizza/m/1NDBCuuP_W4) by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Scaled and material colors adapted for gameplay.

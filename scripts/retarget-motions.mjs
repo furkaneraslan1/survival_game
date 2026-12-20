@@ -88,7 +88,10 @@ function bake(name, file, start = 0, end) {
       const floor = Math.min(...['Left', 'Right'].flatMap(side => [
         pos(target(side + 'Foot')).y - .1, pos(target(side + 'ToeBase')).y - .065,
       ]));
-      hip.position.y -= floor;
+      // During the flight phase neither foot is planted. Pulling a foot down
+      // here makes the pelvis dip sharply at the fastest part of each stride.
+      const running = name === 'Run' || name === 'Sprint';
+      hip.position.y += running ? Math.max(-floor, .012) : -floor;
     }
     hips.push(...hip.position.toArray());
   }
@@ -103,7 +106,7 @@ function bake(name, file, start = 0, end) {
 
 const clips = [
   bake('Idle', 'Idle01'), bake('Walk', 'Walk01_Forward'), bake('Run', 'Run01_Forward'),
-  bake('Jump', 'Jump01', .2, .93), bake('Fall', 'Fall01'), bake('Land', 'Jump01', .93),
+  bake('Sprint', 'Sprint01_Forward'), bake('Jump', 'Jump01', .2, .93), bake('Fall', 'Fall01'), bake('Land', 'Jump01', .93),
 ];
 fs.mkdirSync('assets/local', { recursive: true });
 fs.writeFileSync('assets/local/motions.json', JSON.stringify(clips, (_, v) =>
