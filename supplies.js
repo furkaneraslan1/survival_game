@@ -4,13 +4,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { fitModel, selectedUrl } from './selected-models.js';
 
-const urls = import.meta.glob('./assets/supplies/*.glb', { eager: true, query: '?url', import: 'default' });
+const urls = import.meta.glob(['./assets/supplies/*.glb', '!./assets/supplies/{smallPack,soda-bottle}.glb'], { eager: true, query: '?url', import: 'default' });
 const palette = {
   woodBark: 0x594636, woodBarkDark: 0x615143, leafsDark: 0x46644c, leafsGreen: 0x68783c,
   grass: 0x7b8946, wood: 0x866045, carpet: 0x74453b, stone: 0x77746b, rock: 0x77746b,
 };
 const lootModels = {
-  smallPack: ['smallPack', .44], largePack: ['largePack', .59],
+  smallPack: ['largePack', .44], largePack: ['expeditionPack', .59],
   medkit: ['medkit', .38], bandage: ['bandage', .31], salvage: ['salvage', .53],
   bat: ['bat', .84], crowbar: ['crowbar', .73], axe: ['axe', .78], knife: ['knife', .4],
   water: ['water', .34], soda: ['soda-can', .22], food: ['can', .23],
@@ -67,15 +67,16 @@ export async function loadSupplies() {
     geometry.translate(-center.x, -bounds.min.y, -center.z);
     geometry.scale(1 / size.x, 1 / size.y, 1 / size.z);
     const material = texture ? new THREE.MeshStandardMaterial({ map: texture }) : matte;
-    if (name === 'soda-bottle') material.color.setHex(0x80cfff);
     const model = new THREE.Mesh(geometry, material);
     model.scale.copy(size).divideScalar(Math.max(size.x, size.y, size.z));
     model.castShadow = model.receiveShadow = true;
     return [name, model];
   }));
   const assets = Object.fromEntries(entries);
+  assets.expeditionPack = assets.largePack;
+  assets.fieldAxe = assets.axe;
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const upgrades = { bat: 'W9', crowbar: 'W7', axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9', can: 'L7', largePack: 'E3' };
+  const upgrades = { bat: 'W9', crowbar: 'W7', axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9', can: 'L7', expeditionPack: 'E3' };
   await Promise.all(Object.entries(upgrades).map(async ([name, code]) => {
     try {
       const { scene } = await loader.loadAsync(selectedUrl(code));

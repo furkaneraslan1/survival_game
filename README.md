@@ -13,6 +13,18 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 Run `npm test` to check construction in a headless browser. The test starts a temporary Vite server and uses installed Edge on Windows or Chrome elsewhere. Set `BROWSER_PATH` to use another Chromium executable.
 
+## Current world
+
+Browse the [129 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
+
+| [North City](http://127.0.0.1:5173/?site=CT56) | [Blackwood farm](http://127.0.0.1:5173/?site=V7) |
+| --- | --- |
+| ![North City](assets/selection-city.webp) | ![V7 porch](assets/selection-v7.webp) |
+| [Hospital](http://127.0.0.1:5173/?site=clinic) | [Metro](http://127.0.0.1:5173/?metro=1) |
+| ![Hospital](assets/selection-clinic.webp) | ![Metro](assets/selection-metro.webp) |
+
+UNI2 workers guard entrances, platforms and tracks. UNI3 medics patrol the hospital corridor and nearby streets. Platform and street populations have separate activation ranges. Repeated facades share geometry, and distant infected skip accessory draws and shadows.
+
 ## Model library
 
 Browse the [project collection](http://127.0.0.1:5173/koleksiyon.html) or [just buildings](http://127.0.0.1:5173/koleksiyon.html?group=houses). The collection combines project picks with rendered kit variants, old assets, local previews and scene references. Open an image to add a placement note. Copy the shortlist or export JSON. This browser-local list is independent of the original library and never edits the map.
@@ -27,7 +39,7 @@ Compare [farmhouses, barns, ruins, ground floors and basements](http://127.0.0.1
 
 ### Village homes and cellars
 
-Each of the seven outlying villages has five different farm homes, an older two-storey home, and either an [abandoned apartment](http://127.0.0.1:5173/?site=G4) or a [derelict hall](http://127.0.0.1:5173/?site=G8). The new entrances stay open. Walk straight in and use **E** at a chest.
+Each of the seven outlying villages has six homes drawn from F1–F5 and a [derelict hall](http://127.0.0.1:5173/?site=G8). The new entrances stay open. Walk straight in and use **E** at a chest.
 
 - Climb the indoor stairs in [F1](http://127.0.0.1:5173/?site=F1) to the G7 study. [F5](http://127.0.0.1:5173/?site=F5) has an outside staircase.
 - Visit the [porch house](http://127.0.0.1:5173/?site=F2), [log home](http://127.0.0.1:5173/?site=F3) or [cabin](http://127.0.0.1:5173/?site=F4).
@@ -57,7 +69,7 @@ Open **In game** in the catalog and use **Visit in game** on a model to start in
 - Descend the [M3 stairs](http://127.0.0.1:5173/?metro=3) in North City. Search the platform for supplies or use the blue signs to transfer. Approach the [mountain bike](http://127.0.0.1:5173/?site=bike) and press **E** to ride.
 - Look for the crowbar in the [city hospital](http://127.0.0.1:5173/?site=clinic) across the street from M3 and the bat in the [barn](http://127.0.0.1:5173/?site=farms). Select them with **Tab** or **3** and **4** for the bat and crowbar respectively.
 - Follow the southern road past the [forest cabins](http://127.0.0.1:5173/?site=cabins). Press **E** at the [concrete hatch](http://127.0.0.1:5173/?site=bunker) to enter the bunker. Return to the entry point and press **E** to leave.
-- Z5 and Z6 use the infected animation skeleton in limited encounters. A survivor from K3 keeps watch outside the barn. They use approximate skin weights fitted to the static source meshes.
+- Z5 and Z6 use the infected animation skeleton in limited encounters. They use approximate skin weights fitted to the static source meshes.
 
 ### Metro and shelters
 
@@ -71,7 +83,7 @@ Use [Shelter selection](http://127.0.0.1:5173/?barinak) to pair any of the three
 
 ![Shelter selection](assets/shelter-options.webp)
 
-Use [Enterable in game](http://127.0.0.1:5173/secim.html?access=tested) for entrances checked in the browser. The southern cabins and farm buildings have open thresholds. Approach [B4](http://127.0.0.1:5173/?site=B4) from the east. The closed V7 shell remains in the preview library, and its plot now uses V8.
+Use [Enterable in game](http://127.0.0.1:5173/secim.html?access=tested) for entrances checked in the browser. The southern cabins and farm buildings have open thresholds. Approach [B4](http://127.0.0.1:5173/?site=B4) from the east. Visit either [northern V7](http://127.0.0.1:5173/?site=V7) or [southern V7](http://127.0.0.1:5173/?site=V7b). Both use the original farm scan with a cleared entrance and reconstructed room.
 
 The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each preview links to its creator and original model through [the catalog manifest](public/catalog/models.json). Statistics and license checks reflect the collection date. Check the original source and any third-party credits before integrating a model. The game does not load the gallery or its previews during play.
 
@@ -110,14 +122,14 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - Use **WASD** to move, **Shift** to sprint, **Space** to jump over low obstacles (12 stamina), and the **mouse** to look around. You start unarmed with an empty inventory. Find a melee weapon before attacking with **left-click**. Five zombie bites end the run unless you heal.
 - Press **E** to open doors and pick up items, **Tab** to open your inventory, and **M** to open the map. You can carry 3 items without a backpack, 6 with a small backpack, or 9 with a large one.
 - Press **E** near a bicycle to mount. Use **W** to pedal, **A/D** to steer, **S** to brake, **R** to reverse, and **Shift** for more speed. Slow down and press **E** to dismount. The map marks settlements, tree cover, and bicycles.
-- Follow the northern road into North City. The 60 blocks include six shops, Kuzey 17 and 47 homes from Midnight Streets and six Quaternius buildings. Use **E** at the original front doors. The three-storey blocks have switchback stairs at the left of the facade.
+- Follow the northern road into North City. The 60 blocks include six shops, Kuzey 17, three metro entrances, a hospital and 49 residential lots with 21 Midnight Streets facades. Use **E** at the original front doors. The three-storey blocks have switchback stairs at the left of the facade.
 - [Start at the backpack demo](http://127.0.0.1:5173/?city). Search the table on the right inside the first apartment. The apartment directly above it has a larger pack. Picking up a better backpack replaces the one on the survivor's back.
 - [Start at Kuzey 17](http://127.0.0.1:5173/?apartment=17) to try the two-storey apartment marked **17** on the map. Press **E** near the door, then walk down the hall, turn left and approach the stairs from the back wall. Expect more infected in the city. Infected paramedics spot you from farther away, while heavy workers take twice as much damage to kill as walkers. Howlers alert nearby infected for nine seconds. All infected walk, even at close range or when alerted. Fast cycling attracts nearby infected.
 - Food and water drain faster during exercise. At 25% or below, each slows movement independently. Sprinting depletes stamina in about 12.5 seconds. Walk or stand still until stamina reaches 35% to sprint again. Standing still recovers stamina faster.
 - Find water, milk, soda, apples, bread, and chocolate on tables and shop counters. Select a supply in **Tab** to see its effects, use it, or store it in a chest. Canned food also restores 45 food.
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
 - Search intact houses and doorless ruins for supplies. Cut down a tree with three axe strikes to receive 3 wood automatically.
-- Search furniture and chests instead of the ground. Only homes, including [cabins](http://127.0.0.1:5173/?site=B2), and [ruins](http://127.0.0.1:5173/?ruin) contain pre-placed chests. Face one and press **E**. The chest and **Tab** inventory use matching thumbnails rendered from the game models. Click an item on either side to transfer it. Close with **E** or **Esc**. Contents last until the run ends.
+- Search furniture and chests instead of the ground. Only homes, including [cabins](http://127.0.0.1:5173/?site=B2), and [old cottages](http://127.0.0.1:5173/?ruin) contain pre-placed chests. Face one and press **E**. The chest and **Tab** inventory use matching thumbnails rendered from the game models. Click an item on either side to transfer it. Close with **E** or **Esc**. Contents last until the run ends.
 - Open **B** and select **Storage chest** or press **9** while building. Each chest costs 6 wood and holds 12 items. Place one on dry ground or on a floor over water. Empty it before undoing placement.
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. While building, use **1–9** to switch pieces. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
 - Press **Z** while building or use **Undo** in the build menu within six metres of the last piece to recover its wood. Undoing a window restores the original wall. Keep stair entrances and landings clear. If the tile ahead has no roof supports, the roof preview snaps to the supported room you are standing in.
@@ -127,7 +139,7 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - Tent icons on **M** mark five level clearings, including two near waterfalls. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.
 - Try [construction with 150 wood](http://127.0.0.1:5173/?build) on the development server or [start in Blackwood](http://127.0.0.1:5173/?forest).
 
-Each run starts at a random point along a road. The seven outlying settlements each have six searchable buildings. Roads north of the city lead to [Highridge](http://127.0.0.1:5173/?village=ridge) and [Northhaven](http://127.0.0.1:5173/?village=haven). Follow the southern highway beyond Blackwood for [Orchard Hill](http://127.0.0.1:5173/?village=grove) and [Stonepit](http://127.0.0.1:5173/?village=quarry). Intact houses open with **E**, farmhouses have walkable stairs, and four doorless ruins can also be explored. Starting a new run resets loot, constructions, zombies, and bicycle locations.
+Each run starts at a random point along a road. Each outlying settlement has seven searchable buildings. Roads north of the city lead to [Highridge](http://127.0.0.1:5173/?village=ridge) and [Northhaven](http://127.0.0.1:5173/?village=haven). Follow the southern highway beyond Blackwood for [Orchard Hill](http://127.0.0.1:5173/?village=grove) and [Stonepit](http://127.0.0.1:5173/?village=quarry). Open city doors with **E** and walk directly into the farm homes. Starting a new run resets loot, constructions, zombies, and bicycle locations.
 
 Follow the southeast dirt track to the abandoned farm. You can enter the barn through its open doors and search the worktable. The farm has its own marker on the field map.
 
@@ -135,13 +147,7 @@ Follow the southeast dirt track to the abandoned farm. You can enter the barn th
 
 Download [Human Basic Motions FREE by Kevin Iglesias](https://assetstore.unity.com/packages/3d/animations/human-basic-motions-free-154271) in Unity Package Manager. After `npm ci`, run `python scripts/prepare-motions.py` with Python 3. Pass the downloaded `.unitypackage` path as an argument for a custom cache location. Restart Vite after conversion.
 
-The converter retargets idle, walk, jog, sprint, jump, fall and landing poses to the survivor. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
-
-## Optional local infected model
-
-Download [FREE Zombie Male AAB by SP Studio New Punch](https://assetstore.unity.com/packages/3d/characters/humanoids/free-zombie-male-aab-336744) through Unity Package Manager using your own account. With Python 3, Pillow and the npm dependencies installed, run `python scripts/prepare-infected.py`. Outside the default Windows cache, pass the path to the downloaded `.unitypackage` as the first argument.
-
-Restart Vite and open the [infected encounter](http://127.0.0.1:5173/?infected). The development server loads the adapted mesh for nearby howlers and ambushers. Both reuse the infected animations. Keep the package and generated `assets/local/` files private under the [Unity Asset Store EULA](https://unity.com/legal/as-terms). Standard builds and checkouts without the package use the included character models.
+The current set uses the retargeted walk, run and airborne transitions. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
 
 ## Unity village scene
 
@@ -187,9 +193,9 @@ The browser and Unity use the same character models. The game ships an unarmed s
 - The browser city uses nine adapted residential designs from [Midnight Streets: Houses & Shops](https://jericowalang.itch.io/midnight-streets-houses-shops) by Jerico. The free asset license permits modification and use in personal and commercial games, but prohibits standalone redistribution or resale. The game combines these into a compressed scene with distance variants. Original doorway and stair locations are preserved.
 - Backpacks ([small](https://poly.pizza/m/vF7TuXCPDH), [large](https://poly.pizza/m/2g9Jm7kvIU)), [knife](https://poly.pizza/m/N9bfPFP1hr), [axe](https://poly.pizza/m/W0UYZPYSXf), [water bottle](https://poly.pizza/m/KpxDpidn1Z), [first aid kit](https://poly.pizza/m/Hp80p6148W) and [log](https://poly.pizza/m/L4E32Wee6C) by Quaternius, CC0 via Poly Pizza.
 - [Bandage](https://poly.pizza/m/1NDBCuuP_W4) by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Scaled and material colors adapted for gameplay.
-- North City combines 47 individual roof and facade meshes with nine shared interior plans. Awnings and overhangs in these meshes and eight buildings in the earlier Unity preview come from [City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial) by Kenney (CC0), with the palette embedded in each GLB and muted colors in-game.
+- North City uses 21 of the 47 facade variants and all nine floor plans in the city kit. Awnings and overhangs in these meshes and eight buildings in the earlier Unity preview come from [City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial) by Kenney (CC0), with the palette embedded in each GLB and muted colors in-game.
 - Wheelbarrow by tevy. CC0. [Wheelbarrow](https://tevy.dev/models/wheelbarrow)
-- Walls, doors, windows, roofs, stairs, wagon, and crates from Quaternius’s free Medieval Village MegaKit Standard. CC0. The browser uses 57 distinct house prefabs with shared 512 px textures and 35 exterior modules. Each house has a separate roof and wall group, mounted only when nearby. The game batches static meshes by material per house and keeps the door leaves movable. [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit)
+- Walls, doors, windows, roofs, stairs, wagon, and crates from Quaternius’s free Medieval Village MegaKit Standard. CC0. The legacy Unity preview and collection retain the village kit. The playable villages use the selected farm homes. [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit)
 - **Abandoned Farm | PSX Environment** by McPato, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adapted GLB keeps the barn, yard props and crops, with resized textures and combined meshes. The farm was placed on the game's terrain and given its own collision and loot. [Original model and download](https://mcpato.itch.io/abandoned-farm-psx-environment-asset)
 - Kuzey 17 uses [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) and [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) from Poly Haven (CC0). The 1K brick color and normal maps are compressed as WebP.
 - Timber, stone, and roof materials from Poly Haven. CC0. [Brown Planks](https://polyhaven.com/a/brown_planks_07) · [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) · [Clay Roof Tiles](https://polyhaven.com/a/clay_roof_tiles)

@@ -243,8 +243,7 @@
       "downloads": 2378,
       "animations": 0,
       "size": 25754272,
-      "status": "active",
-      "visit": "site=farms"
+      "status": "ready"
     },
     {
       "code": "K4",
@@ -749,8 +748,9 @@
       "downloads": 5443,
       "animations": 0,
       "size": 27024076,
-      "access": "unknown",
-      "status": "ready"
+      "access": "tested",
+      "status": "active",
+      "visit": "site=V7"
     },
     {
       "code": "V8",
@@ -1533,8 +1533,7 @@
       "downloads": 10381,
       "animations": 0,
       "size": 916596,
-      "status": "active",
-      "visit": "metro=3"
+      "status": "ready"
     },
     {
       "code": "L9",
@@ -2672,16 +2671,14 @@
       "likes": 14,
       "downloads": 525,
       "animations": 0,
-      "access": "tested",
+      "access": "interior",
       "size": 44110252,
       "collection": "farm",
       "caption": [
         "Terk edilmiş daire",
         "Abandoned apartment"
       ],
-      "recommended": true,
-      "status": "active",
-      "visit": "site=G4"
+      "status": "ready"
     },
     {
       "code": "G5",

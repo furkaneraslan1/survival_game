@@ -82,16 +82,22 @@ export async function addCity(scene, context) {
     solidBounds(x, .56, z - 2, 5, .96, 1);
     placeLoot(rations[index], x + 1.2, z - 2, 1.05);
     placeLoot(supplies[index], x, z - 2, 1.05);
-    mapBuildings.push({ x, z, width: 16, depth: 12, enterable: true });
+    mapBuildings.push({ x, z, width: 16, depth: 12, enterable: true, code: 'ST' + (index + 1) });
   }
-  // Mix boarding houses and duplexes downtown, smaller lots along the outskirts.
+  // Frontages include roof and doorway cutouts. Keep each tied to its floor plan.
+  const plans = {
+    0: 6, 3: 8, 4: 5, 5: 4, 6: 2, 7: 1, 8: 7, 9: 6, 11: 7, 12: 4, 13: 2,
+    14: 8, 15: 5, 22: 5, 23: 4, 27: 8, 47: 3, 51: 3, 52: 7, 56: 5, 59: 2,
+  };
+  // Low-rise edges, apartment avenues around transit, retail at intersections.
+  // Negative cells reserve the hospital, stations and North 17.
   const blocks = [
-    [6, 0, 3, 8, 5, 4, 2, 1, 7, 6],
-    [1, 7, 4, 2, 8, 5, 3, 0, 6, 2],
-    [3, 8, 5, 4, 0, 2, 4, 8, 1, 7],
-    [7, 2, 1, 5, 3, 4, 8, 5, 0, 3],
-    [6, 1, 0, 8, 4, 2, 5, 3, 7, 1],
-    [2, 3, 7, 1, 0, 0, 5, 8, 6, 2],
+    [ 0, 'ST5', 51,  3,  4,  5,  6,  7,  8,  9],
+    [47,    -1, 12, 13, 14, 15, 23, 'ST6', 51, 11],
+    [ 3,    15, 22, 23, 'ST5', 56, 12, 27,  4, 13],
+    [59,     5,  4, 12, -1, -1, 15, 22, 'ST6', 47],
+    [ 7,    47, 'ST5', 23, 56,  5,  4, 51, -1,  8],
+    [11,    51, 52,  6, -1, 'ST6', 56,  3,  7, 59],
   ];
   const columns = city.halfWidth * 2 / city.block;
   const rows = city.halfDepth * 2 / city.block;
@@ -107,13 +113,21 @@ export async function addCity(scene, context) {
       slab(px + sign * 1.2, 5.48, pz, .8, .08, .36, paint);
       solidBounds(px, 2.8, pz, .18, 5.6, .18);
     }
+    // Kerbs, stop lines and paired zebra crossings frame the asphalt grid.
+    for (const side of [-1, 1]) {
+      slab(x + side * 11.9, .094, z, .2, .07, 23.8, concrete);
+      slab(x, .094, z + side * 11.9, 23.8, .07, .2, concrete);
+    }
+    slab(x + 14, .032, z + 8, 3.6, .012, .24, paint);
+    slab(x + 8, .032, z + 18, .24, .012, 3.6, paint);
+    for (let i = -3; i <= 3; i++) slab(x + 10, .033, z + 16 + i, 2.2, .012, .55, paint);
     for (let i = -9; i <= 9; i += 6) {
       slab(x + i, .032, z + 16, 3, .012, .14, paint);
       slab(x + 16, .032, z + i, .14, .012, 3, paint);
     }
     for (let i = -3; i <= 3; i++) slab(x + 16 + i, .033, z + 10, .55, .012, 2.2, paint);
     // Keep the through lanes clear while breaking up the pavement.
-    if ((row + col) % 3 === 0) {
+    if ((row + col) % 3 === 0 && !station) {
       slab(x - 5, .55, z + 10.6, 4, .94, .7, concrete);
       solidBounds(x - 5, .55, z + 10.6, 4, .94, .7);
       for (let j = -2; j <= 2; j++) {
@@ -131,18 +145,9 @@ export async function addCity(scene, context) {
     }
     if (station || (x === hospital.x && z === hospital.z)) continue;
     if (x === block17.x && z === block17.z) continue;
-    if (col === [1, 7, 4, 8, 2, 5][row]) {
-      shop(x, z, row);
-      continue;
-    }
-    if (col === [2, 8, 5, 1, 4, 7][row]) {
-      const side = row % 2 ? -1 : 1;
-      context.house({ homeId: 51 + row, x, z, side, lane: x - side * 14, district: true,
-        layout: ['workshop', 'cottage', 'farmhouse'][row % 3], loot: [row % 2 ? 'axe' : 'bandage'] });
-      continue;
-    }
-    const design = blocks[row][col];
-    homes.add(x, z, design, row * columns + col);
+    const frontage = blocks[row][col];
+    if (typeof frontage === 'string') shop(x, z, frontage === 'ST5' ? 4 : 5);
+    else homes.add(x, z, plans[frontage], frontage);
   }
   batchFurniture(streets);
   for (const part of streets.children) {

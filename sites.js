@@ -59,7 +59,45 @@ for (const [code, x, z, , depth] of buildings) {
   const offset = door ? (door[0] + door[1]) / 2 : code === 'V8' ? -.35 : .8;
   tours[code] = code === 'B4' ? [x + 7, z, Math.PI / 2] : [x + offset, z + depth / 2 + 4];
 }
-tours.V7 = tours.V8;
+// V7 is a photogrammetry scan including the yard. Coordinates mark the porch.
+export const forestFarms = [[-94, 189], [-89, 302]];
+tours.V7 = [forestFarms[0][0], forestFarms[0][1] + 11];
+tours.V7b = [forestFarms[1][0], forestFarms[1][1] + 11];
+export function forestGrade(x, z) {
+  if (x < -124 || x > -62 || z < 150 || z > 330) return 1;
+  let grade = 1;
+  for (const [cx, cz] of forestFarms) {
+    const edge = Math.max(Math.abs(x - cx) - 14, Math.abs(z - cz + 4) - 11);
+    grade = Math.min(grade, THREE.MathUtils.smoothstep(edge, 0, 12));
+  }
+  return grade;
+}
+
+// Remove stray ground and collapsed scan triangles only in the walkable room.
+// Keep the photographed porch, siding and roof, with the original entrance axis.
+function clearScan(model, x, z) {
+  const materials = [];
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    const mat = node.material = node.material.clone();
+    materials.push(mat);
+    mat.side = THREE.DoubleSide;
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.porch = { value: new THREE.Vector2(x, z) };
+      shader.vertexShader = 'varying vec3 scanPoint;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>', '#include <project_vertex>\nscanPoint = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = 'varying vec3 scanPoint; uniform vec2 porch;\n' + shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        vec2 p = scanPoint.xz - porch;
+        if (p.x < -10.3 || p.x > 10.9 || p.y < -11.2 || p.y > 4.2) discard;
+        if (scanPoint.y < 0.1 || (p.y > 0.65 && scanPoint.y < 1.95)) discard;
+        if (scanPoint.y < 2.48 && p.y > -5.4 && p.y < -0.08 && abs(p.x) < 6.2) discard;
+        if (scanPoint.y < 2.19 && abs(p.x) < 0.81 && p.y > -1.0) discard;`);
+    };
+    node.castShadow = false;
+  });
+  return () => materials.forEach(m => m.dispose());
+}
 
 export function loadingHeight(x, z) {
   if (x >= -13.5 && x < -10.5 && Math.abs(z - 466) <= .7) return (x + 13.5) * .7;
@@ -68,7 +106,8 @@ export function loadingHeight(x, z) {
 }
 
 export function insideSites(x, z) {
-  return Math.abs(x - hospital.x) < hospital.width / 2 && Math.abs(z - hospital.z) < 2 ||
+  return forestFarms.some(([cx, cz]) => Math.abs(x - cx) < 6.2 && z <= cz && z > cz - 5.4) ||
+    Math.abs(x - hospital.x) < hospital.width / 2 && Math.abs(z - hospital.z) < 2 ||
     (z > 215 && z < 525 && buildings.some(([, bx, bz, w, d]) =>
       Math.abs(x - bx) < w / 2 && Math.abs(z - bz) < d / 2));
 }
@@ -78,7 +117,8 @@ export function northGrade(x, z) {
 }
 
 export function nearSites(x, z) {
-  return (Math.abs(x - 36) < 16 && Math.abs(z - 217) < 9) ||
+  return forestFarms.some(([cx, cz]) => Math.abs(x - cx + 1.5) < 13 && z > cz - 13 && z < cz + 6) ||
+    (Math.abs(x - 36) < 16 && Math.abs(z - 217) < 9) ||
     (Math.abs(x + 41) < 18 && Math.abs(z - 346) < 10) ||
     (x > -104 && x < 1 && z < -380 && z > -505) ||
     (Math.abs(x) < 40 && z > 425 && z < 531) ||
@@ -166,6 +206,43 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
       }
     } else footprint(code, x, z);
   }
+  for (const [x, z] of forestFarms) {
+    prop('V7', x + 4.9, z - 6.08, 42, -1.82, 0, 96, model => clearScan(model, x, z));
+    mapBuildings.push({ code: 'V7', x: x + .25, z: z - 5.25, width: 20.5, depth: 10.5, enterable: true });
+    const room = new THREE.Group();
+    room.position.set(x, 0, z);
+    scene.add(room);
+    box(12.4, .1, 5.6, floorboards, 0, -.01, -2.66, room);
+    box(12.4, .14, 5.6, floorboards, 0, 2.47, -2.66, room);
+    function panel(dx, dz, w, d) {
+      box(w, 2.4, d, floorboards, dx, 1.2, dz, room);
+      wall(x + dx, z + dz, w, d, 2.4);
+    }
+    panel(0, -5.3, 12.4, .18);
+    for (const side of [-1, 1]) {
+      panel(side * 6.1, -2.7, .18, 5.4);
+      panel(side * 3.5, -.26, 5.4, .16);
+      wall(x + side * 3.5, z, 5.4, .5);
+    }
+    wall(x - 7.9, z - 5, 3.4, 10);
+    wall(x + 8.1, z - 5, 3.8, 10);
+    wall(x, z - 7.85, 12.4, 5);
+    box(1.65, .24, .24, floorboards, 0, 2.29, -.22, room);
+    box(5.8, .12, 3.5, floorboards, 0, -.015, 1.6, room);
+    for (const side of [-1, 1]) {
+      box(.16, 2.44, .32, steel, side * .89, 1.22, .42, room);
+      box(.16, 2.85, .16, steel, side * 2.74, 1.425, 3.16, room);
+      wall(x + side * 2.74, z + 3.16, .16, .16);
+      box(.16, 2.4, .16, steel, side * 2.85, 1.2, -5.14, room);
+    }
+    box(1.93, .2, .31, steel, 0, 2.27, .42, room);
+    box(5.8, .17, .22, steel, 0, 2.78, 3.16, room);
+    batchFurniture(room);
+    placeChest(x - 4.6, z - 4, .05, ['apple', 'bandage', 'salvage']);
+    prop('I3', x + 3.5, z - 3.5, 1.95, .05);
+    wall(x + 3.5, z - 3.5, 1.95, .84, .8);
+    placeLoot('apple', x + 3.5, z - 3.5, .9);
+  }
   // Floors and furnishings for the open-backed farm shells.
   const rooms = new THREE.Group();
   scene.add(rooms);
@@ -197,6 +274,19 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   wall(-65, -437, 3.2, 3.3, 1.5);
   prop('T9', -78, -451, 10, .07, 0, 105);
   wall(-78, -451, 10, 2.8, 3);
+  // Park parallel to the curbs. Keep crossings and station approaches clear.
+  for (const [code, x, z, turn] of [
+    ['T5', -29.4, -280, false], ['T4', 34.7, -247, false], ['T9', 49, -235, true],
+    ['T5', -45, -267.3, true], ['T4', 61.4, -210, false], ['T5', 98.6, -306, false],
+    ['T4', -110, -299, true], ['T5', -93.4, -248, false], ['T5', 14, -203, true],
+    ['T4', -61.4, -344, false], ['T9', -49, -331, true], ['T4', 112, -203, true],
+  ]) {
+    const bus = code === 'T9';
+    const length = bus ? 9.8 : 4.55;
+    const width = bus ? 2.55 : 1.95;
+    prop(code, x, z, length, .04, turn !== bus ? Math.PI / 2 : 0, bus ? 90 : 66);
+    wall(x, z, turn ? length : width, turn ? width : length, bus ? 3 : 1.55);
+  }
   // Fit the original east-facing hospital corridor inside the 24 m city block.
   const { x: hx, z: hz, width } = hospital;
   const front = hx + width / 2;

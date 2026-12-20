@@ -6,9 +6,11 @@ import shelterUrl from './assets/forest-shelters.glb?url';
 
 // The stairwell spans exactly two 2.5 m terrain cells. Its origin is the bottom landing.
 const locations = [[36.25, 185], [-38.75, 275], [38.75, 300]];
-export const shelters = readShelters().map(([style, basement], site) => {
+const layouts = readShelters();
+const uniqueStyles = new Set(layouts.map(([style]) => style)).size === locations.length;
+export const shelters = layouts.map(([style, basement], site) => {
   const [x, z] = locations[site];
-  return { x, z, style, site, basement, cellar: basement > 0,
+  return { x, z, style: uniqueStyles ? style : site, site, basement, cellar: basement > 0,
     bay: basement === 1 ? -4 : -6, supplies: basement === 1 ? 'medkit' : 'smallPack' };
 });
 const depth = 3.6;

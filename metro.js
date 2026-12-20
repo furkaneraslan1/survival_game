@@ -132,7 +132,7 @@ function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurnit
     part(1.1, .055, north, 1.8, .04, .15, lamp);
   }
   part(1.65, .4, 52, .77, .8, 1.25, steel, true);
-  placeLoot('water', x + 1.65, z - 52, platformY + .82, 'L8', .57);
+  placeLoot('water', x + 1.65, z - 52, platformY + .82, 'L9', .34);
   batchFurniture(group);
 
   // Trim the closed ends, leaving the original carriage and platform intact.
@@ -283,7 +283,8 @@ export function addMetro(scene, context) {
       box(1.58, .06, .04, yellow, dx, .69 - railDrop, -4.82, platform);
       box(.36, .09, .04, lamp, dx, .54 - railDrop, -4.82, platform);
       solidBounds(x + dx, platformY - railDrop + .44, az - 5.23, 1.65, .88, .8);
-      placeLoot(dx < 0 ? 'medkit' : index ? 'axe' : 'smallPack', x + dx, az - 5.12, platformY - railDrop + .91);
+      const type = dx < 0 ? 'medkit' : index ? 'axe' : 'smallPack';
+      placeLoot(type, x + dx, az - 5.12, platformY - railDrop + .91, type === 'axe' ? 'KIT2' : undefined);
     }
     batchFurniture(platform);
     streamModel(selectedUrl('M2'), x, az, 66, source => {

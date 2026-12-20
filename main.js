@@ -1,8 +1,8 @@
 import { addFarm, addFarmCellars, updateFarmDetails, farmBasement, farmInside, farmFloor, farmSteps, farmVisits } from './farm-homes.js';
 import { atCliff, creekDepth, creekX, falls, ledges, riverZ, waterLevel } from './creek.js';
 import { addMetro, metroAction, metroFloor, metroStair, platformOffset, platformY, showPlatform, stations, underground } from './metro.js';
-import { addLookout, siteInfected } from './site-characters.js';
-import { addSites, bunker as bunkerRoom, bunkerAction, inBunker, insideSites, loadingHeight, tours, useBunker } from './sites.js';
+import { siteInfected } from './site-characters.js';
+import { addSites, hospital, forestFarms, bunker as bunkerRoom, bunkerAction, inBunker, insideSites, loadingHeight, tours, useBunker } from './sites.js';
 import { addOutpost, insideOutpost, fitModel, selectedUrl } from './selected-models.js';
 import { addShelters, cellarAt, shelters, shelterFloor, stairwell } from './shelters.js';
 import { createMinimap } from './minimap.js';
@@ -15,7 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { items, drawMap } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
-import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, releaseInfected, streamedInfected, updateCharacterModel } from './character-models.js';
+import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, updateCharacterModel, updateInfectedDetail } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
@@ -214,7 +214,12 @@ function placeLoot(type, x, z, y = 1.07, code, length) {
   mesh.position.set(x, y, z);
   const item = { type, mesh, taken: false };
   lootItems.push(item);
-  if (code) streamModel(selectedUrl(code), x, z, 38, source => {
+  if (code === 'KIT2') {
+    item.variant = assets.fieldAxe.clone();
+    item.variant.scale.multiplyScalar(.72);
+    item.variant.rotation.x = -Math.PI / 2;
+    item.variant.position.set(0, .08, .36);
+  } else if (code) streamModel(selectedUrl(code), x, z, 38, source => {
     item.variant = fitModel(source, length);
     if (mesh.parent) mesh.clear().add(item.variant);
     return () => {
@@ -401,36 +406,10 @@ for (const lot of houseLots) {
 if (!exportingVillage) addFarmCellars(scene, farmContext);
 
 const localScenery = [];
-function ruinedHouse(x, z, type, roofIntact) {
-  const group = new THREE.Group();
-  group.name = 'Abandoned timber house';
-  localScenery.push(group);
-  group.position.set(x, elevation(x, z), z);
-  scene.add(group);
-  box(7.3, .11, 6.2, floorboards, 0, .055, 0, group);
-  addCollider(box(7.2, 1.9, .23, furnitureWood, 0, .95, -3.1, group));
-  addCollider(box(.23, 2.6, 5.8, floorboards, -3.6, 1.3, -.12, group));
-  addCollider(box(.23, 1.05, 2.9, furnitureWood, 3.6, .53, -1.55, group));
-  addCollider(box(1.9, 2.4, .22, floorboards, -2.58, 1.2, 3.05, group));
-  addCollider(box(1.4, 1.1, .22, floorboards, 2.78, .55, 3.05, group));
-  for (const px of [-3.5, .3, 3.4]) box(.21, 2.67, .21, doorWood, px, 1.34, -2.98, group);
-  box(3.48, .22, .25, doorWood, -1.68, 2.42, 3.02, group);
-  const brace = box(.15, 2.25, .18, furnitureWood, 2.96, .87, .83, group);
-  brace.rotation.z = .68;
-  if (roofIntact) {
-    const panel = box(3.5, .18, 6.65, shingles, -1.9, 2.82, -.18, group);
-    panel.rotation.z = .29;
-  }
-  for (let i = 0; i < 7; i++) {
-    const board = box(.19, .055, .9 + i % 3 * .28, i % 2 ? floorboards : furnitureWood,
-      2.4 + Math.sin(i * 2) * .66, .15 + i * .015, -1.25 + i * .46, group);
-    board.rotation.y = i * .78;
-  }
-  batchVillageParts(group);
-  placeChest(x - 1.65, z - 1.56, group.position.y + .11, [type, 'salvage', 'water']);
-  mapBuildings.push({ x, z, width: 7.3, depth: 6.2, enterable: true, ruin: true });
+for (const [i, [x, z, type]] of ruinLots.entries()) {
+  const side = x < 0 ? -1 : 1;
+  if (!exportingVillage) addFarm(scene, { x, z, side, model: 'F4', homeId: i, loot: [type, 'salvage'] }, farmContext);
 }
-for (const lot of ruinLots) ruinedHouse(...lot);
 
 function villageSquare({ x, z, width, depth, style }) {
   const group = new THREE.Group();
@@ -477,7 +456,7 @@ function villageSquare({ x, z, width, depth, style }) {
   batchVillageParts(group);
 }
 villageSquare(marketSquare);
-for (const town of towns) villageSquare({ style: town.style, x: town.x + 13, z: town.z + 8, width: 13, depth: 10 });
+for (const town of towns) villageSquare({ style: town.style, x: town.x + 13, z: town.z + 6, width: 13, depth: 7 });
 
 function placeVillageProp(name, x, z, width, rotation) {
   if (name === 'Wheelbarrow') {
@@ -496,7 +475,6 @@ function placeVillageProp(name, x, z, width, rotation) {
   addCollider(group);
 }
 
-placeVillageProp('Prop_Wagon', 23.5, -8.8, 4, .2);
 placeVillageProp('Wheelbarrow', 13.5, -7.1, 1.5, .74);
 placeVillageProp('Wheelbarrow', -24.4, 34.4, 1.5, -1.13);
 
@@ -554,7 +532,7 @@ function addAbandonedFarm() {
 }
 addAbandonedFarm();
 const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = await addCity(scene, {
-  box, house, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
+  box, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
   addCollider, multiDraw: !exportingVillage && renderer.extensions.has('WEBGL_multi_draw'),
 });
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
@@ -1057,7 +1035,7 @@ function updateJump(dt) {
 }
 const characterKit = await characterKitLoading;
 const bicycles = await loadBicycles(scene);
-const updateLookout = exportingVillage ? () => {} : addLookout(scene, characterKit, solidBounds);
+
 const player = person();
 const knifeArm = player.userData.arms[1];
 knifeArm.rotation.order = 'YXZ';
@@ -1814,10 +1792,36 @@ function createPopulation() {
   const sites = [
     ['Z5', 32, -270], ['Z6', 0, -278], ['Z5', -32, -254], ['Z6', -22, 480],
     ['Z5', 12, 473], ['Z6', -10, 234],
-  ].map(([code, x, z], i) => ({ code, x, z, phase: i, kind: 'walker' }));
+  ].map(([code, x, z], i) => ({ code, x, z, phase: i, kind: 'walker', priority: true }));
+  // Reserve a few persistent encounters at actual walking heights. Random
+  // street spawns must never substitute for the separate platform population.
+  function guard(x, z, y = 0, medic = false) {
+    if (blocked(x, z, .4, y)) return;
+    sites.push({ x, z, y, medic, priority: true, phase: sites.length,
+      kind: medic ? 'medic' : 'walker' });
+  }
+  for (const stop of stations) {
+    const { x, z } = stop;
+    for (const side of [-1, 1]) {
+      guard(x + side * 5, z + 3);
+      guard(x + side * 8, z - 5);
+    }
+    const platform = z + platformOffset;
+    const posts = stop.code === 'M3'
+      ? [[0, -8], [0, -19], [0, -36], [0, -54]]
+      : [[-17, 0], [-7, 0], [7, 0], [17, 0], [12, -4], [-12, -4]];
+    for (const [dx, dz] of posts) {
+      const floor = metroFloor(x + dx, platform + dz, platformY);
+      if (floor !== null) guard(x + dx, platform + dz, floor);
+    }
+  }
+  for (const [dx, dz] of [[-4, 0], [2, 0], [7, 0], [11, 5], [-10, -6], [3, -6], [-4, 7]]) {
+    guard(hospital.x + dx, hospital.z + dz, 0, true);
+  }
+  const guards = sites.slice();
   const areas = [
     [-19, 480, 9], [17, 448, 7],
-    ...houses.map(({ x, z }) => [x, z, 11]),
+    ...houseLots.map(({ x, z }) => [x, z, 6]),
     ...mapBuildings.filter(b => inCity(b.x, b.z)).map(b => [b.x, b.z, 8]),
     ...Array.from({ length: 9 }, (_, i) => [woods.x + (i % 3 - 1) * 82,
       woods.z + (Math.floor(i / 3) - 1) * 60, 8]),
@@ -1832,8 +1836,9 @@ function createPopulation() {
       if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75) ||
           atCliff(x, z) || creekDepth(x, z) > .12 || ledges.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 19)) continue;
       const roll = Math.random();
-      const kind = roll < (inCity(x, z) ? .27 : .14) ? 'medic' : roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
-      sites.push({ x, z, phase: angle, kind, medic: kind === 'medic' || kind === 'howler', active: false, dead: false });
+      if (metroStair(x, z) || guards.some(s => Math.abs(s.x - x) < 2 && Math.abs(s.z - z) < 2)) continue;
+      const kind = roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
+      sites.push({ x, z, phase: angle, kind, medic: false, active: false, dead: false });
     }
   }
   return sites;
@@ -1846,40 +1851,52 @@ if (infectedDemo) {
   }
 }
 function updatePopulation() {
+  const below = underground(player.position);
   for (let i = zombies.length - 1; i >= 0; i--) {
     const zombie = zombies[i];
-    if (!zombie.site || zombie.mesh.position.distanceToSquared(player.position) < 92 ** 2) continue;
+    const onPlatform = zombie.site?.y < -7;
+    if (!zombie.site || (onPlatform === below &&
+        zombie.mesh.position.distanceToSquared(player.position) < (zombie.site.priority ? 82 : 64) ** 2)) continue;
     zombie.site.active = false;
     removeZombieMesh(zombie.mesh);
     zombies.splice(i, 1);
   }
-  const cap = inCity(player.position.x, player.position.z) ? 23 : 18;
-  if (zombies.length >= cap) return;
+  const cap = below ? 8 : inCity(player.position.x, player.position.z) ? 23 : 18;
+  if (zombies.length >= cap && !inCity(player.position.x, player.position.z)) return;
   const nearby = [];
   for (const site of population) {
-    if (site.dead || site.active) continue;
-    const distance = Math.hypot(player.position.x - site.x, player.position.z - site.z);
-    if ((site.demo || distance > 18) && distance < 77 && !blocked(site.x, site.z)) nearby.push({ site, distance });
+    if (site.dead || site.active || (site.y < -7) !== below) continue;
+    const dx = player.position.x - site.x, dz = player.position.z - site.z;
+    if (Math.abs(dx) > 58 || Math.abs(dz) > 58) continue;
+    const distance = Math.sqrt(dx * dx + dz * dz);
+    if (distance > 58 || (!site.demo && distance < (site.priority ? 3 : 18))) continue;
+    if (site.priority || zombies.length < cap) nearby.push({ site, distance });
   }
-  nearby.sort((a, b) => a.distance - b.distance);
-  const candidates = nearby.slice(0, Math.min(5, cap - zombies.length));
-  const usesLocal = actor => actor.mesh.userData.characterRig?.aab;
-  if (!candidates.some(({ site }) => site.kind === 'howler' || site.kind === 'ambusher') &&
-      !zombies.some(usesLocal) && !corpses.some(usesLocal)) releaseInfected();
-  for (const { site } of candidates) {
-    const variant = site.code ? siteInfected(site.code, characterKit) : streamedInfected(characterKit, site.kind);
+  nearby.sort((a, b) => Number(!!b.site.priority) - Number(!!a.site.priority) || a.distance - b.distance);
+  // Yield distant wandering slots when approaching a staffed entrance at the cap.
+  const reserve = Math.min(5, nearby.filter(n => n.site.priority && n.distance < 40).length);
+  for (let i = zombies.length - 1; i >= 0 && zombies.length + reserve > cap; i--) {
+    const { mesh, site } = zombies[i];
+    if (site.priority || mesh.position.distanceToSquared(player.position) < 32 ** 2) continue;
+    site.active = false;
+    removeZombieMesh(mesh);
+    zombies.splice(i, 1);
+  }
+  const limit = Math.min(cap, zombies.length + 5);
+  for (const { site } of nearby) {
+    if (zombies.length >= limit) break;
+    if (blocked(site.x, site.z, .35, site.y)) continue;
+    const variant = site.code ? siteInfected(site.code, characterKit) : null;
     if (variant === undefined) continue;
     const mesh = person(true, site.medic, variant);
-    if (site.code) mesh.name = site.code;
-    mesh.position.set(site.x, elevation(site.x, site.z), site.z);
+    mesh.name = site.code || (site.medic ? 'UNI3' : 'UNI2');
+    if (site.y < -7) undergroundRoots.add(mesh);
+    mesh.position.set(site.x, site.y ?? elevation(site.x, site.z), site.z);
     site.active = true;
     const strain = strains[site.kind];
     const rig = mesh.userData.characterRig;
     if (rig) {
       rig.kind = site.kind;
-      if (rig.aab && site.kind === 'ambusher') rig.model.traverse(node => {
-        if (node.isMesh && node.material.name === 'Shirt') node.visible = false;
-      });
       rig.active.time = site.phase % rig.active.getClip().duration;
       const tint = { howler: 0xff5c42, ambusher: 0x7b9877, brute: 0x98736d }[site.kind];
       if (tint) rig.model.traverse(node => {
@@ -1895,6 +1912,7 @@ function updatePopulation() {
   }
 }
 function removeZombieMesh(mesh) {
+  undergroundRoots.delete(mesh);
   scene.remove(mesh);
   const rig = mesh.userData.characterRig;
   if (rig) {
@@ -1911,13 +1929,16 @@ function removeZombieMesh(mesh) {
 }
 const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
   index % 3 === 0 && Math.abs(x) < worldLimit - 25 && Math.abs(z) < worldLimit - 25 &&
-  !blocked(x, z, 1) && houses.some(house => Math.hypot(house.x - x, house.z - z) < 52)
+  !blocked(x, z, 1) && houseLots.some(house => Math.hypot(house.x - x, house.z - z) < 52)
 ));
 let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
   const options = new URLSearchParams(location.search);
-  const site = farmVisits[options.get('site')] ?? tours[options.get('site')];
+  const code = options.get('site');
+  const parcel = code && mapBuildings.find(b =>
+    b.code === code && (b.residence || code === 'ST5' || code === 'ST6'));
+  const site = farmVisits[code] ?? tours[code] ?? (parcel && [parcel.x, parcel.z + 11]);
   if (Array.isArray(site)) {
     player.position.set(site[0], elevation(site[0], site[1]), site[1]);
     player.rotation.y = yaw = site[2] ?? 0;
@@ -2035,7 +2056,7 @@ function placePlayer() {
   lastSpawn = spawn;
   const [x, z] = spawn;
   player.position.set(x, elevation(x, z), z);
-  const nearest = houses.reduce((best, house) => Math.hypot(x - house.x, z - house.z) <
+  const nearest = houseLots.reduce((best, house) => Math.hypot(x - house.x, z - house.z) <
     Math.hypot(x - best.x, z - best.z) ? house : best);
   yaw = Math.atan2(x - nearest.x, z - nearest.z);
   player.rotation.y = yaw;
@@ -2384,6 +2405,7 @@ function renderUnderground() {
     surfaceObjects.length = 0;
   }
 }
+const pursuit = new THREE.Vector3();
 const lookDirection = new THREE.Vector3();
 const groundProbe = new THREE.Vector3();
 const cameraAim = new THREE.Vector3();
@@ -2450,7 +2472,6 @@ function update(timestamp) {
       updateMelee(dt, forward);
     }
     if (noticeUntil < animationTime) noticeEl.textContent = '';
-    updateLookout(dt, player.position);
     forest.advanceFelling(dt);
     updateCorpses(dt);
     biteFlash.style.opacity = Math.max(0, 1 - (animationTime - lastBite) / .35);
@@ -2501,14 +2522,16 @@ function update(timestamp) {
       updatePopulation();
       populationTick = .55;
     }
+    const playerBelow = underground(player.position);
     for (const zombie of zombies) {
       const { mesh, site } = zombie;
-      const direction = player.position.clone().sub(mesh.position);
+      if ((site.y < -7) !== playerBelow) continue;
+      const direction = pursuit.copy(player.position).sub(mesh.position);
       direction.y = 0;
       const distance = direction.length();
       const canReachPlayer = Math.abs(mesh.position.y - player.position.y) < .95;
       const noise = mounted && Math.abs(mounted.bike.speed) > 6 ? 13 : 0;
-      const chasing = !underground(player.position) && !inBunker(player.position.x, player.position.z, player.position.y) &&
+      const chasing = !inBunker(player.position.x, player.position.z, player.position.y) &&
         (zombie.alertUntil > animationTime || distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0);
       zombie.elapsed += dt;
       if (!chasing && distance > 38 && zombie.elapsed < .12) continue;
@@ -2538,7 +2561,12 @@ function update(timestamp) {
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
       const water = creekDepth(mesh.position.x, mesh.position.z);
       const speed = zombie.speed * (chasing ? 1 : .55) * (1 - .79 * THREE.MathUtils.smoothstep(water, .12, .66));
-      if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(speed * tick));
+      if (moving) {
+        direction.normalize().multiplyScalar(speed * tick);
+        // Keep each group on its own level, including while the player uses the stairs.
+        if (!metroStair(mesh.position.x + direction.x, mesh.position.z + direction.z, mesh.position.y))
+          moveOnGround(mesh.position, direction);
+      }
       const pace = THREE.MathUtils.clamp(speed / 1.55, .45, 1.08);
       if (!updateCharacterModel(mesh, tick, moving, false, pace)) {
         animatePerson(mesh, moving, animationTime + zombie.speed, tick, true);
@@ -2647,7 +2675,8 @@ function update(timestamp) {
   view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { mesh } of zombies) {
     actorBounds.center.copy(mesh.position).y += 1;
-    mesh.visible = !inMetro && (mesh.position.distanceToSquared(player.position) < 12 ** 2 || view.intersectsSphere(actorBounds));
+    mesh.visible = inMetro === undergroundRoots.has(mesh) && view.intersectsSphere(actorBounds);
+    if (mesh.visible) updateInfectedDetail(mesh, camera.position.distanceToSquared(mesh.position));
   }
   for (const bike of bicycles) {
     bike.root.visible = !undergroundOnly && bike.root.position.distanceToSquared(camera.position) < 100 ** 2;

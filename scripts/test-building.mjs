@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 // Appended to the served module in this browser only. Exercise the game's real
 // placement, movement and collision code without shipping test controls.
 async function scenario() {
+  const encounters = population.filter(site => site.priority && !site.code);
   population.length = 0;
   const results = [];
   function check(condition, description) {
@@ -144,7 +145,7 @@ async function scenario() {
     check(Math.hypot(p.x-x, p.z-z)<.02 && !airborne, label + ' at ' + p.toArray());
   };
   const farmLots = mapBuildings.filter(b => b.visit);
-  check(farmLots.length === 42, 'Six selected buildings per settlement');
+  check(farmLots.length === 9 + towns.length * 7 + ruinLots.length, 'All village and outlying lots use selected buildings');
   for (const home of farmLots) {
     const [x, z, heading] = home.visit;
     stand(x, 0, z, heading);
@@ -180,6 +181,7 @@ async function scenario() {
     const inside = (x, z, half) => Math.abs(p.x - x) < half && Math.abs(p.z - z) < half;
     check(farmBasement(p.x, p.z, p.y) || farmInside(p.x, p.z)?.code.startsWith('F') ||
       houses.some(h => h.layout === 'cottage' && inside(h.x, h.z, 4)) ||
+      forestFarms.some(([x,z]) => inside(x,z,6)) ||
       ruinLots.some(([x, z]) => inside(x, z, 3)) ||
       [[-16, 222], [-21, 251], [-22, 323], [23, 375]].some(([x, z]) => inside(x, z, 3)),
       'Only houses and ruins contain generated chests at ' + p.toArray());
@@ -203,7 +205,7 @@ async function scenario() {
   stand(-19.1, 0, 248.45, Math.PI);
   check(!blocked(-19.1, 248.45, .35, 0) && !nearbyChest(), 'Cabin wall blocks chest access');
   const originalCount = chests.length;
-  stand(29.35, 0, 12.8);
+  stand(31.4, .12, 11.93, -Math.PI / 2);
   const ruin = interactionTarget().chest;
   check(ruin?.contents.includes('axe'), 'Reach the ruined house chest');
   activeChest = ruin;
@@ -245,19 +247,72 @@ async function scenario() {
   check(undoBuild() && wood === 148 && chests.length === originalCount, 'Undo empty chest and refund wood');
   reset();
   check(ruin.contents.includes('axe') && !inventory.length, 'New game restores supplies');
-  for (const code of ['F1','F2','F3','F4','F5','G4','G7','G8','U1','U2','U4','U5','U6','U8','U10']) {
+  for (const code of ['F1','F2','F3','F4','F5','G7','G8','U1','U2','U4','U5','U6','U8','U10']) {
     const [x,z,heading] = farmVisits[code];
     stand(x,0,z,heading);
     await updateModels(player.position);
     const model = scene.children.find(m => m.name === code && m.position.distanceTo(player.position) < 25);
     check(model, 'Stream ' + code);
-    if (code.startsWith('F') || code === 'G4' || code === 'G8') {
+    if (code.startsWith('F') || code === 'G8') {
       model.updateMatrixWorld(true);
       const ray = new THREE.Raycaster(new THREE.Vector3(x,1.48,z),
         new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading)),0,3.8);
       check(!ray.intersectObject(model,true).length, 'Clear visible entrance ' + code);
     }
   }
+  const picks = await fetch('/catalog/selection.json').then(r => r.json());
+  check(picks.length === 129 && new Set(picks).size === 129, 'Unique map selections');
+  check(lootItems.some(item => item.type === 'axe' && item.variant && item.mesh.position.y < -7), 'KIT2 on metro shelf');
+  check(assets.largePack !== assets.expeditionPack, 'KIT16 and E3 use different models');
+  check(new Set(shelters.map(h => h.style)).size === 3, 'All selected forest huts');
+  const facades = new Set(mapBuildings.filter(b => b.residence).map(b => b.code));
+  const selected = picks.filter(code => code.startsWith('CT'));
+  check(facades.size === selected.length && selected.every(code => facades.has(code)), 'Exact city frontage selection');
+  check(mapBuildings.filter(b => b.residence).length === 49, 'All residential parcels filled');
+  for (const door of cityDoors) {
+    const { front, z, base } = door;
+    const coords = [front, z, base].join(', ');
+    check(blocked(front, z, .35, base), 'Closed city door ' + coords);
+    setDoor(door, true);
+    check(!blocked(front, z, .35, base), 'Open city door ' + coords);
+    if (base < 1) {
+      stand(front, base, z + .93);
+      walkTo(front, z - .72, 'City doorway ' + coords);
+    }
+    setDoor(door, false);
+  }
+  for (const [i, a] of farmLots.entries()) {
+    check(farmLots.slice(i + 1).every(b => Math.abs(a.x - b.x) >= (a.width + b.width) / 2 ||
+      Math.abs(a.z - b.z) >= (a.depth + b.depth) / 2), 'No overlapping homes at ' + a.x + ', ' + a.z);
+  }
+  for (const [x,z] of forestFarms) {
+    stand(x, 0, z + 5);
+    await updateModels(player.position);
+    check(scene.children.some(m => m.name === 'V7' && m.position.distanceTo(player.position) < 20), 'Stream remote V7');
+    walkTo(x, z - 3, 'V7 porch and room');
+    check(insideSites(x, z - 3) && blocked(x + 2, z) && blocked(x, z - 5.3), 'V7 solid walls');
+    walkTo(x, z + 5, 'Leave V7');
+  }
+  population.push(...encounters);
+  for (const stop of stations) {
+    stand(stop.x, platformY, stop.z + platformOffset);
+    await updateModels(player.position);
+    updatePopulation();
+    check(zombies.length >= 3 && zombies.every(({mesh}) => mesh.name === 'UNI2' &&
+      undergroundRoots.has(mesh) && mesh.position.y < -7), 'Platform population ' + stop.code);
+    stand(stop.x, 0, stop.z + 9);
+    updatePopulation();
+    check(zombies.every(({ mesh }) => !undergroundRoots.has(mesh)) &&
+      zombies.filter(({ mesh }) => mesh.name === 'UNI2' && mesh.position.distanceTo(player.position) < 20).length >= 3,
+      'Surface population ' + stop.code);
+  }
+  stand(hospital.x + 12, 0, hospital.z);
+  updatePopulation();
+  updatePopulation();
+  const medics = zombies.filter(({ mesh }) => mesh.name === 'UNI3');
+  check(medics.filter(({ mesh }) => insideSites(mesh.position.x, mesh.position.z)).length >= 2, 'Hospital corridor medics');
+  check(medics.filter(({ mesh }) => !insideSites(mesh.position.x, mesh.position.z)).length >= 2, 'Hospital perimeter medics');
+  check(zombies.length <= 23, 'City population limit');
   return results;
 }
 
@@ -315,7 +370,9 @@ try {
   assert.equal(await page.locator('#build-strip').isVisible(), false);
   const results = await page.evaluate(() => window.scenario());
   assert.deepEqual(errors, []);
-  console.log(results.length + ' building checks passed');
+  await page.keyboard.press('m');
+  await page.locator('#world-map').waitFor({ state: 'visible' });
+  console.log(results.length + ' world and building checks passed');
 } finally {
   await browser?.close();
   await server.close();

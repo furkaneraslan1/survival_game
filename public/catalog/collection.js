@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
-const [archive, parts] = await Promise.all(['models', 'parts'].map(name =>
+const [archive, parts, selection] = await Promise.all(['models', 'parts', 'selection'].map(name =>
   fetch('./catalog/' + name + '.json').then(response => response.json())));
 const groups = {
-  all: ['Tüm koleksiyon', 'All assets'], houses: ['Tüm binalar', 'All buildings'],
+  all: ['Tüm koleksiyon', 'All assets'], current: ['Harita seçimi', 'Map selection'], houses: ['Tüm binalar', 'All buildings'],
   homes: ['Evler ve ahırlar', 'Houses & barns'], village: ['Köy evleri', 'Village homes'],
   city: ['Şehir yapıları', 'City buildings'], legacy: ['Eski yerleşimler', 'Earlier settlements'],
   below: ['İç mekân ve metro', 'Interiors & metro'], people: ['Karakter ve hareket', 'Cast & motion'],
@@ -42,7 +42,7 @@ const models = archive.models.filter(m => archive.project.includes(m.code) || m.
   image: './catalog/images/' + m.code + '.webp'
 }));
 for (const entry of parts) models.push({ ...entry, image: './catalog/used/' + entry.code + '.webp' });
-const inGroup = (m, id) => id === 'all' || m.group === id ||
+const inGroup = (m, id) => id === 'all' || (id === 'current' && selection.includes(m.code)) || m.group === id ||
   (id === 'houses' && ['homes', 'village', 'city', 'legacy'].includes(m.group));
 models.sort((a, b) => Object.keys(groups).indexOf(a.group) - Object.keys(groups).indexOf(b.group) ||
   a.code.localeCompare(b.code, 'en', { numeric: true }));

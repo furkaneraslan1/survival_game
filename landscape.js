@@ -1,7 +1,7 @@
 import { planFarms, cellars, farmSteps } from './farm-homes.js';
 import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ } from './creek.js';
 import { stations } from './metro.js';
-import { nearSites, northGrade } from './sites.js';
+import { nearSites, northGrade, forestGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
 import { nearShelter, shelters, stairwell } from './shelters.js';
 import soilUrl from './assets/soil.webp?url';
@@ -168,7 +168,7 @@ export function elevation(x, z) {
   }
   const height = northGrade(x, z) * grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
     4 * Math.cos(z / 46) + 1.4 * Math.sin(x / 19 - z / 23));
-  return riverTerrain(x, z, height);
+  return forestGrade(x, z) * riverTerrain(x, z, height);
 }
 
 export function surface(color, detail = 'grain', repeat = 1) {

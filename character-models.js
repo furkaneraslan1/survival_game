@@ -5,41 +5,6 @@ import survivorUrl from './unity/Assets/Characters/Survivor.glb?url';
 import zombieUrl from './unity/Assets/Characters/Zombie.glb?url';
 import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
-// Optional licensed model. The repository and standard builds use the bundled rigs.
-const localModels = import.meta.env.DEV
-  ? import.meta.glob('./assets/local/*.glb', { query: '?url', import: 'default' }) : {};
-const localUrl = localModels['./assets/local/infected.glb'];
-let localRig, loading, failed;
-
-export function streamedInfected(kit, kind) {
-  if (!localUrl || !kit[2] || failed || !['howler', 'ambusher'].includes(kind)) return null;
-  if (localRig) return localRig;
-  if (!loading) {
-    loading = localUrl().then(url => new GLTFLoader().loadAsync(url)).then(gltf => {
-      const animations = kit[2].animations.map(source => {
-        const tracks = source.tracks.filter(track => !track.name.endsWith('.morphTargetInfluences'));
-        return new THREE.AnimationClip(source.name, source.duration, tracks);
-      });
-      localRig = { scene: gltf.scene, animations, aab: true };
-    }).catch(error => {
-      failed = true;
-      console.warn('Local infected unavailable', error);
-    }).finally(() => { loading = null; });
-  }
-  return undefined;
-}
-
-export function releaseInfected() {
-  if (!localRig) return;
-  localRig.scene.traverse(node => {
-    if (!node.isMesh) return;
-    node.geometry.dispose();
-    node.material.map?.dispose();
-    node.material.dispose();
-  });
-  localRig = null;
-}
-
 const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
@@ -73,13 +38,25 @@ export async function loadCharacterKit() {
   const load = motions['./assets/local/motions.json'];
   if (kit[0] && load) {
     try {
-      const clips = (await load()).map(data => THREE.AnimationClip.parse(data));
+      const clips = (await load()).filter(clip => ['Walk', 'Run', 'Jump', 'Fall', 'Land'].includes(clip.name)).map(data => THREE.AnimationClip.parse(data));
       kit[0].animations.unshift(...clips);
     } catch (error) {
       console.warn('Using bundled survivor animations', error);
     }
   }
   return kit;
+}
+
+// Keep silhouettes and attack poses intact. Skip small accessories and shadow
+// submissions once their projected size is too small to read.
+export function updateInfectedDetail(actor, distanceSq) {
+  const detail = actor.userData.characterRig?.detail;
+  if (!detail) return;
+  const tier = distanceSq < 9 ** 2 ? 0 : distanceSq < 18 ** 2 ? 1 : 2;
+  if (tier === detail.tier) return;
+  detail.tier = tier;
+  for (const node of detail.fine) node.visible = tier === 0;
+  for (const node of detail.surfaces) node.castShadow = tier < 2;
 }
 
 export function addCharacterModel(actor, gltf, zombie) {
@@ -93,6 +70,8 @@ export function addCharacterModel(actor, gltf, zombie) {
   let hand, knife, upperArm, forearm;
   const left = {};
   const legs = [{}, {}];
+  const surfaces = [], fine = [];
+  const smallPart = /^(Mouth|Skin details|Eyebrows|Eyelashes|Teeth|Tongue|Jeans topstitch|Epaulettes|Reflective vest binding|Resort shirt white buttons|Sneaker laces)$/;
   model.traverse(node => {
     const name = canonical(node.name);
     const leg = legs[name.startsWith('left') ? 0 : 1];
@@ -110,6 +89,10 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name === 'rightarm' || name === 'mixamorigrightarm') upperArm = node;
     if (name === 'rightforearm' || name === 'mixamorigrightforearm') forearm = node;
     if (node.isMesh) {
+      if (zombie && node.visible) {
+        surfaces.push(node);
+        if (smallPart.test(node.material.name)) fine.push(node);
+      }
       node.userData.sharedCharacterMesh = true;
       node.castShadow = true;
       node.receiveShadow = true;
@@ -124,7 +107,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name && !clips.has(name)) clips.set(name, clip);
   }
   const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false };
-  rig.aab = gltf.aab;
+  if (zombie) rig.detail = { surfaces, fine, tier: 0 };
   rig.spine = model.getObjectByName('Spine');
   rig.head = model.getObjectByName('Head');
   rig.suit = suit;
@@ -193,10 +176,10 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     } else if (rig.name !== 'Land') {
       playCharacterClip(actor, 'Land', true, rig.clips.get('Land').duration / (speed > 2 ? .16 : .24));
     }
-  } else if (moving && speed && rig.clips.has('Sprint') && (!rig.oneShot || !rig.active.isRunning())) {
+  } else if (moving && speed && rig.clips.has('Run') && (!rig.oneShot || !rig.active.isRunning())) {
     // Measured stance speeds of the retargeted clips in metres per second.
     // Hysteresis keeps stamina and shallow turns from alternating gaits.
-    const sprint = speed > (rig.name === 'Sprint' ? 4.75 : 5.15);
+    const sprint = rig.clips.has('Sprint') && speed > (rig.name === 'Sprint' ? 4.75 : 5.15);
     const jog = speed > (rig.name === 'Run' ? 2.55 : 2.9);
     const gait = sprint ? 'Sprint' : jog ? 'Run' : 'Walk';
     playCharacterClip(actor, gait);

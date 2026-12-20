@@ -5,7 +5,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { fitModel, selectedUrl } from './selected-models.js';
 
 const code = new URLSearchParams(location.search).get('model');
-const url = selectedUrl(code);
+// Retired picks remain inspectable without registering them in the playable world.
+const previews = import.meta.glob('./assets/selected/{G4,K3,L8,Y6,Y7,Y9}.glb', { query: '?url', import: 'default' });
+const url = selectedUrl(code) || await previews['./assets/selected/' + code + '.glb']?.();
 document.body.replaceChildren();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x202925);

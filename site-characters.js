@@ -3,15 +3,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { selectedUrl } from './selected-models.js';
-import { streamModel } from './streaming.js';
-import { addCharacterModel } from './character-models.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const variants = new Map();
 
 // The selected meshes are static T poses. Use the existing animation bones, but
 // define the inverse bind matrices in the source pose, before the arms bend.
-function bindPose(source, template, civilian = false) {
+function bindPose(source, template) {
   const scene = clone(template.scene);
   scene.updateMatrixWorld(true);
   let skeleton;
@@ -25,7 +23,7 @@ function bindPose(source, template, civilian = false) {
   const slots = Object.fromEntries(bones.map((b, i) => [b.name, i]));
   const bind = bones.map(bone => bone.matrixWorld.clone().invert());
   const point = name => bones[slots[name]].getWorldPosition(new THREE.Vector3());
-  const height = civilian ? 1.84 : 1.77;
+  const height = 1.77;
   const shoulder = height * .79;
   const pivot = new THREE.Vector3();
   for (const [side, sign] of [['Left', 1], ['Right', -1]]) {
@@ -43,7 +41,6 @@ function bindPose(source, template, civilian = false) {
   source.updateMatrixWorld(true);
   const parts = [];
   source.traverse(n => { if (n.isMesh) parts.push(n); });
-  if (civilian) parts.splice(1);
   const bounds = new THREE.Box3();
   for (const part of parts) bounds.expandByObject(part, true);
   const scale = height / (bounds.max.y - bounds.min.y);
@@ -103,31 +100,4 @@ export function siteInfected(code, kit) {
     });
   }
   return variants.get(code);
-}
-
-export function addLookout(scene, kit, solidBounds) {
-  let actor;
-  if (!kit[0]) return () => {};
-  solidBounds(-16.7, .9, 504, .52, 1.8, .52);
-  streamModel(selectedUrl('K3'), -16.7, 504, 48, source => {
-    const template = bindPose(source, kit[0], true);
-    actor = new THREE.Group();
-    addCharacterModel(actor, template, false);
-    actor.position.set(-16.7, .02, 504);
-    actor.name = 'K3';
-    scene.add(actor);
-    return () => {
-      scene.remove(actor);
-      actor.traverse(n => {
-        n.skeleton?.dispose();
-        n.geometry?.dispose();
-      });
-      actor = null;
-    };
-  });
-  return (dt, player) => {
-    if (!actor) return;
-    actor.userData.characterRig.mixer.update(dt);
-    actor.rotation.y = Math.atan2(actor.position.x - player.x, actor.position.z - player.z);
-  };
 }

@@ -11,7 +11,6 @@ const designs = {
   F3: { scale: .93, floor: .55, entry: [3.33, 1.8], chest: [.48, 3.2], width: 9, depth: 8.4 },
   F4: { scale: .63, floor: .34, entry: [1.34, 4.3], chest: [-1.7, -3], width: 7, depth: 8.6 },
   F5: { scale: 1.03, floor: .64, entry: [3.22, .8], chest: [-1.8, -1.7], width: 10, depth: 5.6 },
-  G4: { scale: 1.48, floor: 1.78, entry: [-4.5, -.4], width: 10, depth: 7.5 },
   G8: { scale: .79, floor: .08, entry: [0, 4.9], width: 9, depth: 10 },
 };
 
@@ -28,20 +27,27 @@ const depth = 4.25;
 const level = .12;
 
 export function planFarms(towns, lots) {
+  const village = ['F4', 'F5', 'F2', 'F1', 'F3', 'F4', 'F1', 'F2', 'F5'];
+  for (const lot of lots) {
+    if (!lot.town) lot.model = village[lot.homeId];
+  }
   for (const [i, town] of towns.entries()) {
     const group = lots.filter(lot => lot.town === town.id);
-    // Keep the original two-storey lot and rotate the other five styles by village.
-    for (const [j, lot] of group.filter((_, slot) => slot !== 3).entries()) {
-      lot.model = 'F' + (1 + (i + j) % 5);
-      if (j === 4) {
-        lot.z = town.z + 12;
+    for (const [slot, lot] of group.entries()) {
+      lot.model = 'F' + (1 + (i + [0, 1, 2, 4, 3, 4][slot]) % 5);
+      // Align entrances to the nearest lane and keep footprints off the square.
+      const offset = [-34, -14, -10, 14, 14, 34][slot];
+      lot.x = town.x + offset;
+      lot.side = Math.sign(lot.x - lot.lane);
+      lot.z = town.z + [-14, 13, -13, 17, -13, 12][slot];
+      if (slot === 5) {
         const x = Math.round((lot.x - 1.25) / 2.5) * 2.5 + 1.25;
         const z = Math.round((town.z + 19) / 2.5) * 2.5;
         cellars.push({ x, z, room: ['U1', 'U2', 'U6', 'U8', 'U10', 'U1', 'U2'][i],
           entrance: i % 2 ? 'U5' : 'U4', farm: true });
       }
     }
-    lots.push({ model: i % 2 ? 'G8' : 'G4', x: town.x - 35, z: town.z + 9, side: -1 });
+    lots.push({ model: 'G8', x: town.x - 35, z: town.z + 9, side: -1 });
   }
 }
 
@@ -91,7 +97,7 @@ export function addFarm(scene, lot, ctx) {
   const { solidBounds, box, floorboards, furnitureWood, batchFurniture, mapBuildings, placeChest, placeLoot } = ctx;
   const { x, z, side, model: code } = lot;
   const { scale: s, floor, entry, chest, width, depth: length } = designs[code];
-  const lateral = code === 'F2' || code === 'G4';
+  const lateral = code === 'F2';
   const angle = lateral ? (side > 0 ? 0 : Math.PI) : -side * Math.PI / 2;
   const cos = Math.round(Math.cos(angle)), sin = Math.round(Math.sin(angle));
   const point = (a, b) => [x + s * (a*cos + b*sin), z + s * (b*cos - a*sin)];
@@ -110,7 +116,7 @@ export function addFarm(scene, lot, ctx) {
   const [dx, dz] = point(...entry);
   marker.visit = [dx - side * 2.65, dz, -side * Math.PI / 2];
   farmVisits[code] ??= marker.visit;
-  stream(scene, code, x, z, level - floor*s, angle, s, s, s, code === 'G4' ? 62 : 88);
+  stream(scene, code, x, z, level - floor*s, angle, s, s, s, 88);
   const decor = new THREE.Group();
   decor.position.set(x, level, z);
   decor.rotation.y = angle;
@@ -195,25 +201,11 @@ export function addFarm(scene, lot, ctx) {
     block(-3.9, -2.55, 2.1, .13, rise, 1);
     block(-1.76, 2.79, 6.35, .13, 0, rise+1);
     block(-1.8, 1.02, 1.92, .25, 0, rise);
-  } else if (code === 'G4') {
-    along(-4.45, -3.6, 3.6, [-.86, .05]);
-    along(4.82, -3.6, 3.6);
-    for (const b of [-3.6, 3.6]) across(b, -4.45, 4.82);
-    for (const b of [-.96, .49]) across(b, -4.45, 2.8, [-2.1, -1.05], [.4, 1.48]);
-    along(-.2, .49, 3.6);
-    along(-.36, -3.6, -.96);
-    along(2.8, -3.6, 3.6, [-.85, .04]);
   } else {
     for (const a of [-2.98, 2.98]) along(a, -4.85, 3.4);
     across(-4.85, -3, 3);
     across(-.3, -3, 3, [-1.4, 1.4]);
     across(3.4, -4.55, 4.55, [-2.85, 2.85]);
-  }
-  if (code === 'G4') {
-    box(.14, 2.28, 7.3*s, ctx.masonry, 4.83*s, 1.1, 0, decor);
-    block(3.9, -.4, .6, .83, 0, .83);
-    box(.6*s, .83, .83*s, furnitureWood, 3.9*s, .415, -.4*s, decor);
-    placeLoot('bandage', ...point(3.9, -.4), level+.86);
   }
   if (code === 'G8') {
     box(1.65, .9, .84, furnitureWood, 0, .45, -3*s, decor);

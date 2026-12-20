@@ -44,7 +44,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
     cells.set(keyAt(x, z), block);
     buildings.push(block);
     mapBuildings.push({ x, z, width: scale * (width + (levels > 1 ? 2.75 : 0)), depth: scale * (depth + 1.5),
-      enterable: true, residence: true });
+      enterable: true, residence: true, code: 'CT' + String(lot).padStart(2, '0') });
     function solid(left, right, back, near, base, height) {
       solidBounds(origin + (left + right) * scale / 2, base + height / 2, front + (back + near) * scale / 2,
         (right - left) * scale, height, (near - back) * scale);
@@ -171,10 +171,16 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
         groups.push({ source, far, entries: lots.map(b => ({ b, matrix: b.transform.clone().multiply(source.matrixWorld) })) });
       }
     }
-    // Each parcel has a separate roof and street frontage, shared across both LODs.
+    // Share a single GPU geometry for every repetition of the same street frontage.
+    const facades = new Map();
     for (const b of buildings) {
-      const source = template('Exterior' + b.lot);
-      groups.push({ source, far: null, entries: [{ b, matrix: b.transform.clone().multiply(source.matrixWorld) }] });
+      if (!facades.has(b.lot)) {
+        const group = { source: template('Exterior' + b.lot), far: null, entries: [] };
+        facades.set(b.lot, group);
+        groups.push(group);
+      }
+      const { source, entries } = facades.get(b.lot);
+      entries.push({ b, matrix: b.transform.clone().multiply(source.matrixWorld) });
     }
     groups.push({ source: leaf, entries: doors.map(entry => ({ door: entry, matrix: entry.hinge.matrixWorld.clone().multiply(leaf.matrixWorld) })) });
     let batch;
