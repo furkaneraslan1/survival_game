@@ -30,7 +30,7 @@ export function insideOutpost(x, z) {
     Math.abs(x - 9.6) < 4 && Math.abs(z - 392) < 3.4;
 }
 
-export function addOutpost(scene, { solidBounds, mapBuildings, placeLoot }) {
+export function addOutpost(scene, { solidBounds, mapBuildings, placeChest, placeLoot }) {
   function prop(code, x, z, length, angle = 0, y = 0, radius = 56) {
     streamModel(selectedUrl(code), x, z, radius, source => {
       const mesh = fitModel(source, length);
@@ -62,7 +62,7 @@ export function addOutpost(scene, { solidBounds, mapBuildings, placeLoot }) {
   wall(12.5, 342.4, .5, .45, 1);
   prop('I10', 13, 407, 2.2);
   wall(13, 407, 2.2, .68, 1.2);
-  placeLoot('largePack', 11.9, 408.7, .03);
+  placeChest(11.65, 408.7, .03, ['largePack', 'bandage']);
   prop('D6', 19, 348, 2.6, .2, -.13);
   wall(19, 348, 1.55, 1.9, .55);
   prop('T4', 4, 401, 4.4, .12, -.04, 84);
@@ -94,7 +94,6 @@ export function addOutpost(scene, { solidBounds, mapBuildings, placeLoot }) {
     prop('P5', -14, z, 2.8);
     wall(-14, z, .75, 2.8, .68);
   }
-  placeLoot('bandage', -15.6, 413, .06);
   for (let i = 0; i < 12; i++) {
     prop('D8', i % 2 ? 3.5 : 16.7, 389 + i * 2.3, 2 + Math.sin(i), i, -.04, 35);
   }

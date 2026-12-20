@@ -76,6 +76,10 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 | --- | --- |
 | ![Building pieces](assets/build-menu.webp) | ![Construction shortcuts](assets/build-shortcuts.webp) |
 
+| Hospital chest | Player-built storage |
+| --- | --- |
+| ![Moving items in the hospital](assets/chest-transfer.webp) | ![Storage chest over the creek](assets/built-storage.webp) |
+
 | Forest shelter | Underground storeroom |
 | --- | --- |
 | ![Timber hut](assets/hut-preview.webp) | ![Cellar and stair map](assets/cellar-preview.webp) |
@@ -87,10 +91,12 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - [Start at the backpack demo](http://127.0.0.1:5173/?city). Search the table on the right inside the first apartment. The apartment directly above it has a larger pack. Picking up a better backpack replaces the one on the survivor's back.
 - [Start at Kuzey 17](http://127.0.0.1:5173/?apartment=17) to try the two-storey apartment marked **17** on the map. Press **E** near the door, then walk down the hall, turn left and approach the stairs from the back wall. Expect more infected in the city. Infected paramedics spot you from farther away, while heavy workers take twice as much damage to kill as walkers. Howlers alert nearby infected for nine seconds. All infected walk, even at close range or when alerted. Fast cycling attracts nearby infected.
 - Food and water drain faster during exercise. At 25% or below, each slows movement independently. Sprinting depletes stamina in about 12.5 seconds. Walk or stand still until stamina reaches 35% to sprint again. Standing still recovers stamina faster.
-- Find water, milk, soda, apples, bread, and chocolate on tables and shop counters. Select a supply in **Tab** to see its effects, use it, or drop it on foot. Canned food also restores 45 food.
+- Find water, milk, soda, apples, bread, and chocolate on tables and shop counters. Select a supply in **Tab** to see its effects, use it, or store it in a chest. Canned food also restores 45 food.
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
-- Search intact houses and doorless ruins for supplies. Hit a tree three times with a looted axe, then press **E** to collect the 3 wood it drops.
-- Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. While building, use **1–8** to switch pieces. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
+- Search intact houses and doorless ruins for supplies. Cut down a tree with three axe strikes to receive 3 wood automatically.
+- Search furniture and chests instead of the ground. Face a chest in the [hospital](http://127.0.0.1:5173/?site=clinic), [log cabin](http://127.0.0.1:5173/?site=B2), workshops or metro and press **E**. Click an item on either side to transfer it. Close with **E** or **Esc**. Contents last until the run ends.
+- Open **B** and select **Storage chest** or press **9** while building. Each chest costs 6 wood and holds 12 items. Place one on dry ground or on a floor over water. Empty it before undoing placement.
+- Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. While building, use **1–9** to switch pieces. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
 - Press **Z** while building or use **Undo** in the build menu within six metres of the last piece to recover its wood. Undoing a window restores the original wall. Keep stair entrances and landings clear. If the tile ahead has no roof supports, the roof preview snaps to the supported room you are standing in.
 - [Build over the creek with 150 wood](http://127.0.0.1:5173/?creek&build) on the development server. Extend floors from the bank, then place stairs on a floor. Pilings are included over water. Climb the stairs and face forward to snap the first upper floor to the landing. Repeat up to eight levels. Roofs need two opposing walls.
 - The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.

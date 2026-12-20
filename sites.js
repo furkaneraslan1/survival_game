@@ -105,7 +105,7 @@ export function useBunker(p) {
   return true;
 }
 
-export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, masonry, floorboards, batchFurniture }) {
+export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLoot, box, masonry, floorboards, batchFurniture }) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x304047, roughness: .83 });
   const amber = new THREE.MeshStandardMaterial({ color: 0xe1aa49, emissive: 0x503308 });
   const exterior = new THREE.Group();
@@ -172,13 +172,16 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   box(4.35, .1, 6.68, floorboards, 16.75, -.015, 439, rooms);
   box(13.25, .1, 5.04, floorboards, 21.9, -.015, 490.34, rooms);
   box(2.24, .1, 6.96, floorboards, -19.44, -.015, 467.8, rooms);
+  box(1.6, .75, .65, floorboards, -22.5, .38, 249.65, rooms);
+  wall(-22.5, 249.65, 1.6, .65, .76);
+  placeLoot('food', -22.5, 249.65, .77, 'L6', .58);
   prop('I3', 25, 489.1, 1.95, .045);
   wall(25, 489.1, 1.95, .95, .83);
   placeLoot('food', 25, 489.1, .89);
   prop('I1', 16.1, 437, 2.1, .045, Math.PI / 2);
   wall(16.1, 437, 1, 2.1, .94);
-  placeLoot('water', -19.5, 466, .08);
-  placeLoot('bandage', 24.4, 518, .08);
+  placeChest(-19.5, 465.1, .05, ['water', 'salvage']);
+  placeChest(24.4, 516, .05, ['bandage', 'food']);
   batchFurniture(rooms);
   // North approach.
   prop('P9', -58, -440, 115, .052, 0, 170, model => { model.scale.y *= .025; });
@@ -225,8 +228,8 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   wall(hx - 7, hz, 1.95, .95, .91);
   prop('L3', hx - 7.45, hz, .65, .93);
   placeLoot('medkit', hx - 6.5, hz, .94, 'L1', .38);
-  placeLoot('bandage', hx + 3.5, hz + .4, .16, 'L4', .4);
-  placeLoot('crowbar', hx + 7, hz - .6, .14);
+  placeLoot('bandage', hx - 7, hz + .24, .94, 'L4', .34);
+  placeChest(hx + 6.5, hz - .83, .1, ['crowbar', 'bandage', 'water']);
 
   // South farms and forest stores.
   prop('D2', 36, 217, 27, -.18, .3, 95);
@@ -252,23 +255,18 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   marker(-10.3, 466, 6.4, 3.1, true);
   prop('C11', -8.8, 468, 2.9, 0, Math.PI, 112);
   wall(-8.8, 467.89, 2.9, .64, 2.1);
-  placeLoot('smallPack', -8.6, 466, 2.15);
+  placeChest(-7.92, 466, 2.1, ['smallPack'], -Math.PI / 2);
   prop('I10', -12, 468, 2.2);
   wall(-12, 468, 2.2, .69, 1.2);
-  placeLoot('salvage', -11, 470, .05);
-  placeLoot('bat', -19, 499, .07);
-  placeLoot('axe', -13, 225, .04);
-  placeLoot('food', -20, 250, .06, 'L6', .63);
-  placeLoot('water', -17, 328, .06, 'L8', .6);
-  placeLoot('bandage', 18, 377, .06, 'L4', .35);
+  placeChest(-19, 495.4, .05, ['bat', 'salvage', 'medkit']);
+  placeChest(-14.6, 221.1, .04, ['axe', 'bandage']);
+  placeChest(-19.1, 249.94, .04, ['food', 'water', 'knife']);
+  placeChest(-23, 321, .06, ['water', 'smallPack']);
+  placeChest(24.3, 373.5, .05, ['bandage', 'food']);
+  placeChest(15.4, 440.9, .05, ['smallPack', 'water']);
   prop('I3', 16, 468, 1.95);
   wall(16, 468, 1.95, .95, .8);
   placeLoot('food', 16, 468, .84, 'L10', .87);
-  placeLoot('smallPack', 13, 444, .05);
-  placeLoot('medkit', 20, 496, .05, 'L1', .35);
-  placeLoot('food', 16, 529, .06);
-  placeLoot('water', -12, 440, .06);
-
   prop('Y2', -22, 364, 3, -2.78);
   const dark = new THREE.MeshBasicMaterial({ color: 0x101316 });
   box(1.85, .06, 1.65, dark, -22, .055, 364);
@@ -283,8 +281,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   });
   footprint('Y1', -22, 364, bunker.y);
   solidBounds(-22, bunker.y + 3.3, 364, 8, .2, 14);
-  placeLoot('medkit', -22, 361, bunker.y + .1);
-  placeLoot('largePack', -21.4, 363, bunker.y + .1);
+  placeChest(-22, 361, bunker.y + .06, ['medkit', 'largePack']);
   return position => {
     rooms.visible = Math.abs(position.x) < 140 && Math.abs(position.z - 465) < 135;
     dock.visible = Math.abs(position.x + 10) < 112 && Math.abs(position.z - 466) < 112;

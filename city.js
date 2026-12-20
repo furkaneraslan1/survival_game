@@ -6,7 +6,7 @@ import { block17 } from './apartment.js';
 import { city, surface } from './landscape.js';
 
 export async function addCity(scene, context) {
-  const { box, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood } = context;
+  const { box, batchFurniture, solidBounds, mapBuildings, placeChest, placeLoot, furnitureWood } = context;
   const district = new THREE.Group();
   district.name = 'North City';
   scene.add(district);
@@ -81,7 +81,8 @@ export async function addCity(scene, context) {
     slab(x, .56, z - 2, 5, .96, 1, furnitureWood);
     solidBounds(x, .56, z - 2, 5, .96, 1);
     placeLoot(rations[index], x + 1.2, z - 2, 1.05);
-    placeLoot(supplies[index], x, z - 2, 1.05);
+    if (index % 2 === 0) placeChest(x - 3.9, z - 4.8, .09, [supplies[index], 'water']);
+    else placeLoot(supplies[index], x, z - 2, 1.05);
     mapBuildings.push({ x, z, width: 16, depth: 12, enterable: true });
   }
   // Mix boarding houses and duplexes downtown, smaller lots along the outskirts.

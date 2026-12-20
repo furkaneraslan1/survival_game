@@ -110,7 +110,7 @@ function openPassage(model, x, z) {
   return () => copies.forEach(copy => copy.dispose());
 }
 
-function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurniture }, { steel, lamp }) {
+function centralPlatform(stop, group, { box, solidBounds, placeChest, placeLoot, batchFurniture }, { steel, lamp }) {
   const { x, z } = group.position;
   function part(dx, y, north, w, h, d, material, solid = false) {
     box(w, h, d, material, dx, y, -north, group);
@@ -131,6 +131,8 @@ function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurnit
     box(1.9, .46, .08, sign('→  ' + target.code, '#135777'), 1.12, 2.36, -north, group);
     part(1.1, .055, north, 1.8, .04, .15, lamp);
   }
+  part(1.65, .4, 52, .77, .8, 1.25, steel, true);
+  placeLoot('water', x + 1.65, z - 52, platformY + .82, 'L8', .57);
   batchFurniture(group);
 
   // Trim the closed ends, leaving the original carriage and platform intact.
@@ -160,14 +162,13 @@ function centralPlatform(stop, group, { box, solidBounds, placeLoot, batchFurnit
     };
   }, 0, 32);
 
-  placeLoot('water', x, z - 10, platformY + .08, 'L8', .57);
-  placeLoot('food', x, z - 37, platformY + .07, 'L6', .69);
-  placeLoot('largePack', x, z - 60, platformY + .08);
-  placeLoot('knife', x, z - 24, platformY + .08);
+  placeChest(x + 1.5, z - 10, platformY + .04, ['knife'], -Math.PI / 2);
+  placeChest(x + 1.5, z - 37, platformY + .04, ['food', 'largePack'], -Math.PI / 2);
+
 }
 
 export function addMetro(scene, context) {
-  const { box, solidBounds, mapBuildings, placeLoot, batchFurniture } = context;
+  const { box, solidBounds, mapBuildings, placeChest, placeLoot, batchFurniture } = context;
   const steel = new THREE.MeshStandardMaterial({ color: 0x263d42 });
   const stone = new THREE.MeshStandardMaterial({ color: 0x827e74 });
   const yellow = new THREE.MeshStandardMaterial({ color: 0xe1ad42, emissive: 0x453110 });
@@ -289,12 +290,10 @@ export function addMetro(scene, context) {
       placeLoot(dx < 0 ? 'medkit' : index ? 'axe' : 'smallPack', x + dx, az - 5.12, platformY - railDrop + .91);
     }
     batchFurniture(platform);
-    for (const [dx, type] of [[-22, 'food'], [-5, index ? 'water' : 'bandage'], [20, 'soda']]) {
-      placeLoot(type, x + dx, az, platformY + .05);
-    }
-    for (const [dx, type] of [[-31, 'water'], [-9, 'food'], [14, 'bandage'], [36, 'knife']]) {
-      placeLoot(type, x + dx, az - 3.7, platformY - railDrop + .04);
-    }
+    placeChest(x - 22, az + .52, platformY + .04, ['food', index ? 'water' : 'bandage'], Math.PI);
+    placeChest(x + 20, az + .52, platformY + .04, ['soda', 'bandage'], Math.PI);
+    placeChest(x - 31, az - 5, platformY - railDrop + .04, ['water', 'food']);
+    placeChest(x + 36, az - 5, platformY - railDrop + .04, ['knife']);
     streamModel(selectedUrl('M2'), x, az, 66, source => {
       const model = fitModel(source, 110 * 1.65);
       model.rotation.y = Math.PI;

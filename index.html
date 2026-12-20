@@ -57,13 +57,25 @@
           <button id="resume" type="button" data-text="resume">Oyuna dön</button>
         </div>
       </header>
+      <div id="storage-view" class="hidden">
+        <div class="storage-columns">
+          <section>
+            <h3><span data-text="chestContents">Sandık</span><span id="chest-count"></span></h3>
+            <div id="chest-items" class="storage-list"></div>
+          </section>
+          <section>
+            <h3><span data-text="inventory">Envanter</span><span id="pack-count"></span></h3>
+            <div id="pack-items" class="storage-list"></div>
+          </section>
+        </div>
+        <p id="chest-message" role="status"></p>
+      </div>
       <div id="inventory-view">
         <div class="inventory-meta"><span id="pack-name">Çanta yok</span><strong id="slot-count">1 / 3</strong></div>
         <div id="inventory-vitals" class="inventory-meta"></div>
         <div id="inventory-slots" data-label="slots"></div>
         <div id="item-detail" class="inventory-meta">
           <span id="selected-item"></span>
-          <button id="drop-item" type="button" data-text="discard" hidden>Bırak</button>
           <button id="use-item" type="button" data-text="useBandage" hidden>Bandajı kullan</button>
         </div>
       </div>

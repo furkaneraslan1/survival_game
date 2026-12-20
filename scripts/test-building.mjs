@@ -131,6 +131,68 @@ function scenario() {
   reject('floor');
   reset();
   check(wood === 150 && !structures.size && !buildHistory.length, 'Clean restart');
+  check(lootItems.every(({ mesh }) => {
+    const { x, y, z } = mesh.position;
+    return y - walkingHeight(x, z, y) > .35;
+  }), 'All exposed loot is raised above the walking surface');
+  for (const chest of chests) {
+    const p = chest.group.position;
+    let reachable = false;
+    for (let i = 0; i < 16 && !reachable; i++) {
+      const a = i * Math.PI / 8;
+      for (const distance of [1.25, 1.68, 1.96]) {
+        const x = p.x + Math.sin(a) * distance;
+        const z = p.z + Math.cos(a) * distance;
+        const y = walkingHeight(x, z, p.y);
+        if (Math.abs(y - p.y) > .4 || blocked(x, z, .35, y)) continue;
+        stand(x, y, z, a);
+        if (interactionTarget().chest === chest) {
+          reachable = true;
+          break;
+        }
+      }
+    }
+    check(reachable, 'Reach chest at ' + p.toArray());
+  }
+  stand(-19.1, 0, 248.45, Math.PI);
+  check(!blocked(-19.1, 248.45, .35, 0) && !nearbyChest(), 'Cabin wall blocks chest access');
+  const originalCount = chests.length;
+  stand(-8.35, 0, -254, Math.PI / 2);
+  const clinic = interactionTarget().chest;
+  check(clinic?.contents.includes('crowbar'), 'Reach the hospital supply chest');
+  activeChest = clinic;
+  transferItem(true, 0);
+  check(equipped === 'crowbar' && inventory.length === 1, 'Withdraw and equip weapon');
+  closeChest();
+  check(!clinic.contents.includes('crowbar'), 'Closing does not respawn supplies');
+  stand(10.5, 0, 235.5, -Math.PI / 2);
+  reject('storage');
+  place('floor');
+  const { chest } = place('storage');
+  check(wood === 142 && !chest.contents.length, 'Empty storage costs six wood');
+  reject('storage');
+  reject('stairs');
+  stand(11.9, 0, 235.5, -Math.PI / 2);
+  check(nearbyChest() === chest, 'Reach player storage');
+  activeChest = chest;
+  transferItem(false, 0);
+  check(!equipped && !inventory.length && chest.contents[0] === 'crowbar', 'Store and unequip');
+  closeChest();
+  check(!undoBuild() && wood === 142 && chests.includes(chest), 'Protect nonempty storage');
+  activeChest = chest;
+  inventory.push('water', 'food', 'bandage');
+  check(transferItem(true, 0) === t('full') && chest.contents.length === 1, 'Full inventory leaves item in storage');
+  chest.contents.push('smallPack');
+  transferItem(true, 1);
+  check(capacity() === 6 && inventory.length === 3, 'Wear a backpack from a chest');
+  while (chest.contents.length < chestCapacity) chest.contents.push('water');
+  check(transferItem(false, 0) === t('storageFull') && inventory.length === 3, 'Full chest leaves inventory intact');
+  chest.contents.length = 1;
+  transferItem(true, 0);
+  closeChest();
+  check(undoBuild() && wood === 148 && chests.length === originalCount, 'Undo empty chest and refund wood');
+  reset();
+  check(clinic.contents.includes('crowbar') && !inventory.length, 'New game restores supplies');
   return results;
 }
 
@@ -160,12 +222,12 @@ try {
   await page.waitForFunction(() => window.inputReady());
   await page.keyboard.press('b');
   const menu = page.locator('#build-options button');
-  assert.equal(await menu.count(), 8);
+  assert.equal(await menu.count(), 9);
   await menu.nth(6).click();
   await page.waitForFunction(() => window.inputReady());
   const selected = page.locator('#build-shortcuts .selected');
   assert.match(await page.locator('#build-caption').textContent(), /Floor.*Undo/);
-  for (const key of '12345687') {
+  for (const key of '123456897') {
     await page.keyboard.press('Digit' + key);
     assert.equal(await selected.textContent(), key);
   }

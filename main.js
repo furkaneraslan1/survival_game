@@ -140,7 +140,8 @@ const lootItems = [];
 const structures = new Map();
 const builtDoors = [];
 const buildHistory = [];
-const logPiles = [];
+const chests = [];
+let activeChest = null;
 const [villageModels, villageTextures] = await villageLoading;
 const masonry = villageSurface(villageTextures, 'mossy_stone_wall', 2, () => surface('#766c60', 'brick', 3));
 const shingles = surface('#4c4840', 'roof', 3);
@@ -173,6 +174,40 @@ function batchFurniture(group) {
     for (const geometry of geometries) geometry.dispose();
   }
 }
+// Share the batched timber and hardware across all searchable and built chests.
+const chestCapacity = 12;
+const chestShell = new THREE.Group();
+const chestLid = new THREE.Group();
+const iron = new THREE.MeshStandardMaterial({ color: 0x333b38, metalness: .55, roughness: .52 });
+box(1.24, .08, .8, doorWood, 0, .04, 0, chestShell);
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 3; i++) {
+    box(1.24, .16, .07, floorboards, 0, .16 + i * .17, side * .365, chestShell);
+    box(.07, .16, .66, floorboards, side * .585, .16 + i * .17, 0, chestShell);
+  }
+  box(.1, .63, .84, iron, side * .47, .315, 0, chestShell);
+  box(.1, .16, .86, iron, side * .47, .06, .4, chestLid);
+}
+box(1.29, .12, .84, furnitureWood, 0, .06, .4, chestLid);
+box(.18, .21, .06, clue, 0, -.03, .845, chestLid);
+box(.07, .08, .04, iron, 0, -.055, .88, chestLid);
+batchFurniture(chestShell);
+batchFurniture(chestLid);
+function placeChest(x, z, y, contents, rotation = 0, builtGroup) {
+  const group = builtGroup || new THREE.Group();
+  group.position.set(x, y, z);
+  group.rotation.y = rotation;
+  const lid = chestLid.clone();
+  lid.position.set(0, .6, -.4);
+  group.add(chestShell.clone(), lid);
+  scene.add(group);
+  const sideways = Math.abs(Math.sin(rotation)) > .5;
+  solidBounds(x, y + .36, z, sideways ? .85 : 1.29, .72, sideways ? 1.29 : .85);
+  const chest = { group, lid, initial: contents, contents: [...contents], built: Boolean(builtGroup) };
+  chests.push(chest);
+  return chest;
+}
+
 function placeLoot(type, x, z, y = 1.07, code, length) {
   const mesh = new THREE.Group();
   mesh.position.set(x, y, z);
@@ -323,9 +358,8 @@ function house({ x, z, side, lane, loot: contents, layout, district, homeId }) {
     tableZ = z - .67;
     addTable(decor, tableX, tableZ, 0, 1.92);
     addCabinet(decor, x + side * 3.4, z + 2.63, 0);
-    for (const offset of [-.58, .58]) {
-      addCollider(kitPart('Prop_Crate', shell, x - side * 2.45 + offset, .12, z - 2.94, 0, .73, .62, .73));
-    }
+    addCollider(kitPart('Prop_Crate', shell, x - side * 3.12, .12, z - 2.94, 0, .73, .62, .73));
+    placeChest(x - side * 1.9, z - 2.94, .12, ['salvage', homeId % 2 ? 'bandage' : 'water']);
     box(2.4, .055, .8, style, x - side * 2.08, .15, z + 1.64, decor);
   } else {
     addTable(decor, tableX, tableZ, 0);
@@ -514,7 +548,7 @@ function addAbandonedFarm() {
 }
 addAbandonedFarm();
 const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = await addCity(scene, {
-  box, house, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
+  box, house, batchFurniture, solidBounds, mapBuildings, placeChest, placeLoot, furnitureWood, assets, batchVillageParts,
   addCollider, multiDraw: !exportingVillage && renderer.extensions.has('WEBGL_multi_draw'),
 });
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
@@ -523,14 +557,14 @@ const updateShelters = exportingVillage ? () => false : addShelters(scene, {
   box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
   furnitureWood, shingles, tileRoof, clue,
 });
-if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture });
-const updateSites = exportingVillage ? null : addSites(scene, { solidBounds, mapBuildings, placeLoot, box, masonry, floorboards, batchFurniture });
-if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
+if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeChest, placeLoot, batchFurniture });
+const updateSites = exportingVillage ? null : addSites(scene, { solidBounds, mapBuildings, placeChest, placeLoot, box, masonry, floorboards, batchFurniture });
+if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeChest, placeLoot });
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
 if (exportingVillage) {
   await updateModels(scene.position, true);
-  const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh)]);
+  const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh), ...chests.map(c => c.group)]);
   const worldObjects = scene.children.filter(object => !gameplayObjects.has(object));
   window.exportUnityVillage = async () => {
     const { exportVillage } = await import('./unity-export.js');
@@ -551,6 +585,7 @@ const buildPieces = {
   stairs: { cost: 5, height: WALL_HEIGHT, depth: BUILD_TILE },
   floor: { cost: 2, height: .14, depth: BUILD_TILE },
   roof: { cost: 5, height: .19, depth: BUILD_TILE },
+  storage: { cost: 6, height: .72, depth: .85 },
 };
 const buildDirections = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const buildTypes = Object.keys(buildPieces);
@@ -562,6 +597,7 @@ const buildIcons = {
   rail: 'M3 9H25M3 16H25M5 7V23M23 7V23M11 9V16M17 9V16',
   stairs: 'M2 23H26V4H20V9H14V14H8V19H2ZM8 19H26M14 14H26M20 9H26',
   floor: 'M2 15L14 8L26 15L14 22ZM2 15V18L14 25L26 18V15M6 13L18 20M10 10L22 17',
+  storage: 'M2 7H26V23H2ZM2 12H26M7 7V23M21 7V23M12 11H16V15H12Z',
   roof: 'M2 16L12 6H18L26 16H2ZM6 16V21H22V16M10 16L17 6M15 16L20 10',
 };
 function buildIcon(type) {
@@ -601,7 +637,10 @@ function buildMesh(group, type, material, collidable = false) {
     else piece.castShadow = false;
     return piece;
   };
-  if (type === 'stairs') {
+  if (type === 'storage') {
+    add(1.29, height, depth, 0, height / 2, 0);
+    add(.17, .19, .09, 0, .54, .46);
+  } else if (type === 'stairs') {
     for (let i = 0; i < 14; i++) {
       const run = i === 13 ? .79 : .17;
       add(3, .16, run, 0, (i + 1) * height / 14 - .08, 1.5 - i * .17 - run / 2);
@@ -665,6 +704,11 @@ function createStructure(site) {
   group.rotation.y = rotation;
   scene.add(group);
   const limit = walls.length;
+  if (type === 'storage') {
+    const chest = placeChest(x, z, y, [], rotation, group);
+    structures.set(key, { ...site, group, chest, bounds: walls.slice(limit) });
+    return;
+  }
   buildMesh(group, type, type === 'roof' ? shingles : floorboards, true);
   if (site.pier) addPilings(group);
   let door, marker;
@@ -1036,7 +1080,6 @@ const inventory = [];
 const vitals = freshVitals();
 const meters = ['hunger', 'thirst', 'stamina'].map(key => document.getElementById(key));
 const condition = document.getElementById('condition');
-const dropItem = document.getElementById('drop-item');
 function showVitals() {
   for (const meter of meters) {
     const value = Math.ceil(vitals[meter.id]);
@@ -1150,7 +1193,6 @@ function renderInventory() {
   const type = inventory[selectedSlot];
   document.querySelector('#selected-item').textContent = inventoryMessage || (type ? t(type) + ' · ' + t(items[type].type) : '');
   const item = items[type];
-  dropItem.hidden = !item || Boolean(mounted);
   useItem.hidden = !(item?.heal || item?.wood || item?.hunger || item?.thirst);
   useItem.disabled = !(item?.wood || (item?.heal && health < MAX_HEALTH) || canConsume(vitals, item));
   if (!useItem.hidden) useItem.textContent = t('useSupply', t(type));
@@ -1161,22 +1203,6 @@ function removeSelected() {
   renderInventory();
   slots.children[selectedSlot]?.focus();
 }
-dropItem.addEventListener('click', () => {
-  const type = inventory[selectedSlot];
-  const loot = lootItems.find(item => item.type === type && item.taken);
-  if (!loot || mounted) return;
-  loot.origin ??= loot.mesh.position.clone();
-  loot.mesh.position.copy(player.position);
-  loot.mesh.position.y += .16;
-  loot.taken = false;
-  loot.mesh.visible = true;
-  if (equipped === type) {
-    equipped = null;
-    updateWeapon();
-  }
-  inventoryMessage = '';
-  removeSelected();
-});
 useItem.addEventListener('click', () => {
   const type = inventory[selectedSlot];
   const item = items[type];
@@ -1197,8 +1223,8 @@ function clearKeys() {
 }
 function fillBuildMenu() {
   const last = structures.get(buildHistory.at(-1)?.key);
-  undoButton.disabled = !last || last.group.position.distanceTo(player.position) > 6 || airborne;
-  undoButton.title = last && undoButton.disabled ? t('undoRange') : '';
+  undoButton.disabled = !last || Boolean(last.chest?.contents.length) || last.group.position.distanceTo(player.position) > 6 || airborne;
+  undoButton.title = last?.chest?.contents.length ? t('emptyFirst') : last && undoButton.disabled ? t('undoRange') : '';
   document.querySelector('#build-wood').textContent = t('partCost', wood);
   const options = document.querySelector('#build-options');
   options.replaceChildren();
@@ -1226,12 +1252,14 @@ undoButton.addEventListener('click', () => {
 function showMenu(name) {
   if (name === 'build' && (mounted || doorMotion)) return;
   if (!playing && !openMenu) return;
+  if (name !== 'storage') closeChest();
   openMenu = name;
   setBuildMode(null);
   playing = false;
   clearKeys();
   if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
-  document.querySelector('#menu-title').textContent = t(name);
+  document.querySelector('#menu-title').textContent = t(activeChest && !activeChest.built ? 'lootChest' : name);
+  document.getElementById('storage-view').classList.toggle('hidden', name !== 'storage');
   inventoryView.classList.toggle('hidden', name !== 'inventory');
   mapView.classList.toggle('hidden', name !== 'map');
   buildView.classList.toggle('hidden', name !== 'build');
@@ -1239,7 +1267,9 @@ function showMenu(name) {
   showMap.setAttribute('aria-pressed', String(name === 'map'));
   showBuild.setAttribute('aria-pressed', String(name === 'build'));
   menu.classList.remove('hidden');
-  if (name === 'inventory') {
+  if (name === 'storage') {
+    renderChest();
+  } else if (name === 'inventory') {
     renderInventory();
     slots.children[selectedSlot]?.focus();
   } else if (name === 'map') {
@@ -1259,6 +1289,7 @@ function showPause() {
   overlay.classList.remove('hidden');
 }
 function resumeGame() {
+  closeChest();
   openMenu = null;
   menu.classList.add('hidden');
   if (document.pointerLockElement === renderer.domElement) {
@@ -1291,6 +1322,91 @@ function updateHealth() {
   healthEl.textContent = health;
   healthBar.value = health;
 }
+function nearbyChest() {
+  const eye = player.position.clone();
+  eye.y += 1.3;
+  let nearest = Infinity, target;
+  for (const chest of chests) {
+    const point = chest.group.position;
+    if (Math.abs(point.y - player.position.y) > 1.25 || eye.distanceToSquared(point) > 6.5) continue;
+    const direction = point.clone().sub(eye);
+    direction.y += .77;
+    const distance = direction.length();
+    if (distance > 2.15 || obstacleDistance(lootRay.set(eye, direction.normalize())) < distance - .05) continue;
+    const score = targetScore(point.x, point.z);
+    if (score >= nearest) continue;
+    target = chest;
+    nearest = score;
+  }
+  return target;
+}
+function targetScore(x, z) {
+  const dx = x - player.position.x, dz = z - player.position.z;
+  const d = Math.hypot(dx, dz);
+  return d + 1.4 * (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / Math.max(.01, d);
+}
+// The prompt and E must choose the same object, even in a small room.
+function interactionTarget() {
+  const chest = nearbyChest(), door = nearbyDoor(), loot = nearbyLoot();
+  if (chest) {
+    const { x, z } = chest.group.position;
+    const score = targetScore(x, z);
+    if ((!door || score <= targetScore(door.front, door.z)) &&
+        (!loot || score <= targetScore(loot.mesh.position.x, loot.mesh.position.z))) return { chest };
+  }
+  if (door && (!loot || targetScore(door.front, door.z) <= targetScore(loot.mesh.position.x, loot.mesh.position.z))) {
+    return { door };
+  }
+  return { loot };
+}
+function transferItem(fromChest, index) {
+  const contents = activeChest.contents;
+  const source = fromChest ? contents : inventory;
+  const type = source[index];
+  if (!type) return;
+  if (fromChest) {
+    const issue = pickupMessage(type);
+    if (issue) return issue;
+    receiveItem(type);
+  } else {
+    if (contents.length >= chestCapacity) return t('storageFull');
+    contents.push(type);
+    if (equipped === type) {
+      equipped = null;
+      updateWeapon();
+    }
+    selectedSlot = Math.max(0, Math.min(inventory.length - 2, selectedSlot - Number(index < selectedSlot)));
+  }
+  source.splice(index, 1);
+  inventoryMessage = '';
+  return t(fromChest ? 'withdrawn' : 'stored', t(type));
+}
+function renderChest(message = '') {
+  for (const [id, list, limit] of [['chest', activeChest.contents, chestCapacity], ['pack', inventory, capacity()]]) {
+    const container = document.getElementById(id + '-items');
+    document.getElementById(id + '-count').textContent = list.length + ' / ' + limit;
+    container.replaceChildren();
+    if (!list.length) container.textContent = t('empty');
+    list.forEach((type, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const label = document.createElement('strong');
+      const action = document.createElement('small');
+      label.textContent = t(type) + (id === 'pack' && type === equipped ? ' · ' + t('held') : '');
+      action.textContent = id === 'pack' ? t('storeItem') : items[type].capacity ? t('wearItem') : t('takeItem');
+      button.append(label, action);
+      button.addEventListener('click', () => renderChest(transferItem(id === 'chest', index)));
+      container.append(button);
+    });
+  }
+  document.getElementById('chest-message').textContent = message || t('storageHelp');
+}
+function closeChest() {
+  if (!activeChest) return;
+  activeChest.lid.rotation.x = activeChest.contents.length ? 0 : -1.2;
+  activeChest = null;
+  needsRender = true;
+}
 function nearbyLoot() {
   const eye = player.position.clone();
   eye.y += 1.3;
@@ -1314,11 +1430,14 @@ function pickupMessage(type) {
   if (type === 'axe' && inventory.includes(type)) return t('hasAxe');
   return inventory.length >= capacity() ? t('full') : '';
 }
+function receiveItem(type) {
+  if (items[type].capacity) wearPack(type);
+  else inventory.push(type);
+  if (meleeTimings[type]) equip(type);
+}
 function collectLoot(loot) {
   if (pickupMessage(loot.type)) return false;
-  if (items[loot.type].capacity) wearPack(loot.type);
-  else inventory.push(loot.type);
-  if (meleeTimings[loot.type]) equip(loot.type);
+  receiveItem(loot.type);
   loot.taken = true;
   loot.mesh.visible = false;
   return true;
@@ -1331,27 +1450,6 @@ function updateWood(amount) {
 function setNotice(key, value) {
   noticeEl.textContent = t(key, value);
   noticeUntil = animationTime + 2.5;
-}
-function createWoodPile(tree) {
-  const group = new THREE.Group();
-  group.position.set(tree.x, tree.y, tree.z);
-  for (const [x, y] of [[-.27, .13], [.25, .13], [0, .39]]) {
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .8, 8), furnitureWood);
-    log.rotation.x = Math.PI / 2;
-    log.position.set(x, y, 0);
-    group.add(log);
-  }
-  const direction = Math.atan2(player.position.x - tree.x, player.position.z - tree.z);
-  group.position.x += .65 * Math.sin(direction);
-  group.position.z += .65 * Math.cos(direction);
-  group.position.y = elevation(group.position.x, group.position.z);
-  group.rotation.y = direction + Math.PI / 2;
-  scene.add(group);
-  logPiles.push(group);
-}
-function nearbyWood() {
-  return logPiles.find(pile => player.position.distanceTo(pile.position) < 2.35 &&
-    clearMeleePath(player.position, pile.position));
 }
 function nearbyDoor() {
   const { x, y, z } = player.position;
@@ -1440,20 +1538,18 @@ function interact() {
     updateModels(player.position);
     return;
   }
-  const door = nearbyDoor();
+  const { chest, door, loot } = interactionTarget();
+  if (chest) {
+    activeChest = chest;
+    chest.lid.rotation.x = -1.35;
+    needsRender = true;
+    showMenu('storage');
+    return;
+  }
   if (door) {
     beginDoor(door);
     return;
   }
-  const pile = nearbyWood();
-  if (pile) {
-    removeGeometryGroup(pile);
-    logPiles.splice(logPiles.indexOf(pile), 1);
-    updateWood(3);
-    setNotice('woodCollected');
-    return;
-  }
-  const loot = nearbyLoot();
   if (loot) {
     collectLoot(loot);
     return;
@@ -1580,7 +1676,7 @@ function buildSite(type) {
   const cx = (column + .5) * tile, cz = (row + .5) * tile;
   const offsetX = player.position.x - cx, offsetZ = player.position.z - cz;
   const nearEdge = Math.abs(offsetX) > Math.abs(offsetZ) ? (offsetX > 0 ? 1 : 3) : (offsetZ > 0 ? 2 : 0);
-  const edge = (nearEdge + buildRotation + (type === 'stairs' ? 2 : 0)) % 4;
+  const edge = (nearEdge + buildRotation + (type === 'stairs' || type === 'storage' ? 2 : 0)) % 4;
   const [dx, dz] = buildDirections[edge];
   const isWall = ['wall', 'doorway', 'windowWall', 'rail'].includes(type);
   const x = isWall ? cx + dx * tile / 2 : cx;
@@ -1602,8 +1698,9 @@ function buildSite(type) {
   const bank = waterLevel(cx) + .12;
   const base = floor?.base ?? support ?? (pier ? bank : terrain) + .14 + WALL_HEIGHT * level;
   const roof = type === 'roof' ? roofHeight(column, row, level) : null;
-  const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : type === 'floor' ? base - .14 : base;
-  const rotation = isWall || type === 'stairs' ? edge * -Math.PI / 2 : 0;
+  const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : type === 'floor' ? base - .14 :
+    type === 'storage' && !floor ? elevation(cx, cz) : base;
+  const rotation = isWall || type === 'stairs' || type === 'storage' ? edge * -Math.PI / 2 : 0;
   const margin = tile / 2 + .15;
   const aboveCellar = shelters.some(s => s.cellar && Math.abs(cx - s.x) < 5 + margin &&
     Math.abs(cz - s.z + 5) < 5 + margin);
@@ -1613,8 +1710,11 @@ function buildSite(type) {
     points.some(([rx, rz]) => Math.hypot(rx - cx, rz - cz) < width / 2 + margin));
   const tree = forest.treesNear(cx, cz, (margin + .42) * Math.SQRT2).some(tree =>
     tree.hits < 3 && Math.abs(tree.x - cx) < margin + tree.radius && Math.abs(tree.z - cz) < margin + tree.radius);
-  const occupied = isWall && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
-    Math.abs(position.x - x) < (dx ? .53 : margin) && Math.abs(position.z - z) < (dz ? .53 : margin));
+  const storage = type === 'storage';
+  const occupied = (isWall || storage) && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
+    Math.abs(position.y - base) < 1.6 &&
+    Math.abs(position.x - x) < (storage ? (dx ? .79 : 1.01) : dx ? .53 : margin) &&
+    Math.abs(position.z - z) < (storage ? (dz ? .79 : 1.01) : dz ? .53 : margin));
   let issue = '';
   if (structures.has(key)) issue = 'buildOccupied';
   else if (inBunker(cx, cz, player.position.y) || underground(player.position) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
@@ -1627,6 +1727,8 @@ function buildSite(type) {
         structures.has(tileKey('roof', column, row, level - 1)))) ||
       (type === 'roof' && (structures.has(tileKey('stairs', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1))))) issue = 'buildBlocked';
+  else if ((storage && structures.has(tileKey('stairs', column, row, level))) ||
+      ((type === 'stairs' || type === 'floor') && structures.has(tileKey('storage', column, row, level)))) issue = 'buildOccupied';
   else if ((isWall || type === 'stairs') && stairConflict(type, column, row, edge, level)) issue = 'stairsBlocked';
   else if (!level && wet && !pier && !floor) issue = 'needDeck';
   else if (level && (type === 'floor' ? support === null : !floor)) issue = 'needSupport';
@@ -1650,6 +1752,10 @@ function undoBuild() {
   if (doorMotion || airborne || !buildHistory.length) return false;
   const { key, previous, cost } = buildHistory.at(-1);
   const piece = structures.get(key);
+  if (piece.chest?.contents.length) {
+    setNotice('emptyFirst');
+    return false;
+  }
   if (piece.group.position.distanceTo(player.position) > 6) {
     setNotice('undoRange');
     return false;
@@ -1658,7 +1764,10 @@ function undoBuild() {
   // upgrade restores the original wall, including its collision geometry.
   buildHistory.pop();
   structures.delete(key);
-  removeGeometryGroup(piece.group);
+  if (piece.chest) {
+    chests.splice(chests.indexOf(piece.chest), 1);
+    scene.remove(piece.group);
+  } else removeGeometryGroup(piece.group);
   if (piece.marker) mapBuildings.splice(mapBuildings.indexOf(piece.marker), 1);
   if (piece.door) builtDoors.splice(builtDoors.indexOf(piece.door), 1);
   for (const bounds of piece.bounds) {
@@ -1919,7 +2028,8 @@ function reset() {
   corpses.length = 0;
   for (const site of population) { site.active = false; site.dead = false; }
   for (const structure of structures.values()) {
-    removeGeometryGroup(structure.group);
+    if (structure.chest) scene.remove(structure.group);
+    else removeGeometryGroup(structure.group);
     if (structure.marker) mapBuildings.splice(mapBuildings.indexOf(structure.marker), 1);
     for (const bounds of structure.bounds) walls.splice(walls.indexOf(bounds), 1);
   }
@@ -1928,8 +2038,15 @@ function reset() {
   structures.clear();
   buildHistory.length = 0;
   builtDoors.length = 0;
-  for (const pile of logPiles) removeGeometryGroup(pile);
-  logPiles.length = 0;
+  activeChest = null;
+  for (let i = chests.length - 1; i >= 0; i--) {
+    const chest = chests[i];
+    if (chest.built) chests.splice(i, 1);
+    else {
+      chest.contents = [...chest.initial];
+      chest.lid.rotation.x = 0;
+    }
+  }
   forest.resetTrees();
   setBuildMode(null);
   updateWood(-wood);
@@ -1947,7 +2064,6 @@ function reset() {
   Object.assign(vitals, freshVitals());
   showVitals();
   for (const item of lootItems) {
-    if (item.origin) item.mesh.position.copy(item.origin);
     item.taken = false;
     item.mesh.visible = true;
   }
@@ -1991,6 +2107,10 @@ document.addEventListener('keydown', event => {
     else showMenu(name);
     return;
   }
+  if (openMenu === 'storage' && (event.code === 'Escape' || event.code === 'KeyE')) {
+    if (!event.repeat) resumeGame();
+    return;
+  }
   if (openMenu && event.code === 'Escape') {
     openMenu = null;
     menu.classList.add('hidden');
@@ -2011,7 +2131,7 @@ document.addEventListener('keydown', event => {
     jump();
   }
   if (event.code === 'KeyE') interact();
-  if (buildMode && /^Digit[1-8]$/.test(event.code)) {
+  if (buildMode && /^Digit[1-9]$/.test(event.code)) {
     setBuildMode(buildTypes[Number(event.code.slice(-1)) - 1]);
     return;
   }
@@ -2141,7 +2261,10 @@ function updateMelee(dt, forward) {
   if (previous < impact && meleeSwing >= impact) {
     const target = meleeTarget(forward);
     if (target?.tree) {
-      if (forest.cutTree(target.tree, player.position)) createWoodPile(target.tree);
+      if (forest.cutTree(target.tree, player.position)) {
+        updateWood(3);
+        setNotice('woodCollected');
+      }
     } else if (target) {
       damageZombie(target, 2);
     }
@@ -2216,7 +2339,7 @@ const drawMinimap = createMinimap(document.querySelector('#minimap'), forest, ma
 const cameraRay = new THREE.Ray();
 const surfaceObjects = [];
 const undergroundRoots = new Set([
-  player, sky, ...stations.flatMap(s => [s.entry, s.platform]), ...lootItems.map(item => item.mesh),
+  player, sky, ...stations.flatMap(s => [s.entry, s.platform]), ...lootItems.map(item => item.mesh), ...chests.map(c => c.group),
 ]);
 
 // Keep simulation and streaming intact while excluding street geometry from both render passes.
@@ -2335,16 +2458,14 @@ function update(timestamp) {
       ghostMaterial.color.setHex(!issue && wood >= cost ? 0xbce98c : 0xf78770);
       interaction.textContent = wood < cost ? t('woodCost', cost) : t(issue || (pier ? 'deckReady' : 'buildReady'));
     } else {
-      const nearDoor = nearbyDoor();
-      const pile = nearbyWood();
-      const nearLoot = nearbyLoot();
+      const { door: nearDoor, chest, loot: nearLoot } = interactionTarget();
       const tree = equipped === 'axe' && treeTarget(forward);
       const action = metroAction(player.position);
       const hatch = bunkerAction(player.position);
       interaction.textContent = hatch ? 'E · ' + t(hatch) : stationStair && !stationStair.ready ? t('metroWait')
         : action ? 'E · ' + t(action.key, action.other?.code)
+        : chest ? 'E · ' + t(chest.built ? 'storage' : 'lootChest') + (chest.contents.length ? '' : ' · ' + t('empty'))
         : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
-        : pile ? 'E · ' + t('woodPickup')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
         : nearbyBicycle() ? 'E · ' + t('mountBike') : tree ? t('treeProgress', tree.hits) : '';
     }
@@ -2470,6 +2591,11 @@ function update(timestamp) {
   if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
     houseLamp.intensity = inMetro ? 17 : below || insideOutpost(pivot.x, pivot.z) ? 24 : 13;
+  }
+  for (const chest of chests) {
+    const p = chest.group.position;
+    chest.group.visible = p.distanceToSquared(player.position) < 48 ** 2 &&
+      (p.y < -7) === onPlatform && inBunker(p.x, p.z, p.y) === belowHatch;
   }
   for (const item of lootItems) {
     const mesh = item.mesh;
