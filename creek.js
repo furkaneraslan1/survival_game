@@ -1,3 +1,4 @@
+import { waterwaysPlan } from './generation.mjs';
 import { valleys, valleyAt, valleyGround, streamDepth, riverWidthAt, streamX, course, rockBarrier } from './valleys.mjs';
 import { cascades, createWaterfall } from './waterfall-study.js';
 import { waterStyle } from './terrain-regions.mjs';
@@ -8,7 +9,9 @@ const start = 155, end = 307;
 const source = 365;
 export const falls = [90, 210];
 const smooth = THREE.MathUtils.smoothstep;
-export const riverZ = x => 264 + 5 * Math.sin(x * .062) + 2 * Math.sin(x * .12);
+const { phase, links: offsets } = waterwaysPlan;
+export const riverZ = x => 264 + 5 * Math.sin(x * .062) + 2 * Math.sin(x * .12) +
+  3 * Math.sin(x * .047 + phase) * smooth(x, 65, 110);
 const riverWidth = x => 6.7 + 1.3 * Math.sin(x * .11) + 2 * Math.cos(x * .045);
 export function nearFalls(x, z) {
   return falls.some(edge => x > edge - 19 && x < edge + 4 && Math.abs(z - riverZ(edge)) < 17);
@@ -48,7 +51,8 @@ export function riverTerrain(x, z, height) {
   const slope = 6 * (smooth(x, falls[0] - 12, falls[0] + 14) + smooth(x, falls[1] - 12, falls[1] + 14));
   return THREE.MathUtils.lerp(height, THREE.MathUtils.lerp(terrace(x), slope, trail), weight);
 }
-export const creekX = z => 20 + 6 * smooth(z, 322, 342) + 3.4 * Math.sin(z * .078) + 1.4 * Math.sin(z * .16);
+export const creekX = z => 20 + 6 * smooth(z, 322, 342) + 3.4 * Math.sin(z * .078) + 1.4 * Math.sin(z * .16) +
+  1.7 * Math.sin(z * .071 + phase) * smooth(Math.abs(z - 237), 15, 37);
 export const creekWidth = z => 4.6 + .8 * Math.cos(z * .13) + .6 * Math.sin(z * .21);
 
 // A distributary takes water from the east at the upper terrace, splits
@@ -60,9 +64,9 @@ function connector(points, level, width, horizontal, wander) {
   return { from: points[0][0], to: points.at(-1)[0], line, level, width, horizontal, along, side };
 }
 const links = [
-  connector([[365,riverZ(365)],[470,244],[730,66],[1030,122],[1410,100]], 12, 6, true, .75),
-  connector([[start, creekX(start)],[171,54],[228,69],[264,61]], 0, 5, false, 0),
-  connector([[end, creekX(end)],[355,69],[526,129],[704,161],[840,230]], 0, 6, false, .6),
+  connector([[365,riverZ(365)],[470,244 + offsets[0]],[730,66 + offsets[1]],[1030,122 + offsets[2]],[1410,100]], 12, 6, true, .75),
+  connector([[start, creekX(start)],[171,54 + offsets[3]],[228,69 + offsets[4]],[264,61]], 0, 5, false, 0),
+  connector([[end, creekX(end)],[355,69],[526,129 + offsets[5]],[704,161 + offsets[3]],[840,230]], 0, 6, false, .6),
 ];
 function linkAt(x, z) {
   if (x < 6 || z < 0 || z > 850) return null;

@@ -44,9 +44,9 @@ export function roadCode({ urban, highway, width }) {
 // x, z, heading, camera pitch. Use open ground, never a building or a submerged start.
 export const visits = {
   ...Object.fromEntries(valleys.map(({ code, x, z }) => [code, [x + 6.5, z + 12, .5, .025]])),
-  WA01: [155, 276, .3, .34],
-  WA02: [250, 274, -.36, .37],
-  WA03: [30, 195, 1.15, .39],
+  WA01: [155, 283, .3, .34],
+  WA02: [250, 285, -.36, .37],
+  WA03: [35, 195, 1.15, .39],
   FR01: [-730, -245, .72, .05],
   FR02: [715, -196, -.55, .04],
   FR03: [755, 220, .61, .05],

@@ -1,3 +1,4 @@
+import { riverPlan } from '../generation.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
@@ -234,6 +235,16 @@ async function scenario() {
       stand(h.x, 0, h.z + mid - 1, 0, .45);
       place('camp');
       check(undoBuild(), 'Pack forest camp');
+      // Add a new room to the outer wall, then furnish its raised floor.
+      stand(h.x + h.half + 4.5, 0, h.z + h.rear + 1.9, Math.PI / 2, .05);
+      const bay = place('annex');
+      check(bay.marker.annex && walkingHeight(bay.x, bay.z, 0) === bay.base, 'Covered floor supported');
+      reject('annex');
+      walkTo(bay.x + 1.2, bay.z, 'Step onto extension');
+      pitch = .71;
+      const stash = place('storage');
+      check(stash.base === bay.base, 'Furnish extension');
+      check(undoBuild() && undoBuild() && !annexes.size, 'Recover extension and storage');
     }
     if (h.cellar) {
       walkTo(h.x, h.z - 2, 'Walk down cabin stairs');
@@ -242,6 +253,11 @@ async function scenario() {
     }
     setDoor(h.entry, false);
   }
+  const studio = mapBuildings.find(b => b.code === 'CT00');
+  stand(studio.x + studio.width / 2 + 4.5, 0, studio.z, Math.PI / 2, .05);
+  const porch = place('annex');
+  check(porch.x > studio.x && porch.z === studio.z, 'Attach extension to city studio');
+  check(undoBuild(), 'Remove city extension');
   for (const shop of mapBuildings.filter(b => ['ST5', 'ST6'].includes(b.code))) {
     stand(shop.x, 0, shop.z + 7);
     walkTo(shop.x, shop.z + 5, shop.code);
@@ -741,7 +757,7 @@ async function scenario() {
   const facades = new Set(mapBuildings.filter(b => b.residence).map(b => b.code));
   const selected = picks.filter(code => code.startsWith('CT'));
   check(facades.size === selected.length && selected.every(code => facades.has(code)), 'Exact city frontage selection');
-  check(mapBuildings.filter(b => b.residence).length === 48 && mapBuildings.includes(precinct), 'Residential blocks and precinct allocated');
+  check(mapBuildings.filter(b => b.residence).length === city.halfWidth * city.halfDepth / 256 - 12 && mapBuildings.includes(precinct), 'Residential blocks and precinct allocated');
   for (const block of mapBuildings.filter(b => b.residence)) {
     const [x, z] = block.entrance;
     stand(x, 0, z);
@@ -860,7 +876,7 @@ async function scenario() {
   return results;
 }
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ cacheDir: 'node_modules/.vite-build-test', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 let browser;
 try {
   await server.listen();
@@ -896,7 +912,7 @@ try {
   await page.waitForFunction(() => window.inputReady());
   await page.keyboard.press('b');
   const menu = page.locator('#build-options button');
-  assert.equal(await menu.count(), 10);
+  assert.equal(await menu.count(), 11);
   await menu.nth(6).click();
   await page.waitForFunction(() => window.inputReady());
   const selected = page.locator('#build-shortcuts .selected');
@@ -979,7 +995,7 @@ try {
   await page.click('#dev-go');
   await page.waitForFunction(() => window.inputReady());
   const [tx, , tz] = await page.evaluate(() => window.locationXYZ());
-  assert.ok(Math.hypot(tx + 1343.5, tz + 588) < .1);
+  assert.ok(Math.hypot(tx - riverPlan(seed).cliffs[0] - 6.5, tz + 588) < .1);
   await page.keyboard.press('F2');
   await page.click('#dev-back');
   await page.waitForFunction(() => window.inputReady());

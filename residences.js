@@ -1,4 +1,4 @@
-import { shuffled } from './generation.mjs';
+import { districtLayout, rooftop, shuffled } from './generation.mjs';
 import * as THREE from 'three';
 import { streamModel } from './streaming.js';
 import { city } from './landscape.js';
@@ -8,7 +8,7 @@ import { designs } from './city-plans.mjs';
 const scale = 1.24;
 const ground = .1;
 const floorHeight = 3 * scale;
-const keyAt = (x, z) => Math.floor(x / city.block) * 100 + Math.floor((z - city.z) / city.block);
+const keyAt = (x, z) => Math.floor((x - city.x) / city.block) * 100 + Math.floor((z - city.z) / city.block);
 
 export async function loadResidences(parent, { solidBounds, addCollider, mapBuildings, placeLoot, assets, batchVillageParts, multiDraw }) {
   // Keep a collision leaf even when the detailed city pack is unloaded.
@@ -27,7 +27,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
     parent.add(room);
     const shades = [0xffffff, 0xe2ecff, 0xd3ebe3, 0xffd5b3, 0xc2d2e0, 0xe6e3cc];
     const tint = new THREE.Color(shades[(buildings.length * 7 + id) % shades.length]);
-    const demo = x === city.block * 1.5 && z === city.z + city.halfDepth - city.block / 2;
+    const demo = x === districtLayout.demo.x && z === districtLayout.demo.z;
     const block = { x, z, lot, plan, room, levels, origin, front, width, depth, tint,
       transform: new THREE.Matrix4().makeScale(scale, scale, scale).setPosition(origin, ground, front) };
     cells.set(keyAt(x, z), block);
@@ -137,9 +137,22 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
     let update;
     const layer = new THREE.Group();
     parent.add(layer);
+    const fittings = buildings.filter(b => b.levels > 1).flatMap(b =>
+      rooftop(b.lot, b.width * scale, b.depth * scale).map(part => ({ b, part })));
+    const roofs = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ roughness: .84 }), fittings.length);
+    roofs.visible = false;
+    parent.add(roofs);
+    fittings.forEach(({ b, part: p }, i) => {
+      roofs.setMatrixAt(i, new THREE.Matrix4().makeScale(p.w, p.h, p.d).setPosition(
+        b.origin + b.width * scale / 2 + p.x, ground + b.levels * floorHeight + p.y, b.front - b.depth * scale / 2 + p.z));
+      roofs.setColorAt(i, new THREE.Color(p.color));
+    });
+    roofs.computeBoundingSphere();
+    const roofMatrices = roofs.instanceMatrix.array.slice(), roofColors = roofs.instanceColor?.array.slice();
     streamModel(districtUrl, city.x, city.z, 155, scene => {
-      update = populate(scene, layer);
+      update = populate(scene, layer, roofs, fittings, roofMatrices, roofColors);
       return () => {
+        roofs.visible = false;
         update = null;
         for (const door of doors) delete door.sync;
         for (const child of layer.children) child.dispose();
@@ -149,7 +162,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
     return position => update?.(position);
   }
 
-  function populate(scene, layer) {
+  function populate(scene, layer, roofs, fittings, roofMatrices, roofColors) {
     scene.updateMatrixWorld();
     const template = name => scene.getObjectByName(name).getObjectByProperty('isMesh', true);
     const leaf = template('EntryLeaf');
@@ -218,6 +231,15 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
         b.visible = dist < 185 ** 2;
         b.far = dist > 43 ** 2;
       }
+      roofs.count = 0;
+      for (let i = 0; i < fittings.length; i++) {
+        if (!fittings[i].b.visible) continue;
+        const dst = roofs.count++;
+        roofs.instanceMatrix.array.set(roofMatrices.subarray(i * 16, i * 16 + 16), dst * 16);
+        roofs.instanceColor.array.set(roofColors.subarray(i * 3, i * 3 + 3), dst * 3);
+      }
+      roofs.visible = roofs.count > 0;
+      if (roofs.visible) roofs.instanceMatrix.needsUpdate = roofs.instanceColor.needsUpdate = true;
       for (const { mesh, far, entries } of groups) {
         if (far === undefined) {
           if (batch) for (const { id, door } of entries) {

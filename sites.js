@@ -1,3 +1,4 @@
+import { districtLayout } from './generation.mjs';
 import { addHospital, hospital, inHospital, clinicEntrance } from './hospital.js';
 import * as THREE from 'three';
 import { fitModel, selectedUrl } from './selected-models.js';
@@ -271,12 +272,13 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   prop('T9', -78, -451, 10, .07, 0, 105);
   wall(-78, -451, 10, 2.8, 3);
   // Park parallel to the curbs. Keep crossings and station approaches clear.
-  for (const [code, x, z, turn] of [
+  for (const [code, localX, localZ, turn] of [
     ['T5', -29.4, -280, false], ['T4', 34.7, -247, false], ['T9', 49, -235, true],
     ['T5', -45, -267.3, true], ['T4', 61.4, -210, false], ['T5', 98.6, -306, false],
     ['T4', -110, -299, true], ['T5', -93.4, -248, false], ['T5', 14, -203, true],
     ['T4', -61.4, -344, false], ['T9', -49, -331, true], ['T4', 112, -203, true],
   ]) {
+    const x = districtLayout.city.x + localX, z = districtLayout.city.z + localZ + 270;
     const bus = code === 'T9';
     const length = bus ? 9.8 : 4.55;
     const width = bus ? 2.55 : 1.95;

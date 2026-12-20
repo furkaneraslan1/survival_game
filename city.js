@@ -1,4 +1,4 @@
-import { cityPlan } from './generation.mjs';
+import { districtLayout } from './generation.mjs';
 import { streetSigns, streetTrees, decorateShop } from './city-details.js';
 import { plans } from './city-plans.mjs';
 import { precinct, addPrecinct, insidePrecinct, precinctFloor } from './police.js';
@@ -57,16 +57,16 @@ export async function addCity(scene, context) {
   let cursor = city.z - city.halfDepth - 4.5;
   for (const stop of [...stations].sort((a, b) => a.z - b.z)) {
     const end = stop.z - 12;
-    slab(0, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
+    slab(city.x, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
     for (const side of [-1, 1]) {
-      const width = pavementWidth / 2 - side * stop.x - 12;
+      const width = pavementWidth / 2 - side * (stop.x - city.x) - 12;
       slab(stop.x + side * (12 + width / 2), -.06, stop.z, width, .16, 24, asphalt);
     }
     streetSurface(stop.x, stop.z, 24, 24, -.06, asphalt, true);
     cursor = stop.z + 12;
   }
   const end = city.z + city.halfDepth + 4.5;
-  slab(0, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
+  slab(city.x, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
   const supplies = ['medkit', 'axe', 'food', 'largePack', 'knife', 'bandage'];
   const rations = ['water', 'apple', 'milk', 'bread', 'soda', 'chocolate'];
   const signs = streetSigns(district);
@@ -94,21 +94,11 @@ export async function addCity(scene, context) {
     placeLoot(supplies[index], x, z - 2, 1.05);
     mapBuildings.push({ x, z, width: 16, depth: 12, enterable: true, code: 'ST' + (index + 1) });
   }
-  // Frontages include roof and doorway cutouts. Keep each tied to its floor plan.
-  // Low-rise edges, apartment avenues around transit, retail at intersections.
-  // Negative cells reserve the hospital, stations and North 17.
-  const blocks = cityPlan([
-    [ 0, 'ST5', 51,  3,  4,  5,  6,  7,  8,  9],
-    [47,    -1, 12, 13, 14, 15, 23, 'ST6', -1, 11],
-    [ 3,    15, 22, 23, 'ST5', 56, 12, 27,  4, 13],
-    [59,     5,  4, 12, -1, -1, 15, 22, 'ST6', 47],
-    [ 7,    47, 'ST5', 23, 56,  5,  4, 51, -1,  8],
-    [11,    51, 52,  6, -1, 'ST6', 'demo',  3,  7, 59],
-  ]);
+  const { blocks } = districtLayout;
   const columns = city.halfWidth * 2 / city.block;
   const rows = city.halfDepth * 2 / city.block;
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
-    const x = (col + .5) * city.block - city.halfWidth;
+    const x = city.x + (col + .5) * city.block - city.halfWidth;
     const z = city.z + (row + .5) * city.block - city.halfDepth;
     const station = stations.some(stop => stop.x === x && stop.z === z);
     streetSurface(x, z, 24, 24, 0, concrete, station);

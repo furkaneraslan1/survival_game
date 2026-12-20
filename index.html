@@ -32,6 +32,15 @@
     <div class="panel">
       <h1 data-text="title">Last Watch</h1>
       <p id="message"></p>
+      <div id="profile-bar">
+        <strong id="profile-name"></strong> <span id="profile-status"></span>
+        <span id="profile-actions" hidden>
+          <button id="profile-login">Sign in / Register</button>
+          <a href="/" id="profile-back" hidden>My world</a>
+          <button id="profile-save" hidden>Save</button>
+          <button id="profile-logout" hidden>Sign out</button>
+        </span>
+      </div>
       <form id="seed-form" class="world-choice">
         <div>World <strong id="world-seed"></strong> <a id="new-world">New world ↻</a></div>
         <input id="seed-input" maxlength="48" aria-label="World seed" placeholder="Enter seed" autocomplete="off">
@@ -50,6 +59,19 @@
       </div>
     </div>
   </div>
+  <div id="save-error" role="alert"></div>
+  <dialog id="profile-dialog">
+    <form id="profile-form">
+      <h2>Personal world</h2>
+      <p>Sign in to continue or create a new account with its own map. Guest progress stays separate.</p>
+      <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"></label>
+      <p id="profile-error" role="alert"></p>
+      <button value="login">Sign in</button>
+      <button value="register">Register</button>
+      <button type="button" id="profile-close">Cancel</button>
+    </form>
+  </dialog>
   <section id="field-menu" class="hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="field-panel">
       <header class="field-header">
@@ -131,7 +153,11 @@
     else if (new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
     else if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
     else if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
-    else import('./main.js');
+    else {
+      const { prepareProfile } = await import('./profile.mjs');
+      await prepareProfile();
+      await import('./main.js');
+    }
   </script>
 </body>
 </html>

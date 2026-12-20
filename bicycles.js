@@ -1,3 +1,4 @@
+import { districtLayout } from './generation.mjs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -8,7 +9,7 @@ import bicycleUrl from './unity/Assets/VillageModels/Bicycle.glb?url';
 
 import marshUrl from './assets/meshy-marshstalker.glb?url';
 
-export const marshStop = { x: 0, z: -374, yaw: 0 };
+export const marshStop = { x: districtLayout.city.x, z: districtLayout.city.z - 104, yaw: 0 };
 
 function marshstalker(scene) {
   const root = new THREE.Group();

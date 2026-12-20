@@ -68,3 +68,27 @@ export function facingDoor(entry, attacker, target) {
   return contact >= min[other] && contact <= max[other] &&
     attacker[other] >= min[other] - .25 && attacker[other] <= max[other] + .25;
 }
+
+// A three-metre bay snaps parallel to the closest exterior face at the aim point.
+export function annexAt(buildings, player, yaw, distance, turn) {
+  const tx = player.x - Math.sin(yaw) * distance, tz = player.z - Math.cos(yaw) * distance;
+  let best = 3.6, site;
+  for (const b of buildings) {
+    if (b.metro || (b.cellar && !b.hut) || b.built || !b.enterable ||
+        Math.abs(b.x - tx) > b.width / 2 + 5 || Math.abs(b.z - tz) > b.depth / 2 + 5) continue;
+    for (const [dx, dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+      const span = (dx ? b.depth : b.width) / 2 - 1.5;
+      if (span < 0) continue;
+      const offset = dx ? tz - b.z : tx - b.x;
+      const slide = Math.max(-span, Math.min(span, Math.round(offset * 2) / 2));
+      const x = b.x + (dx ? dx * (b.width / 2 + 1.63) : slide);
+      const z = b.z + (dz ? dz * (b.depth / 2 + 1.63) : slide);
+      const score = Math.hypot(x - tx, z - tz);
+      if (score >= best || Math.hypot(x - player.x, z - player.z) > 4.8) continue;
+      best = score;
+      site = { x, z, dx, dz, rotation: Math.atan2(dx, dz) + turn * Math.PI / 2,
+        key: 'annex:' + x + ':' + z, type: 'annex' };
+    }
+  }
+  return site;
+}

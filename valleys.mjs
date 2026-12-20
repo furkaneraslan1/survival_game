@@ -1,9 +1,10 @@
+import { waterwaysPlan } from './generation.mjs';
 // The western river crosses the world diagonally. The eastern river
 // shares a level reach between the second and third waterfalls.
 export const valleys = [
-  { code: 'WF01', x: -1350, z: -600, base: 0, bend: 1, water: 1, from: -2000, to: 2000 },
-  { code: 'WF02', x: 1325, z: -450, base: 12, bend: -1, water: 0, from: -2000, to: 100 },
-  { code: 'WF03', x: 1275, z: 675, base: 6, bend: 1, water: 2, from: 100, to: 1500 },
+  { code: 'WF01', x: waterwaysPlan.cliffs[0], z: -600, base: 0, bend: 1, water: 1, from: -2000, to: 2000 },
+  { code: 'WF02', x: waterwaysPlan.cliffs[1], z: -450, base: 12, bend: -1, water: 0, from: -2000, to: 100 },
+  { code: 'WF03', x: waterwaysPlan.cliffs[2], z: 675, base: 6, bend: 1, water: 2, from: 100, to: 1500 },
 ];
 // Extra trees are concentrated near the falls.
 export const groveStart = -175, groveEnd = 215;
@@ -35,11 +36,8 @@ export function course(points, wander = 1) {
     return samples[k] + (samples[Math.min(k + 1, to - from)] - samples[k]) * (offset - k);
   };
 }
-const diagonal = course([[-2000,-1780],[-1820,-1720],[-1550,-1660],[-1050,-1510],[-600,-1350],
-  [-380,-1090],[-120,-846],[210,-526],[455,-305],[640,-132],[840,230],
-  [1060,535],[1250,896],[1510,1180],[1820,1690],[2000,1910]]);
-const eastern = course([[-2000,450],[-1820,590],[-1430,820],[-1030,1120],[-780,1190],[-450,1325],
-  [-140,1415],[100,1410],[380,1320],[675,1275],[930,1370],[1150,1580],[1400,1880],[1500,2010]]);
+const diagonal = course(waterwaysPlan.west, waterwaysPlan.winding);
+const eastern = course(waterwaysPlan.east, waterwaysPlan.winding);
 export function streamX(v, d) {
   const main = (v === valleys[0] ? diagonal : eastern)(v.z + d);
   if (Math.abs(d) >= 165) return main;

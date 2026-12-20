@@ -1,8 +1,9 @@
+import { districtLayout } from './generation.mjs';
 import * as T from 'three';
 import { seed } from './terrain-designs.js';
 import { stationTexture } from './station-studies.js';
 
-export const hospital = { x: -16, z: -254, width: 19, depth: 18, code: 'HC01', hospital: true, enterable: true };
+export const hospital = { ...districtLayout.hospital, width: 19, depth: 18, code: 'HC01', hospital: true, enterable: true };
 export const ground = .14, rise = 3.6;
 export const clinicEntrance = [hospital.x + 16, hospital.z, Math.PI / 2];
 

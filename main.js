@@ -1,4 +1,6 @@
-import { salvageChest, strikeDoor, facingDoor, interiorSite, fitsRoom, campCovers, restAtCamp } from './interiors.mjs';
+import { account, startSaving } from './profile.mjs';
+import { captureWorld, restoreWorld } from './world-save.mjs';
+import { annexAt, salvageChest, strikeDoor, facingDoor, interiorSite, fitsRoom, campCovers, restAtCamp } from './interiors.mjs';
 import { randomFor, worldSeed } from './generation.mjs';
 import { clinicStairs, clinicEntrance, ground as clinicGround, rise as clinicRise, inHospital } from './hospital.js';
 import { createDevTools } from './dev-tools.js';
@@ -152,6 +154,7 @@ const lootItems = [];
 const structures = new Map();
 const builtDoors = [];
 const campsites = new Set();
+const annexes = new Set();
 const buildHistory = [];
 const chests = [];
 let activeChest = null;
@@ -594,6 +597,7 @@ const buildPieces = {
   roof: { cost: 5, height: .19, depth: BUILD_TILE },
   storage: { cost: 6, height: .72, depth: .85 },
   camp: { cost: 4, height: .35, depth: 1.86 },
+  annex: { cost: 8, height: 2.68, depth: 3 },
 };
 const buildDirections = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const buildTypes = Object.keys(buildPieces);
@@ -605,6 +609,7 @@ const buildIcons = {
   rail: 'M3 9H25M3 16H25M5 7V23M23 7V23M11 9V16M17 9V16',
   stairs: 'M2 23H26V4H20V9H14V14H8V19H2ZM8 19H26M14 14H26M20 9H26',
   floor: 'M2 15L14 8L26 15L14 22ZM2 15V18L14 25L26 18V15M6 13L18 20M10 10L22 17',
+  annex: 'M2 24H26M5 24V10M23 24V10M2 10L14 4L26 10H2Z',
   camp: 'M7 4H21V25H7ZM7 11H21M10 7H18M10 20H18',
   storage: 'M2 7H26V23H2ZM2 12H26M7 7V23M21 7V23M12 11H16V15H12Z',
   roof: 'M2 16L12 6H18L26 16H2ZM6 16V21H22V16M10 16L17 6M15 16L20 10',
@@ -621,7 +626,7 @@ const shortcuts = document.querySelector('#build-shortcuts');
 const undoButton = document.querySelector('#undo-build');
 buildTypes.forEach((type, index) => {
   const cell = document.createElement('span');
-  cell.append(String((index + 1) % 10), buildIcon(type));
+  cell.append(type === 'annex' ? 'P' : String((index + 1) % 10), buildIcon(type));
   shortcuts.append(cell);
 });
 function refreshShortcuts() {
@@ -646,7 +651,20 @@ function buildMesh(group, type, material, collidable = false) {
     else piece.castShadow = false;
     return piece;
   };
-  if (type === 'camp') {
+  if (type === 'annex') {
+    const beam = collidable ? doorWood : material;
+    add(3, .14, 3, 0, .07, 0);
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) add(.14, 2.54, .14, side * 1.41, 1.41, end * 1.41);
+      box(.16, .2, 3, beam, side * 1.41, 2.57, 0, group);
+      for (const end of [-1, 1]) {
+        box(.66, .11, .13, beam, side * 1.18, 2.3, end * 1.41, group).rotation.z = side * .78;
+      }
+    }
+    add(3, .13, 3, 0, 2.69, 0);
+    for (let i = 0; i < 8; i++) box(.36, .055, 3.02, collidable ? shingles : material, (i - 3.5) * .375, 2.78, 0, group);
+    if (collidable) batchFurniture(group);
+  } else if (type === 'camp') {
     add(.88, .16, 1.86, 0, .08, 0);
     box(.74, .13, .38, collidable ? trim : material, 0, .225, -.66, group);
     box(.86, .09, 1.14, collidable ? blanket : material, 0, .2, .34, group);
@@ -748,9 +766,10 @@ function createStructure(site) {
     builtDoors.push(door);
     door.doorBounds.entry = door;
   }
-  if (type === 'floor' || type === 'roof') {
-    marker = { x, z, width: BUILD_TILE, depth: BUILD_TILE, enterable: true, built: true };
+  if (type === 'floor' || type === 'roof' || type === 'annex') {
+    marker = { x, z, annex: type === 'annex', base, width: BUILD_TILE, depth: BUILD_TILE, enterable: true, built: true };
     mapBuildings.push(marker);
+    if (marker.annex) annexes.add(marker);
   }
   structures.set(key, { ...site, group, bounds: walls.slice(limit), door, marker });
 }
@@ -884,6 +903,12 @@ function reinforceDoor() {
     return;
   }
   if (wood < 2) return setNotice('woodCost', 2);
+  boardDoor(door, 6);
+  updateWood(-2);
+  setNotice('reinforced');
+}
+function boardDoor(door, strength) {
+  const center = door.doorBounds.getCenter(new THREE.Vector3());
   const boards = new THREE.Group();
   const size = door.doorBounds.getSize(new THREE.Vector3());
   boards.position.copy(center);
@@ -896,11 +921,9 @@ function reinforceDoor() {
     plank.rotation.z = side * .16;
   }
   scene.add(boards);
-  door.strength = 6;
+  door.strength = strength;
   door.boards = boards;
   door.hits = 0;
-  updateWood(-2);
-  setNotice('reinforced');
 }
 function assaultDoor(zombie) {
   const p = zombie.mesh.position;
@@ -1042,6 +1065,11 @@ function canWalkAt(x, z, base) {
   return height === null || Math.abs(height - base) < .46;
 }
 function walkingHeight(x, z, previousHeight) {
+  if (annexes.size) {
+    for (const bay of annexes) {
+      if (Math.abs(x - bay.x) <= 1.5 && Math.abs(z - bay.z) <= 1.5) return bay.base;
+    }
+  }
   const deck = workshopFloor(x, z);
   if (deck !== null) return deck;
   const farm = farmFloor(x, z, previousHeight);
@@ -1911,7 +1939,7 @@ function roomAt(x, z, y) {
   if (inBunker(x, z, y)) return bunkerRoom;
   if (y < -7) return metroFloor(x, z, y) !== null ? 'metro' : null;
   if (y < -.3) return farmBasement(x, z, y) || cellarAt(x, z, y);
-  return farmInside(x, z) || mapBuildings.find(b => !b.built && !b.metro && (!b.cellar || b.hut) &&
+  return farmInside(x, z) || mapBuildings.find(b => (!b.built || b.annex) && !b.metro && (!b.cellar || b.hut) &&
     Math.abs(x - b.x) <= b.width / 2 && Math.abs(z - b.z) <= b.depth / 2);
 }
 
@@ -1949,7 +1977,26 @@ function useCamp() {
   setNotice(restAtCamp(vitals, danger));
   showVitals();
 }
+function extensionSite() {
+  const p = player.position;
+  const site = annexAt(mapBuildings, p, yaw, THREE.MathUtils.clamp(3 - pitch * 2, .6, 4.2), buildRotation);
+  if (!site) return { x:p.x, y:p.y, z:p.z, rotation:0, issue:'needExterior' };
+  const { x, z } = site;
+  site.y = elevation(x, z);
+  site.base = site.y + .14;
+  site.rx = site.rz = 1.5;
+  const clear = (a, b) => !roomAt(a, b, site.y) && creekDepth(a, b) < .1 && !atCliff(a, b);
+  const occupied = [...zombies.map(zombie => zombie.mesh.position), ...bicycles.map(b => b.root.position)];
+  const free = !airborne && Math.abs(p.y - site.y) < .5 && !forest.nearRoad(x, z, 1.48) &&
+    !blocked(x, z, 1.49, site.y) && clearMeleePath(p, new THREE.Vector3(x, site.y, z)) &&
+    fitsRoom(site, walkingHeight, clear, nearbyWalls(x, z), occupied, 2.82) &&
+    !mapBuildings.some(b => b.built && Math.abs(x - b.x) < 1.5 + b.width / 2 && Math.abs(z - b.z) < 1.5 + b.depth / 2) &&
+    !(Math.abs(Math.abs(p.x - x) - 1.41) < .46 && Math.abs(Math.abs(p.z - z) - 1.41) < .46);
+  site.issue = free ? '' : 'buildBlocked';
+  return site;
+}
 function buildSite(type) {
+  if (type === 'annex') return extensionSite();
   if (type === 'window') return windowSite();
   const room = roomAt(player.position.x, player.position.z, player.position.y);
   if (type === 'camp' || (room && ['storage', 'wall', 'doorway', 'windowWall', 'rail'].includes(type))) {
@@ -2069,6 +2116,7 @@ function undoBuild() {
   buildHistory.pop();
   structures.delete(key);
   campsites.delete(piece);
+  annexes.delete(piece.marker);
   if (piece.chest) {
     chests.splice(chests.indexOf(piece.chest), 1);
     scene.remove(piece.group);
@@ -2101,7 +2149,7 @@ const strains = {
 function createPopulation() {
   const random = randomFor('infected');
   const sites = [
-    ['Z5', 32, -270], ['Z6', 0, -278], ['Z5', -32, -254], ['Z6', -22, 480],
+    ['Z5', city.x + 32, city.z], ['Z6', city.x, city.z - 8], ['Z5', city.x - 32, city.z + 16], ['Z6', -22, 480],
     ['Z5', 12, 473], ['Z6', -10, 234],
   ].map(([code, x, z], i) => ({ code, x, z, phase: i, kind: 'walker', priority: true }));
   // Reserve a few persistent encounters at actual walking heights. Random
@@ -2227,7 +2275,7 @@ function updatePopulation() {
     }
     mesh.scale.set(strain.width, strain.height, strain.width);
     zombies.push({ mesh, site, hp: strain.hp, biteTime: 0, nextBite: 0, elapsed: 0,
-      speed: strain.speed * (.93 + Math.random() * .14) });
+      speed: strain.speed * (.93 + randomFor('pace:' + population.indexOf(site))() * .14) });
   }
 }
 function removeZombieMesh(mesh) {
@@ -2246,6 +2294,7 @@ function removeZombieMesh(mesh) {
     part.material.dispose();
   });
 }
+const spawnRandom = randomFor('spawn');
 const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
   index % 3 === 0 && Math.abs(x) < worldLimit - 25 && Math.abs(z) < worldLimit - 25 &&
   !blocked(x, z, 1) && houseLots.some(house => Math.hypot(house.x - x, house.z - z) < 52)
@@ -2384,7 +2433,7 @@ function placePlayer() {
     return;
   }
   if (options.get('city') === 'market') {
-    player.position.set(-9, .08, -271);
+    player.position.set(city.x - 9, .08, city.z - 1);
     player.rotation.y = yaw = .85;
     pitch = .035;
     return;
@@ -2401,7 +2450,7 @@ function placePlayer() {
     pitch = -.04;
     return;
   }
-  let spawn = spawnPoints[Math.floor(Math.random() * spawnPoints.length)] || [0, 0];
+  let spawn = spawnPoints[Math.floor(spawnRandom() * spawnPoints.length)] || [0, 0];
   if (spawn === lastSpawn && spawnPoints.length > 1) {
     spawn = spawnPoints[(spawnPoints.indexOf(spawn) + 1) % spawnPoints.length];
   }
@@ -2441,6 +2490,7 @@ function reset() {
   walls.forEach(indexWall);
   structures.clear();
   campsites.clear();
+  annexes.clear();
   buildHistory.length = 0;
   for (const entry of [...doors, ...builtDoors]) {
     unboard(entry);
@@ -2495,9 +2545,11 @@ document.querySelector('#seed-form').addEventListener('submit', event => {
   location.assign(nextWorld.href);
 });
 const startButton = document.querySelector('#start');
-startButton.disabled = false;
 startButton.addEventListener('click', () => {
-  if (health <= 0) reset();
+  if (health <= 0) {
+    if (account) return location.reload();
+    reset();
+  }
   resumeGame();
 });
 document.addEventListener('pointerlockchange', () => {
@@ -2517,7 +2569,7 @@ document.addEventListener('mousemove', event => {
   pitch = THREE.MathUtils.clamp(pitch + event.movementY * .0025, -Math.PI / 2 + .025, Math.PI / 2 - .025);
 });
 document.addEventListener('keydown', event => {
-  if (event.target.id === 'seed-input') return;
+  if (event.target.id === 'seed-input' || event.target.closest?.('#profile-dialog')) return;
   if (devTools && (playing || openMenu) && event.code === 'F2') {
     event.preventDefault();
     if (event.repeat) return;
@@ -2587,6 +2639,7 @@ document.addEventListener('keydown', event => {
   }
   if (event.code === 'Digit3') equip('bat');
   if (event.code === 'Digit4') equip('crowbar');
+  if (buildMode && event.code === 'KeyP') setBuildMode('annex');
   if (buildMode && event.code === 'KeyR') buildRotation = (buildRotation + 1) % 4;
   if (buildMode && event.code === 'KeyX') setBuildMode(null);
 });
@@ -2757,7 +2810,7 @@ function damageZombie(zombie, damage) {
   mesh.visible = true;
   mesh.rotation.reorder('YXZ');
   playCharacterClip(mesh, 'Death', true);
-  corpses.push({ mesh, age: 0, base: mesh.position.y, startLean: mesh.rotation.x, side: Math.random() < .5 ? -1 : 1 });
+  corpses.push({ mesh, age: 0, base: mesh.position.y, startLean: mesh.rotation.x, side: randomFor('fall:' + population.indexOf(zombie.site))() < .5 ? -1 : 1 });
   if (corpses.length > 12) removeZombieMesh(corpses.shift().mesh);
   score += 10;
   scoreEl.textContent = score;
@@ -2970,7 +3023,7 @@ function update(timestamp) {
     } else if (buildMode) {
       const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
-      buildGhost.visible = issue !== 'needWindowWall';
+      buildGhost.visible = issue !== 'needWindowWall' && issue !== 'needExterior';
       buildGhost.position.set(x, y, z);
       buildGhost.rotation.y = rotation;
       ghostMaterial.color.setHex(!issue && wood >= cost ? 0xbce98c : 0xf78770);
@@ -3186,7 +3239,69 @@ window.addEventListener('resize', () => {
   updateRenderScale();
   renderer.setSize(innerWidth, innerHeight);
 });
+function snapshot() {
+  return captureWorld({
+    player: { position: player.position.toArray(), yaw, pitch, inventory, backpack, equipped, health,
+      wood, score, wave, vitals, mounted: !!mounted, airborne },
+    vehicles: bicycles, structures, history: buildHistory, loot: lootItems, trees: forest.trees,
+    chests, doors, population,
+  });
+}
+
+function resumeWorld(save) {
+  const saved = restoreWorld(save, {
+    loot: lootItems, population, chests, doors, history: buildHistory,
+    tree(index, hits) {
+      const tree = forest.trees[index];
+      for (let i = 0; i < hits; i++) forest.cutTree(tree);
+    },
+    door(door, [open, swing, strength, hits]) {
+      door.swing = swing;
+      setDoor(door, open);
+      if (strength) boardDoor(door, strength);
+      door.hits = hits;
+    },
+    build(site, history) {
+      const previous = site.type === 'window' && history.find(h => h.key === site.key && h.previous)?.previous;
+      createStructure(previous ? {...site, type: previous} : site);
+      const piece = structures.get(site.key);
+      if (previous) fitWindow(piece);
+      if (!site.level && site.type === 'floor') forest.clearPlot(site.x, site.z, BUILD_TILE / 2 + .3);
+      return piece;
+    },
+    park(i, x, z, angle) { parkBicycle(bicycles[i], x, z, angle); },
+  });
+  inventory.push(...saved.inventory);
+  wearPack(saved.backpack);
+  equipped = saved.equipped;
+  updateWood(saved.wood);
+  score = saved.score;
+  wave = saved.wave;
+  scoreEl.textContent = score;
+  waveEl.textContent = wave;
+  if (saved.health > 0) {
+    health = saved.health;
+    Object.assign(vitals, saved.vitals);
+    player.position.fromArray(saved.position);
+    const p = player.position;
+    if (saved.airborne) p.y = walkingHeight(p.x, p.z, p.y);
+    if (saved.mounted || blocked(p.x, p.z, .35, p.y)) {
+      const free = [1.25, -1.25, 2, -2].find(dx => canWalkAt(p.x + dx, p.z, p.y));
+      if (free) p.x += free;
+      else placePlayer();
+    }
+    player.rotation.y = yaw = saved.yaw;
+    pitch = saved.pitch;
+  }
+  showVitals();
+  updateWeapon();
+  updateHealth();
+  startLabel.textContent = 'Continue';
+}
 placePlayer();
+if (account?.state) resumeWorld(account.state);
+startSaving(snapshot);
 if (!exportingVillage) await updateModels(player.position);
 updateWood(0);
+startButton.disabled = false;
 update();

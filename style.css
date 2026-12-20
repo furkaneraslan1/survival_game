@@ -134,7 +134,7 @@
   border: 1px solid #596248;
   pointer-events: none;
 }
-#build-shortcuts { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+#build-shortcuts { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
 #build-shortcuts span {
   display: flex;
   justify-content: center;
@@ -347,3 +347,17 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
 #seed-input { width: 134px; }
 #seed-form button { cursor: pointer; color: #c3df82; }
 #seed-form button:hover { background: #435634; }
+
+#overlay { overflow: auto; padding-block: 24px; }
+#overlay .panel { margin-block: auto; }
+#profile-bar { color: #d3ddc7; font-size: 13px; margin: 10px 0; }
+#profile-bar strong, #profile-bar a { color: #d7efad; }
+#profile-bar button, #profile-dialog button { padding: 8px 12px; margin: 3px; font-size: 13px; letter-spacing: .02em; }
+#profile-bar button, #profile-close { background: #354332; color: #d6edac; }
+#profile-dialog { width: min(380px, 90vw); padding: 24px; color: #ebeddd; background: #19221e; border: 1px solid #617252; }
+#profile-dialog::backdrop { background: #040806b8; }
+#profile-dialog label, #profile-dialog input { display: block; margin: 8px 0; }
+#profile-dialog input { background: #101712; color: white; border: 1px solid #6e805f; padding: 10px; width: 100%; }
+#profile-dialog p { line-height: 1.5; color: #bfcdb6; font-size: 14px; }
+#profile-dialog #profile-error, #save-error { color: #ffbf91; }
+#save-error:not(:empty) { position: fixed; top: 15%; left: 12px; background: #121811; padding: 10px; z-index: 4; }

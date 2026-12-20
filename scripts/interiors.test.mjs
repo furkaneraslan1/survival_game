@@ -65,3 +65,16 @@ test('attackers must be close and separated from the target by the leaf', () => 
   assert.ok(!facingDoor(door, {...attacker, x: 1}, player));
   assert.ok(!facingDoor(door, {...attacker, z: 1}, player));
 });
+
+import { annexAt } from '../interiors.mjs';
+test('bay snaps outside all four walls, cannot float or chain from a bed', () => {
+  const home = { x:0, z:0, width:8, depth:6, enterable:true };
+  for (let i = 0; i < 4; i++) {
+    const yaw = i * Math.PI / 2;
+    const p = { x: Math.sin(yaw) * 8, z: Math.cos(yaw) * 8 };
+    const bay = annexAt([home], p, yaw, 3, 0);
+    assert.ok(Math.abs(bay.x) > 5.5 || Math.abs(bay.z) > 4.5);
+    assert.equal(annexAt([{...home,built:true}], p, yaw, 3, 0), undefined);
+  }
+  assert.equal(annexAt([home], {x:20,z:20}, 0, 3, 0), undefined);
+});

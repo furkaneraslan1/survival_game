@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomFor, cityPlan, villagePlan, shuffled } from '../generation.mjs';
+import { settlement, rooftop, randomFor, cityPlan, villagePlan, shuffled } from '../generation.mjs';
 
 test('replaying a seed reproduces independent streams', () => {
   const a = randomFor('forest', 'winter'), b = randomFor('forest', 'winter');
@@ -68,4 +68,63 @@ test('road bends vary between settlements without disconnecting the ends', () =>
   assert.equal(bend(0), 0);
   assert.equal(bend(1), 0);
   for (let i = 0; i < 100; i++) assert.ok(Math.abs(bend(i / 100)) <= 12);
+});
+
+import { districtPlan } from '../generation.mjs';
+
+test('district is reproducible with distinct civic lots and an entrance on each transit row', () => {
+  const centers = new Set();
+  for (let i = 0; i < 256; i++) {
+    const seed = 'district-' + i;
+    const layout = districtPlan(seed);
+    assert.deepEqual(layout, districtPlan(seed));
+    const {city, blocks, stations, hospital, police, pilot, demo} = layout;
+    centers.add(city.x + ',' + city.z);
+    assert.equal(new Set(stations.map(s => s.z)).size, 3);
+    assert.equal(new Set(stations.map(s => s.x)).size, 3);
+    for (const site of [...stations, hospital, police, pilot, demo]) {
+      assert.equal(blocks.flat().filter(v => v === site.code).length, 1);
+    }
+    assert.equal(new Set(blocks.flat().filter(Number.isInteger)).size, 21);
+    assert.equal(blocks.flat().length, city.halfWidth * city.halfDepth / 256);
+  }
+  assert.ok(centers.size > 45);
+});
+
+import { riverPlan } from '../generation.mjs';
+test('seeded channels vary and share transfer points with their branches', () => {
+  assert.notDeepEqual(riverPlan('a'), riverPlan('b'));
+  for (let i = 0; i < 256; i++) {
+    const r = riverPlan(i);
+    assert.deepEqual(r, riverPlan(i));
+    assert.ok(r.west.some(([z,x]) => z === 840 && x === 230));
+    assert.ok(r.east.some(([z,x]) => z === 100 && x === 1410));
+    assert.deepEqual([r.west[4][1], r.east[5][1], r.east[9][1]], r.cliffs);
+  }
+});
+
+test('roof fittings replay within the smallest apartment roof', () => {
+  const variants = new Set();
+  for (let i = 0; i < 128; i++) {
+    const parts = rooftop(i, 9, 7, 'winter');
+    assert.deepEqual(parts, rooftop(i, 9, 7, 'winter'));
+    variants.add(parts.length);
+    for (const p of parts) {
+      assert.ok(Math.abs(p.x) + p.w / 2 < 4.5 && Math.abs(p.z) + p.d / 2 < 3.5);
+    }
+  }
+  assert.equal(variants.size, 2);
+});
+
+test('villages move with their local street grid and preserve cellar alignment', () => {
+  const town = {id: 'saltmarsh', x: 1490, z: -1390};
+  const layouts = new Set();
+  for (let i = 0; i < 256; i++) {
+    const site = settlement(town, i);
+    assert.deepEqual(site, settlement(town, i));
+    assert.ok(site.x >= 1350 && site.x <= 1640 && Math.abs(site.z - town.z) <= 115);
+    assert.ok((site.x - town.x) % 5 === 0 && (site.z - town.z) % 5 === 0);
+    layouts.add(JSON.stringify(site));
+  }
+  assert.ok(layouts.size > 200);
 });

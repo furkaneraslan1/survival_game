@@ -78,7 +78,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target
   }
   ctx.fill();
   ctx.fillStyle = '#353b40';
-  ctx.fillRect(toMap(-city.halfWidth - 5), toMap(city.z - city.halfDepth - 5),
+  ctx.fillRect(toMap(city.x - city.halfWidth - 5), toMap(city.z - city.halfDepth - 5),
     (city.halfWidth * 2 + 10) * scale, (city.halfDepth * 2 + 10) * scale);
   ctx.strokeStyle = '#e3ddbc25';
   ctx.lineWidth = 1;

@@ -1,6 +1,7 @@
+import { districtLayout } from './generation.mjs';
 import { stationModel } from './station-studies.js';
 
-export const precinct = { x: 112, z: -318, width: 16, depth: 10.4, police: true, enterable: true, code: 'PD13' };
+export const precinct = { ...districtLayout.police, width: 16, depth: 10.4, police: true, enterable: true, code: 'PD13' };
 export const precinctFloor = .24;
 
 export function insidePrecinct(x, z) {

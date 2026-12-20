@@ -8,6 +8,7 @@ Last Watch (Son Nöbet) is a third-person zombie survival game set across a 3,60
 
 ```bash
 npm ci
+npm run db:local  # optional, requires PostgreSQL tools on PATH
 npm run dev
 ```
 
@@ -19,15 +20,28 @@ Use `$env:WORLD_SEED="winter"` in PowerShell before `npm test` to replay the bro
 
 ## Seeded worlds and shelters
 
-Try [a forest lodge in winter](http://127.0.0.1:5173/?shelter=4&seed=winter) or [the same lodge slot in 827](http://127.0.0.1:5173/?shelter=4&seed=827). **New world** rolls a fresh seed. **Load seed** replays a layout. The default seed is `827`. Progress lasts for the current run.
+On the [home screen](http://127.0.0.1:5173/), choose **Sign in / Register** to create a personal world. Each account gets a unique seed. The game saves every seven seconds during play and on pause. Press **Esc** and check **Save** before leaving. Guest sessions and preview links are temporary. Use **My world** to return from a preview.
 
-The seed controls hill profiles, village approach roads, forest placement, eight two-room lodges, residential plans, village basements, supply distribution and roaming infected spawns. Town centres, river routes, transit, shops, the starter apartment and civic landmarks keep their positions. City and village homes use compatible prebuilt plans. The player starts at a random road location unless a visit link specifies a destination.
+Compare [827](http://127.0.0.1:5173/?shelter=4&seed=827) and [winter](http://127.0.0.1:5173/?shelter=4&seed=winter). The seed controls river bends, waterfalls, hills, forest, twelve village locations and their approaches, lodges, city location and width, housing, rooftop fittings, transit, civic lots, loot and infected. Some anchors, including the three inner villages and river junctions, stay fixed. Replays assume the same generator version.
+
+![World maps for winter (left) and 827 (right)](assets/worlds.webp)
+
+### Account storage
+
+Run `npm run db:local` after reboot to start the development cluster in `~/.last-watch/pgdata` on port 55473. Alternatively set the server's `DATABASE_URL` before starting Vite. The database role needs permission to create the application's schema. Dev and preview serve `/api/world`. Static files alone support guest play only.
+
+PostgreSQL partitions saves by account across 16 partitions. Changes to trees, shelters and loot are grouped into 128 m regions. The browser sends changed sections and a revision number. If two tabs conflict, reload the stale tab. Run `npm run test:account` with a development database to verify persistence in a fresh browser context.
+
+### Construction
+
+![Adding a covered extension to a generated lodge](assets/covered-extension.webp)
 
 ![Generated lodge, reinforced entrance and sleeping area](assets/seeded-shelter.webp)
 
 | Control | Interaction |
 | --- | --- |
 | **B** | Fit partitions, doorways, rails, windows, beds and storage to the current floor. Look down to build closer. Use **R** to rotate. |
+| **P** while building | Aim at a clear exterior wall to attach a covered 3 m deck for 8 wood. Place storage on the deck. |
 | **0** while building | Select a shelter bed for 4 wood. The map shows BASE. Beds suppress new spawns within 7 m on the same level. Existing infected can still enter. |
 | **H** near a bed | Restore stamina for 5 food and 5 water when the area is clear. |
 | **E** / **F** at a door | Open or close with E. Reinforce a closed door for 2 wood with F. Remove the boards with F to recover 1 wood. Boards absorb six strikes before the latch takes three more. |
@@ -246,7 +260,7 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - Use **WASD** to move, **Shift** to sprint, **Space** to jump over low obstacles (12 stamina), and the **mouse** to look around. You start unarmed with an empty inventory. Find a melee weapon before attacking with **left-click**. Five zombie bites end the run unless you heal.
 - Press **E** to open doors and pick up items, **Tab** to open your inventory, and **M** to open the map. You can carry 3 items without a backpack, 6 with a small backpack, or 9 with a large one.
 - Press **E** near a bicycle to mount. Use **W** to pedal, **A/D** to steer, **S** to brake, **R** to reverse, and **Shift** for more speed. Slow down and press **E** to dismount. The map marks settlements, tree cover, and bicycles.
-- Follow the northern road into North City. The 60 blocks include six shops, Kuzey 17, three metro entrances, a hospital and 48 residential lots with 21 Quayside facades. Use **E** at the front doors. Three- to five-storey blocks have switchback stairs on the left. Visit [CT22](http://127.0.0.1:5173/?site=CT22) to try the five-storey layout.
+- Follow the northern road into North City. The 60 or 72 blocks include six shops, Kuzey 17, three metro entrances, a hospital, a police station and 48 or 60 residential lots with 21 Quayside facades. Use **E** at the front doors. Three- to five-storey blocks have switchback stairs on the left. Visit [CT22](http://127.0.0.1:5173/?site=CT22) to try the five-storey layout.
 - [Start at the backpack demo](http://127.0.0.1:5173/?city). Search the table on the right inside the first apartment. The apartment directly above it has a larger pack. Picking up a better backpack replaces the one on the survivor's back.
 - [Start at Kuzey 17](http://127.0.0.1:5173/?apartment=17) to try the two-storey apartment marked **17** on the map. Press **E** near the door, then walk down the hall, turn left and approach the stairs from the back wall. Expect more infected in the city. Infected paramedics spot you from farther away, while heavy workers take twice as much damage to kill as walkers. Howlers alert nearby infected for nine seconds. All infected walk, even at close range or when alerted. Fast cycling attracts nearby infected.
 - Food and water drain faster during exercise. At 25% or below, each slows movement independently. Sprinting depletes stamina in about 12.5 seconds. Walk or stand still until stamina reaches 35% to sprint again. Standing still recovers stamina faster.

@@ -1,6 +1,6 @@
-import { randomFor, terrainProfile, approachBend } from './generation.mjs';
+import { districtLayout, settlement, randomFor, terrainProfile, approachBend } from './generation.mjs';
 import { valleys, valleyAt, fallsClearing, streamX, streamWidth, groveStart, groveEnd } from './valleys.mjs';
-import { forestZone, soilBlend, roadCode } from './terrain-regions.mjs';
+import { forestZone, soilBlend, roadCode, visits } from './terrain-regions.mjs';
 import { regionTexture } from './region-textures.js';
 import { workshop, garages } from './workshop-site.js';
 import { planFarms, cellars, farmSteps } from './farm-homes.js';
@@ -15,7 +15,7 @@ import { firstRegionalTree, nearbyGrove, groundCover, trunkRadii } from './woodl
 import * as THREE from 'three';
 
 export const worldLimit = 1800;
-export const city = { id: 'harbor', x: 0, z: -270, block: 32, halfWidth: 160, halfDepth: 96 };
+export const city = districtLayout.city;
 export const woods = { id: 'woods', x: 0, z: 237 };
 // These sites follow the naturally level strips on either side of the road.
 const forestCamps = [[-730, -245], [715, -196], [-675, 250], [755, 220]];
@@ -44,7 +44,7 @@ const outerTowns = [
   { id: 'eastwatch', style: 'mill', x: 940, z: -854, connection: -944 },
   { id: 'willow', style: 'orchard', x: -940, z: 863, connection: 945 },
   { id: 'redhill', style: 'upland', x: 940, z: 926, connection: 825 },
-];
+].map(t => settlement(t));
 export const towns = [
   { id: 'pinecross', style: 'upland', x: -149, z: -126, connection: -52 },
   { id: 'eastgate', style: 'orchard', x: 149, z: 132, connection: 91 },
@@ -58,13 +58,13 @@ export const towns = [
   { id: 'saltmarsh', style: 'orchard', x: 1490, z: -1390, connection: -1480 },
   { id: 'foxden', style: 'upland', x: -1500, z: 1420, connection: 1510 },
   { id: 'sunvale', style: 'orchard', x: 1440, z: 1530, connection: 1450 },
-];
+].map(t => outerTowns.includes(t) ? t : settlement(t));
 export const bikeStops = [
   { x: 6, z: -424, yaw: 0, mountain: true },
   { x: -15, z: 507, yaw: 0, mountain: true },
   { x: 10, z: 3, yaw: -Math.PI / 2 },
-  { x: 5, z: city.z + 91, yaw: 0 },
-  { x: -5, z: city.z - 5, yaw: Math.PI },
+  { x: city.x + 5, z: city.z + 91, yaw: 0 },
+  { x: city.x - 5, z: city.z - 5, yaw: Math.PI },
   ...towns.map(({ x, z }) => ({ x: x + 4.8, z: z + 5, yaw: 0 })),
 ];
 export function insideFarm(x, z, margin = 0) {
@@ -88,16 +88,16 @@ for (const side of [-1, 1]) {
   }
 }
 roads.push({ highway: true, width: 8, points: sampleRoute(-108, city.z + 96, z =>
-  [roadCenter(-108) * (z - city.z - 96) / 66, z]) });
+  [THREE.MathUtils.lerp(city.x, roadCenter(-108), (z - city.z - 96) / (-204 - city.z)), z]) });
 roads.push({ highway: true, width: 7, points: sampleRoute(-1580, city.z - city.halfDepth, z =>
-  [roadCenter(z) * THREE.MathUtils.smoothstep(city.z - city.halfDepth - z, 0, 38), z]) });
+  [THREE.MathUtils.lerp(city.x, roadCenter(z), THREE.MathUtils.smoothstep(city.z - city.halfDepth - z, 0, 60)), z]) });
 for (let x = -city.halfWidth; x <= city.halfWidth; x += city.block) {
-  roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfDepth - 4, city.halfDepth + 4, d => [x, city.z + d]) });
+  roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfDepth - 4, city.halfDepth + 4, d => [city.x + x, city.z + d]) });
 }
 for (let z = -city.halfDepth; z <= city.halfDepth; z += city.block) {
-  roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfWidth - 4, city.halfWidth + 4, x => [x, city.z + z]) });
+  roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfWidth - 4, city.halfWidth + 4, x => [city.x + x, city.z + z]) });
 }
-roads.push({ width: 5, points: sampleRoute(-388, -368, z => [-64 + (-368 - z) * .55, z]) });
+roads.push({ width: 5, points: sampleRoute(-388, city.z - 96, z => [THREE.MathUtils.lerp(-53, city.x - 64, (z + 388) / (city.z + 292)), z]) });
 roads.push({ width: 4, points: sampleRoute(-24, 26, x => [x, 451]) });
 const farmTrail = new THREE.SplineCurve([[districtCenter(1, 52), 52], [41, 56], [40, 61.5], [36, 64], [30.65, 64.3]]
   .map(([x, z]) => new THREE.Vector2(x, z)));
@@ -118,6 +118,11 @@ for (const side of [0, 1]) {
 const links = towns.filter(t => Math.abs(t.x) > 400 && Math.abs(t.x) < 700);
 for (const { x, z } of links) {
   roads.push({ width: 5, points: sampleRoute(x + Math.sign(x) * 31, outerRoadX(Number(x > 0), z), px => [px, z]) });
+}
+// Allow 12 m of road bend and a 27 m shoulder beyond either endpoint.
+for (const town of towns) {
+  town.gradeMin = Math.min(town.z - 62, town.connection - 39);
+  town.gradeMax = Math.max(town.z + 62, town.connection + 39);
 }
 const bends = new Map(towns.map(t => [t, approachBend(t.id)]));
 function townRoadZ(town, x) {
@@ -228,7 +233,7 @@ function terrainHeight(x, z) {
   if (depth) return riverTerrain(x, z, 0) - depth;
   const main = THREE.MathUtils.smoothstep(Math.abs(x - roadCenter(z)), 28, 85);
   const district = THREE.MathUtils.smoothstep(Math.abs(x - districtCenter(Math.sign(x), z)), 27, 65);
-  let grade = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - city.halfWidth, Math.abs(z - city.z) - city.halfDepth), 10, 56);
+  let grade = THREE.MathUtils.smoothstep(Math.max(Math.abs(x - city.x) - city.halfWidth, Math.abs(z - city.z) - city.halfDepth), 10, 56);
   if (Math.abs(x) > 400) {
     for (const camp of forestCamps) {
       const distance = Math.max(Math.abs(x - camp[0]), Math.abs(z - camp[1]));
@@ -250,7 +255,7 @@ function terrainHeight(x, z) {
       grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(x - outerRoadX(side, z)), 6, 25));
   }
   for (const town of towns) {
-    if (Math.abs(z - town.z) > 145) continue;
+    if (z < town.gradeMin || z > town.gradeMax) continue;
     grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.max(Math.abs(x - town.x), Math.abs(z - town.z)), 44, 62));
     if ((x - roadCenter(town.connection)) * Math.sign(town.x) > -5 &&
         (x - town.x) * Math.sign(town.x) < 7) {
@@ -270,6 +275,7 @@ function terrainHeight(x, z) {
 }
 
 export function surface(color, detail = 'grain', repeat = 1) {
+  const paintRandom = randomFor('texture:' + color + detail);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d');
@@ -292,7 +298,7 @@ export function surface(color, detail = 'grain', repeat = 1) {
   }
   if (detail === 'soil') {
     for (let i = 0; i < 180; i++) {
-      const radius = 2 + Math.random() * 11, x = Math.random() * 128, y = Math.random() * 128;
+      const radius = 2 + paintRandom() * 11, x = paintRandom() * 128, y = paintRandom() * 128;
       const patch = ctx.createRadialGradient(x, y, 0, x, y, radius);
       patch.addColorStop(0, i % 2 ? '#b8a57535' : '#332f1f48');
       patch.addColorStop(1, '#00000000');
@@ -302,7 +308,7 @@ export function surface(color, detail = 'grain', repeat = 1) {
   }
   for (let i = 0; i < 3200; i++) {
     ctx.fillStyle = i % 2 ? '#151b162d' : '#eddfc321';
-    ctx.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 1 + Math.random() * 2);
+    ctx.fillRect(paintRandom() * 128, paintRandom() * 128, 1 + paintRandom() * 3, 1 + paintRandom() * 2);
   }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -503,6 +509,7 @@ export function addLandscape(scene, assets, templates) {
     ruinLots.some(([rx, rz]) => Math.abs(x - rx) < 3.8 && Math.abs(z - rz) < 3.3) ||
     (Math.abs(x - marketSquare.x) < marketSquare.width / 2 && Math.abs(z - marketSquare.z) < marketSquare.depth / 2);
 
+  const arrivals = Object.values(visits);
   const vegetation = [];
   const regions = new Map();
   const species = [assets.tree_pineTallA_detailed, assets.tree_pineTallB_detailed, assets.tree_oak];
@@ -562,6 +569,7 @@ export function addLandscape(scene, assets, templates) {
     const kind = random() < (z > 140 ? .35 : .56) + patch * .32 ? 2 : i % 2;
     const valley = valleyAt(x, z);
     if (valley && fallsClearing(valley, x, z)) continue;
+    if (arrivals.some(([a, b]) => Math.abs(a - x) < 2 && Math.abs(b - z) < 2)) continue;
     if (creekDepth(x, z) > .015 || nearFalls(x, z) || Math.hypot(x - (creekX(237) - 6.5), z - 237) < 1.5) continue;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
     if (!treeCells.has(cell)) treeCells.set(cell, []);

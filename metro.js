@@ -1,3 +1,4 @@
+import { districtLayout } from './generation.mjs';
 import * as THREE from 'three';
 import { stationModel, stationTexture } from './station-studies.js';
 
@@ -14,11 +15,7 @@ const railDrop = 1.19;
 // The MT11 mesh is 56 m long. Its south wall meets the original landing.
 const centerNorth = 26.9;
 export const stationLength = centerNorth + 27.5;
-export const stations = [
-  { x: -112, z: -318, code: 'M1' },
-  { x: 112, z: -222, code: 'M2' },
-  { x: 16, z: -254, code: 'M3' },
-];
+export const stations = districtLayout.stations.map(s => ({ ...s }));
 export function stationAt(position) {
   if (!underground(position)) return;
   return stations.find(s => Math.abs(position.x - s.x) < halfStation + .2 &&

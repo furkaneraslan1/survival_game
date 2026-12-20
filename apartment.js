@@ -1,8 +1,8 @@
+import { districtLayout } from './generation.mjs';
 import * as THREE from 'three';
 import { batchVillageParts, villageSurface } from './village-models.js';
-import { city } from './landscape.js';
 
-export const block17 = { x: city.x - city.block / 2, z: city.z + city.block * 2.5 };
+export const block17 = districtLayout.pilot;
 
 function numberPlate() {
   const canvas = document.createElement('canvas');
