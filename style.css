@@ -71,16 +71,6 @@
 .asset-credit { margin-top: 12px; color: #aab7a5; font-size: 11px; }
 .asset-credit a { color: inherit; }
 #start #start-label { margin-left: 0; }
-.languages { display: flex; gap: 8px; }
-.languages button {
-  margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #adba9a67;
-  color: #eceddf;
-  background: #252e26bc;
-  letter-spacing: .04em;
-}
-.languages button[aria-pressed="true"] { background: #c3df82; color: #192117; }
 #world-map { border-color: #80785a; }
 #resources {
   position: absolute;

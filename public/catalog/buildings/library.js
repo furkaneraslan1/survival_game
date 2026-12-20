@@ -2,7 +2,7 @@ import { models, designs } from './catalog.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-let en = params.get('lang') === 'en';
+const en = true;
 const t = value => Array.isArray(value) ? value[Number(en)] : value;
 const labels = {
   real:['Gerçekçi yapılar','Realistic assets'],
@@ -198,7 +198,6 @@ function render() {
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = label(el.dataset.i));
   $('interaction').setAttribute('aria-label', label('any'));
   $('sort').setAttribute('aria-label', label('sort'));
-  $('lang').textContent = en ? 'TR' : 'EN';
   $('query').placeholder = en ? 'Search name or code' : 'İsim veya kod ara';
   $('heading').textContent = label(view);
   $('help').textContent = label(['unity','glb'].includes(view) ? 'newHelp' : view + 'Help');
@@ -246,7 +245,6 @@ function render() {
 }
 $('library').onclick = () => switchView('live');
 $('selection').onclick = $('view').onclick = () => switchView('saved');
-$('lang').onclick = () => { en = !en; render(); };
 $('interaction').onchange = $('sort').onchange = $('query').oninput = render;
 $('reset').onclick = () => switchView(view);
 $('dialog').onclose = () => $('content').replaceChildren();

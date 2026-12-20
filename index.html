@@ -1,116 +1,114 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Son Nöbet</title>
+  <title>Last Watch</title>
   <link rel="icon" href="/assets/watch.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div id="bite-flash" aria-hidden="true"></div>
   <div id="hud">
-    <div class="brand" data-text="title">Son Nöbet</div>
-    <div class="stats"><div><small data-text="health">Can</small><strong id="health">100</strong><progress id="health-bar" data-label="health" max="100" value="100"></progress></div><div><small data-text="score">Skor</small><strong id="score">0</strong></div><div><small data-text="wave">Dalga</small><strong id="wave">1</strong></div></div>
+    <div class="brand" data-text="title">Last Watch</div>
+    <div class="stats"><div><small data-text="health">Health</small><strong id="health">100</strong><progress id="health-bar" data-label="health" max="100" value="100"></progress></div><div><small data-text="score">Score</small><strong id="score">0</strong></div><div><small data-text="wave">Wave</small><strong id="wave">1</strong></div></div>
   </div>
   <canvas id="minimap" width="320" height="320" data-label="minimap"></canvas>
   <div id="vitals">
-    <label><span data-text="hunger">Tokluk</span><progress id="hunger" max="100" value="100"></progress></label>
-    <label><span data-text="thirst">Su</span><progress id="thirst" max="100" value="100"></progress></label>
-    <label><span data-text="stamina">Dayanıklılık</span><progress id="stamina" max="100" value="100"></progress></label>
+    <label><span data-text="hunger">Food</span><progress id="hunger" max="100" value="100"></progress></label>
+    <label><span data-text="thirst">Water</span><progress id="thirst" max="100" value="100"></progress></label>
+    <label><span data-text="stamina">Stamina</span><progress id="stamina" max="100" value="100"></progress></label>
     <strong id="condition" role="status"></strong>
   </div>
-  <div id="crosshair"></div><div id="interaction"></div><div id="weapon-display"><span data-text="weapon">Silah</span> <strong id="weapon">Silahsız</strong> <span>1–4</span></div>
-  <div id="resources"><span data-text="wood">Odun</span> <strong id="wood-count">0</strong></div>
+  <div id="crosshair"></div><div id="interaction"></div><div id="weapon-display"><span data-text="weapon">Weapon</span> <strong id="weapon">Unarmed</strong> <span>1–4</span></div>
+  <div id="resources"><span data-text="wood">Wood</span> <strong id="wood-count">0</strong></div>
   <div id="notice" role="status"></div>
   <div id="build-strip">
     <div id="build-shortcuts"></div>
     <div id="build-caption"></div>
   </div>
-  <div id="hint">WASD <span data-text="move">Hareket</span> · Shift <span data-text="sprint">Koş</span> · Space <span data-text="jump">Zıpla</span> · <b data-text="leftClick">Sol tık</b> <span data-text="attack">Saldır</span> · E <span data-text="interact">Etkileşim</span> · Tab <span data-text="inventory">Envanter</span> · M <span data-text="map">Harita</span> · B <span data-text="build">İnşa et</span></div>
+  <div id="hint">WASD <span data-text="move">Move</span> · Shift <span data-text="sprint">Sprint</span> · Space <span data-text="jump">Jump</span> · <b data-text="leftClick">Left click</b> <span data-text="attack">Attack</span> · E <span data-text="interact">Interact</span> · Tab <span data-text="inventory">Inventory</span> · M <span data-text="map">Map</span> · B <span data-text="build">Build</span></div>
   <div id="overlay">
     <div class="panel">
-      <div class="languages" role="group" aria-label="Dil / Language">
-        <button type="button" data-language="tr" lang="tr">Türkçe</button>
-        <button type="button" data-language="en" lang="en">English</button>
-      </div>
-      <h1 data-text="title">Son Nöbet</h1>
+      <h1 data-text="title">Last Watch</h1>
       <p id="message"></p>
-      <button id="start" disabled><span id="start-label">Oyuna başla</span><span aria-hidden="true">→</span></button>
-      <a class="model-library" href="./?barinak" data-text="shelterPicker">Barınak seçimi</a>
-      <a class="model-library" href="./secim.html" target="_blank" rel="noopener"><span data-text="modelLibrary">Model arşivi</span> ↗</a>
-      <div class="instructions"><span data-text="mouse">Fare</span> · <span data-text="look">Bakış</span></div>
+      <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
+      <a class="model-library" href="./?roster">Infected field guide ↗</a>
+      <a class="model-library" href="./?barinak" data-text="shelterPicker">Shelter selection</a>
+      <a class="model-library" href="./secim.html" target="_blank" rel="noopener"><span data-text="modelLibrary">Model library</span> ↗</a>
+      <div class="instructions"><span data-text="mouse">Mouse</span> · <span data-text="look">Look</span></div>
       <div class="asset-credit">
         <a href="https://mcpato.itch.io/abandoned-farm-psx-environment-asset" target="_blank" rel="noopener">Abandoned Farm · McPato</a>
-        · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <span data-text="adapted">Uyarlandı</span>
+        · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <span data-text="adapted">Adapted</span>
       </div>
     </div>
   </div>
   <section id="field-menu" class="hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
     <div class="field-panel">
       <header class="field-header">
-        <h2 id="menu-title">Envanter</h2>
+        <h2 id="menu-title">Inventory</h2>
         <div class="field-nav">
-          <button id="show-inventory" type="button"><span data-text="inventory">Envanter</span> <kbd>Tab</kbd></button>
-          <button id="show-map" type="button"><span data-text="map">Harita</span> <kbd>M</kbd></button>
-          <button id="show-build" type="button"><span data-text="build">İnşa et</span> <kbd>B</kbd></button>
-          <button id="resume" type="button" data-text="resume">Oyuna dön</button>
+          <button id="show-inventory" type="button"><span data-text="inventory">Inventory</span> <kbd>Tab</kbd></button>
+          <button id="show-map" type="button"><span data-text="map">Map</span> <kbd>M</kbd></button>
+          <button id="show-build" type="button"><span data-text="build">Build</span> <kbd>B</kbd></button>
+          <button id="resume" type="button" data-text="resume">Resume game</button>
         </div>
       </header>
       <div id="storage-view" class="hidden">
         <div class="storage-columns">
           <section>
-            <h3><span data-text="chestContents">Sandık</span><span id="chest-count"></span></h3>
+            <h3><span data-text="chestContents">Chest</span><span id="chest-count"></span></h3>
             <div id="chest-items" class="storage-list"></div>
           </section>
           <section>
-            <h3><span data-text="inventory">Envanter</span><span id="pack-count"></span></h3>
+            <h3><span data-text="inventory">Inventory</span><span id="pack-count"></span></h3>
             <div id="pack-items" class="storage-list"></div>
           </section>
         </div>
         <p id="chest-message" role="status"></p>
       </div>
       <div id="inventory-view">
-        <div class="inventory-meta"><span id="pack-name">Çanta yok</span><strong id="slot-count">1 / 3</strong></div>
+        <div class="inventory-meta"><span id="pack-name">No backpack</span><strong id="slot-count">1 / 3</strong></div>
         <div id="inventory-vitals" class="inventory-meta"></div>
         <div id="inventory-slots" data-label="slots"></div>
         <div id="item-detail" class="inventory-meta">
           <span id="selected-item"></span>
-          <button id="use-item" type="button" data-text="useBandage" hidden>Bandajı kullan</button>
+          <button id="use-item" type="button" data-text="useBandage" hidden>Use bandage</button>
         </div>
       </div>
       <div id="map-view" class="hidden">
         <canvas id="world-map" width="640" height="640" data-label="mapLabel"></canvas>
         <div class="map-legend">
-          <span class="legend-you" data-text="position">Konumun</span>
-          <span class="legend-house" data-text="enterable">Girilebilir ev</span>
-          <span class="legend-ruin" data-text="ruin">Harabe</span>
-          <span class="legend-market" data-text="market">Pazar meydanı</span>
-          <span class="legend-farm" data-text="farm">Terk edilmiş çiftlik</span>
-          <span class="legend-police" data-text="policeLabel">Karakol</span>
-          <span class="legend-hospital" data-text="hospitalLabel">Hastane</span>
-          <span class="legend-bunker" data-text="bunkerLabel">Sığınak</span>
+          <span class="legend-you" data-text="position">Your position</span>
+          <span class="legend-house" data-text="enterable">Enterable building</span>
+          <span class="legend-ruin" data-text="ruin">Ruin</span>
+          <span class="legend-market" data-text="market">Market square</span>
+          <span class="legend-farm" data-text="farm">Abandoned farm</span>
+          <span class="legend-police" data-text="policeLabel">Police station</span>
+          <span class="legend-hospital" data-text="hospitalLabel">Hospital</span>
+          <span class="legend-bunker" data-text="bunkerLabel">Bunker</span>
           <span class="legend-metro" data-text="metroLabel">Metro</span>
-          <span class="legend-bike" data-text="bicycle">Bisiklet</span>
-          <span class="legend-cellar" data-text="cellarHut">Bodrumlu baraka</span>
-          <span class="legend-falls" data-text="waterfall">Şelale</span>
-          <span class="legend-clearing" data-text="clearing">İnşa alanı</span>
-          <span class="legend-structure" data-text="construction">Yaptığın yapı</span>
+          <span class="legend-bike" data-text="bicycle">Bicycle</span>
+          <span class="legend-cellar" data-text="cellarHut">Hut with cellar</span>
+          <span class="legend-falls" data-text="waterfall">Waterfall</span>
+          <span class="legend-clearing" data-text="clearing">Building site</span>
+          <span class="legend-structure" data-text="construction">Your structure</span>
         </div>
       </div>
       <div id="build-view" class="hidden">
         <div class="inventory-meta">
-          <span data-text="choosePart">Yapı parçası seç</span>
-          <button type="button" id="undo-build"><span data-text="undo">Geri al</span> <kbd>Z</kbd></button>
+          <span data-text="choosePart">Choose a building piece</span>
+          <button type="button" id="undo-build"><span data-text="undo">Undo</span> <kbd>Z</kbd></button>
           <strong id="build-wood"></strong>
         </div>
         <div id="build-options"></div>
-        <p class="build-help" data-text="buildHelp"></p>
+        <p class="build-help" data-text="buildHelp">Click to place. R rotates, X cancels. Look down to build closer. Floors over water include posts. Extend floors from the top of stairs. Fit windows into plain walls or openings. Roofs need two opposite walls.</p>
       </div>
     </div>
   </section>
   <script type="module">
-    if (new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
+    if (new URLSearchParams(location.search).has('roster')) import('./infected-guide.js');
+    else if (new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
     else if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
     else if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
     else import('./main.js');

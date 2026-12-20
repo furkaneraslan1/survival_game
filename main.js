@@ -1,3 +1,4 @@
+import { appearance } from './infected-kit.js';
 import { workshopVisits, workshopFloor, addWorkshop, addGarages, workshop, garages, bays } from './workshop-site.js';
 import { addFarm, addFarmCellars, updateFarmDetails, farmBasement, farmInside, farmFloor, farmSteps, farmVisits } from './farm-homes.js';
 import { atCliff, creekDepth, creekX, falls, ledges, riverZ, waterLevel } from './creek.js';
@@ -1213,13 +1214,6 @@ function updateStartScreen() {
   message.textContent = t(screen, screen === 'death' ? score : undefined);
   startLabel.textContent = t({ intro: 'start', pause: 'resume', death: 'retry' }[screen]);
 }
-for (const choice of document.querySelectorAll('[data-language]')) {
-  choice.addEventListener('click', () => {
-    applyLanguage(choice.dataset.language);
-    updateStartScreen();
-    weaponEl.textContent = t(equipped || 'unarmed');
-  });
-}
 applyLanguage();
 updateStartScreen();
 weaponEl.textContent = t(equipped || 'unarmed');
@@ -1882,6 +1876,7 @@ function createPopulation() {
   function guard(x, z, y = 0, medic = false) {
     if (blocked(x, z, .4, y)) return;
     sites.push({ x, z, y, medic, priority: true, phase: sites.length,
+      look: medic ? 1 : [0,6,2,4][sites.length % 4],
       kind: medic ? 'medic' : 'walker' });
   }
   for (const stop of stations) {
@@ -1911,6 +1906,7 @@ function createPopulation() {
       woods.z + (Math.floor(i / 3) - 1) * 60, 8]),
     [-45, -33, 8], [36, 24, 8], [18, -9, 9], [-27, 48, 8],
   ];
+  const nextLook = { walker:0, brute:0, howler:0, ambusher:0 };
   for (const [cx, cz, count] of areas) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -1922,7 +1918,7 @@ function createPopulation() {
       const roll = Math.random();
       if (metroStair(x, z) || guards.some(s => Math.abs(s.x - x) < 2 && Math.abs(s.z - z) < 2)) continue;
       const kind = roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
-      sites.push({ x, z, phase: angle, kind, medic: false, active: false, dead: false });
+      sites.push({ x, z, phase: angle, kind, look:appearance(kind,nextLook[kind]++), medic: false, active: false, dead: false });
     }
   }
   return sites;
@@ -1970,9 +1966,10 @@ function updatePopulation() {
   for (const { site } of nearby) {
     if (zombies.length >= limit) break;
     if (blocked(site.x, site.z, .35, site.y)) continue;
-    const variant = site.code ? siteInfected(site.code, characterKit) : null;
+    const variant = site.code ? siteInfected(site.code, characterKit) : characterKit.infected[site.look] ?? null;
     if (variant === undefined) continue;
     const mesh = person(true, site.medic, variant);
+    mesh.userData.infectedId = variant?.profile?.id;
     mesh.name = site.code || (site.medic ? 'UNI3' : 'UNI2');
     if (site.y < -7) undergroundRoots.add(mesh);
     mesh.position.set(site.x, site.y ?? elevation(site.x, site.z), site.z);
@@ -1983,7 +1980,7 @@ function updatePopulation() {
       rig.kind = site.kind;
       rig.active.time = site.phase % rig.active.getClip().duration;
       const tint = { howler: 0xff5c42, ambusher: 0x7b9877, brute: 0x98736d }[site.kind];
-      if (tint) rig.model.traverse(node => {
+      if (tint && !variant?.profile) rig.model.traverse(node => {
         if (!node.isMesh || !/shirt|jeans|trousers|vest|jacket/i.test(node.material.name)) return;
         node.material = node.material.clone();
         node.material.color.multiply(new THREE.Color(tint));

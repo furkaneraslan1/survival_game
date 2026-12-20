@@ -1,3 +1,5 @@
+import { prepareInfected } from './infected-kit.js';
+import infectedUrl from './assets/infected-kit.glb?url';
 import * as THREE from 'three';
 import motionUrl from './assets/selected-motions.json?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -28,6 +30,10 @@ const modelDimensions = new WeakMap();
 
 export async function loadCharacterKit() {
   const loader = new GLTFLoader();
+  const equipment = loader.loadAsync(infectedUrl).catch(error => {
+    console.warn('Using standard infected', error);
+    return null;
+  });
   const motionsReady = fetch(motionUrl).then(response => response.json()).catch(error => {
     console.warn('Using bundled animations', error);
     return {};
@@ -58,6 +64,8 @@ export async function loadCharacterKit() {
       console.warn('Using bundled survivor animations', error);
     }
   }
+  const pack = await equipment;
+  kit.infected = pack ? prepareInfected(kit, pack) : [];
   return kit;
 }
 
@@ -70,6 +78,7 @@ export function updateInfectedDetail(actor, distanceSq) {
   if (tier === detail.tier) return;
   detail.tier = tier;
   for (const node of detail.fine) node.visible = tier === 0;
+  for (const node of detail.gear) node.visible = tier < 2;
   for (const node of detail.surfaces) node.castShadow = tier < 2;
 }
 
@@ -84,7 +93,7 @@ export function addCharacterModel(actor, gltf, zombie) {
   let hand, knife, upperArm, forearm;
   const left = {};
   const legs = [{}, {}];
-  const surfaces = [], fine = [];
+  const surfaces = [], fine = [], gear = [];
   const smallPart = /^(Mouth|Skin details|Eyebrows|Eyelashes|Teeth|Tongue|Jeans topstitch|Epaulettes|Reflective vest binding|Resort shirt white buttons|Sneaker laces)$/;
   model.traverse(node => {
     const name = canonical(node.name);
@@ -105,6 +114,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (node.isMesh) {
       if (zombie && node.visible) {
         surfaces.push(node);
+        if (node.userData.infectedGear) gear.push(node);
         if (smallPart.test(node.material.name)) fine.push(node);
       }
       node.userData.sharedCharacterMesh = true;
@@ -121,7 +131,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name && !clips.has(name)) clips.set(name, clip);
   }
   const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false };
-  if (zombie) rig.detail = { surfaces, fine, tier: 0 };
+  if (zombie) rig.detail = { surfaces, fine, gear, tier: 0 };
   rig.spine = model.getObjectByName('Spine');
   rig.head = model.getObjectByName('Head');
   rig.suit = suit;

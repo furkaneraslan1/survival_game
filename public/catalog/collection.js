@@ -35,7 +35,7 @@ const labels = {
 const key = 'last-watch.collection.v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
-let lang = saved.lang === 1 ? 1 : 0;
+const lang = 1;
 const t = value => Array.isArray(value) ? value[lang] : value;
 const label = id => t(labels[id]);
 const category = { FBV: 'homes', MYSUG: 'below', ZK: 'people', D: 'nature', T: 'vehicle', WEL: 'loot', ICP: 'props' };
@@ -190,7 +190,6 @@ function translate() {
   document.documentElement.lang = lang ? 'en' : 'tr';
   document.title = label('brand') + ' · ' + label('library');
   for (const node of document.querySelectorAll('[data-i]')) node.textContent = label(node.dataset.i);
-  $('lang').textContent = lang ? 'TR' : 'EN';
   $('query').placeholder = label('query');
   const status = $('status').value || 'any';
   $('status').replaceChildren(...Object.entries(statuses).map(([id, name]) => new Option(t(name), id)));
@@ -209,7 +208,6 @@ $('tested').onclick = () => { tested = !tested; render(); };
 $('selection').onclick = $('view').onclick = () => browse('all', true);
 $('library').onclick = $('reset').onclick = () => browse();
 $('close').onclick = () => $('dialog').close();
-$('lang').onclick = () => { lang = 1 - lang; persist(); translate(); };
 $('copy').onclick = async () => {
   const lines = chosen().filter(m => picks.get(m.code)).map(m => m.code + ' — ' + picks.get(m.code));
   const text = [chosen().map(m => m.code).join(' + '), ...lines].join('\n');

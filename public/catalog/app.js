@@ -77,10 +77,9 @@ categories.X = dictionary.own;
 let state = {};
 try {
   state = JSON.parse(localStorage.getItem(storageKey)) || {};
-  if (state.language === undefined && localStorage.getItem('son-nobet-language') === 'en') state.language = 1;
 } catch {}
 const notes = state.notes || {};
-let language = state.language === 1 ? 1 : 0;
+const language = 1;
 const text = key => dictionary[key][language];
 const number = n => n.toLocaleString(language ? 'en-US' : 'tr-TR');
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
@@ -258,7 +257,6 @@ function translate() {
   document.documentElement.lang = language ? 'en' : 'tr';
   document.title = text('brand') + ' · ' + text('library');
   for (const node of document.querySelectorAll('[data-i]')) node.textContent = text(node.dataset.i);
-  $('lang').textContent = language ? 'TR' : 'EN';
   $('query').placeholder = text('search');
   $('query').setAttribute('aria-label', text('search'));
   $('collection').textContent = text(scoped ? 'full' : 'farm');
@@ -355,7 +353,6 @@ $('status').onchange = e => {
 };
 $('sort').onchange = e => { sort = e.target.value; render(); };
 $('animated').onclick = () => { animated = !animated; render(); };
-$('lang').onclick = () => { language = 1 - language; save(); translate(); };
 $('copy').onclick = async () => {
   const codes = pickCodes().map(c => {
     const id = c[0] === 'X' ? c + ' ' + byCode.get(c).url : c;

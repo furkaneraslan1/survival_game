@@ -3,11 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const en = new URLSearchParams(location.search).get('lang') === 'en';
 const model = './catalog/buildings/RW01.glb';
 document.body.replaceChildren();
-document.title = en ? 'RW01 • Forest workshop' : 'RW01 • Orman atölyesi';
-document.documentElement.lang = en ? 'en' : 'tr';
+document.title = 'RW01 • Forest workshop';
+document.documentElement.lang = 'en';
 const styles = document.createElement('style');
 styles.textContent = `
 body { margin:0; background:#252c29; font:14px system-ui; color:#f2f1e8 }
@@ -50,7 +49,7 @@ function link(parent, url, text) {
   parent.append(a);
   return a;
 }
-link(header,'./binalar.html?view=real&lang=' + (en?'en':'tr'),en?'Library':'Kütüphane');
+link(header,'./binalar.html?view=real','Library');
 const sun = new T.DirectionalLight(0xffdfaa,3.65);
 sun.position.set(-5,8,6);
 sun.castShadow = true;
@@ -93,20 +92,20 @@ function view(interior) {
   controls.update();
   resize();
 }
-function button(id,tr,english,action) {
+function button(id,english,action) {
   const b = document.createElement('button');
   b.id = id;
-  b.textContent = en ? english : tr;
+  b.textContent = english;
   b.onclick = action;
   footer.append(b);
   return b;
 }
-button('outside','Dışarı','Exterior',()=>view(false));
-button('inside','İçeri','Interior',()=>view(true));
-function toggle(id,tr,english,axis,angle) {
+button('outside','Exterior',()=>view(false));
+button('inside','Interior',()=>view(true));
+function toggle(id,english,axis,angle) {
   const part = building.getObjectByName(id);
   let frame, open = false;
-  const b = button(id,tr,english,()=>{
+  const b = button(id,english,()=>{
     if (id === 'Lid' && !inside) view(true);
     open = !open;
     b.setAttribute('aria-pressed',open);
@@ -122,8 +121,8 @@ function toggle(id,tr,english,axis,angle) {
     frame = requestAnimationFrame(move);
   });
 }
-toggle('Door','Kapı','Door','y',-1.63);
-toggle('Lid','Sandık','Chest','x',-1.62);
-link(footer,model,en?'Download GLB':'GLB indir').download = 'RW01.glb';
+toggle('Door','Door','y',-1.63);
+toggle('Lid','Chest','x',-1.62);
+link(footer,model,'Download GLB').download = 'RW01.glb';
 window.addEventListener('resize',resize);
 view(false);

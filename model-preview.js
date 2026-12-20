@@ -54,5 +54,5 @@ try {
   renderer.domElement.dataset.ready = 'true';
 } catch (error) {
   console.error(error);
-  document.body.textContent = 'Model yüklenemedi / Model unavailable';
+  document.body.textContent = 'Model unavailable';
 }

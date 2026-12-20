@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const shops = [
-  ['KIYI', 'MARKET', '#25574c'],
-  ['ŞİFA', 'ECZANE  /  PHARMACY', '#932f27'],
-  ['DEMİR', 'HIRDAVAT  /  TOOLS', '#8b5026'],
-  ['FIRIN 32', 'EKMEK  /  BAKERY', '#743c31'],
-  ['İSKELE', 'KAFE  /  COFFEE', '#214b58'],
-  ['ROTA', 'BİSİKLET  /  CYCLES', '#334568'],
+  ['COAST', 'MARKET', '#25574c'],
+  ['HEALTH', 'PHARMACY', '#932f27'],
+  ['IRON', 'HARDWARE', '#8b5026'],
+  ['LOAF 32', 'BAKERY', '#743c31'],
+  ['PIER', 'COFFEE', '#214b58'],
+  ['ROUTE', 'CYCLES', '#334568'],
 ];
 
 // All shop names, hospital markings and street numbers share one texture.
@@ -16,8 +16,8 @@ export function streetSigns(parent) {
   canvas.width = 1024;
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
-  const labels = [...shops, ['ACİL', 'HASTANE  /  HOSPITAL', '#a63029'],
-    ['KUZEY', 'LİMAN  /  PORT', '#234359']];
+  const labels = [...shops, ['ER', 'HOSPITAL', '#a63029'],
+    ['NORTH', 'PORT', '#234359']];
   labels.forEach(([name, line, color], i) => {
     ctx.save();
     ctx.translate(0, i * 128);

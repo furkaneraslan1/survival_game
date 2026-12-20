@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 // Appended to the served module in this browser only. Exercise the game's real
 // placement, movement and collision code without shipping test controls.
 async function scenario() {
+  const looks = new Set(population.map(site => site.look).filter(Number.isInteger));
   const encounters = population.filter(site => site.priority && !site.code);
   population.length = 0;
   const results = [];
@@ -501,6 +502,28 @@ async function scenario() {
     check(clipIs(actor, 'Death'), 'AN13 infected death');
     removeZombieMesh(actor);
   }
+  check(looks.size === 10, 'All ten infected variants spawn');
+  check(characterKit.infected.length === 10, 'Complete infected kit');
+  for (const template of characterKit.infected) {
+    const actor = person(true, false, template);
+    const rig = actor.userData.characterRig;
+    const id = template.profile.id;
+    check(rig.detail.gear.length === 2, id + ' attached equipment');
+    for (const name of ['Idle', 'Walk', 'Idle_Attack', 'Hit', 'Death']) {
+      playCharacterClip(actor, name, !['Walk', 'Idle'].includes(name));
+      sampleCharacterPose(rig, .16);
+      const base = characterKit[template.profile.base].animations.find(clip => clip.name === name);
+      const head = clip => clip.tracks.find(track => track.name === 'Head.quaternion');
+      check(head(rig.active.getClip()).values !== head(base).values, id + ' layered ' + name);
+      check(rig.name === name && rig.active.isRunning() &&
+        Number.isFinite(rig.head.getWorldPosition(new THREE.Vector3()).y), id + ' ' + name);
+    }
+    updateInfectedDetail(actor, 25 ** 2);
+    check(rig.detail.gear.every(node => !node.visible), id + ' distant equipment');
+    updateInfectedDetail(actor, 0);
+    check(rig.detail.gear.every(node => node.visible), id + ' close equipment');
+    removeZombieMesh(actor);
+  }
   return results;
 }
 
@@ -521,10 +544,11 @@ try {
       scenario.toString();
     await route.fulfill({ response, body });
   });
+  await page.addInitScript(() => localStorage.setItem('son-nobet-language', 'tr'));
   await page.goto(server.resolvedUrls.local[0] + '?creek&build');
   await page.waitForFunction(() => window.scenario);
-  assert.equal(await page.locator('#undo-build span').textContent(), 'Geri al');
-  await page.locator('[data-language="en"]').click();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.equal(await page.locator('[data-language]').count(), 0);
   assert.equal(await page.locator('#undo-build span').textContent(), 'Undo');
   await page.click('#start');
   await page.waitForFunction(() => window.inputReady());
@@ -605,7 +629,6 @@ try {
   await page.reload();
   await page.click('#view');
   assert.equal(await cards.count(), 3);
-  await page.click('#lang');
   assert.equal(await page.locator('#heading').innerText(), 'My picks');
   assert.deepEqual(errors, []);
   await page.goto(new URL('/binalar.html?view=real&lang=en', page.url()).href);
@@ -622,6 +645,18 @@ try {
   }
   await page.click('#outside');
   await page.click('#inside');
+  assert.deepEqual(errors, []);
+  await page.goto(new URL('/?roster=INF10', page.url()).href);
+  await page.locator('nav button').first().waitFor();
+  assert.equal(await page.locator('nav button').count(), 10);
+  assert.equal(await page.locator('h1').innerText(), 'The Plague Doctor');
+  await page.click('#focus');
+  for (const button of await page.locator('footer button').all()) {
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+  }
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('h1').innerText(), 'The Miner');
   assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {

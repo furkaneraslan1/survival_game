@@ -32,7 +32,7 @@ const storage = 'son-nobet.animations.v1';
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storage)); } catch {}
 const selected = new Set(clips.filter(m => saved?.codes?.includes(m.code)).map(m => m.code));
-let lang = saved?.lang === 1 ? 1 : 0;
+const lang = 1;
 const t = key => words[key][lang];
 const url = new URL(location.href);
 let group = url.searchParams.get('group');
@@ -182,8 +182,7 @@ function browse(id, review = false) {
 }
 function translate() {
   document.documentElement.lang = lang ? 'en' : 'tr';
-  document.title = 'Son Nöbet · ' + t('title');
-  $('lang').textContent = lang ? 'TR' : 'EN';
+  document.title = 'Last Watch · ' + t('title');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   $('query').placeholder = t('query');
   for (const key of ['seek', 'speed']) $(key).setAttribute('aria-label', t(key));
@@ -217,7 +216,6 @@ $('reset').onclick = () => browse('all');
 $('query').oninput = $('pack').onchange = render;
 $('mine').onclick = () => browse('all', !mine);
 $('best').onclick = () => { best = !best; render(); };
-$('lang').onclick = () => { lang = 1 - lang; translate(); save(); };
 $('copy').onclick = async () => {
   const codes = [...selected].join(' + ');
   try {

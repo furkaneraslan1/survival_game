@@ -63,7 +63,7 @@ export function addPrecinct(parent, { box, solidBounds, batchFurniture, mapBuild
   ctx.fillStyle = '#f3f5ec';
   ctx.font = 'bold 57px Arial';
   ctx.textAlign = 'center';
-  ctx.fillText('POLİS  /  POLICE', 256, 61);
+  ctx.fillText('POLICE', 256, 61);
   const sign = new THREE.CanvasTexture(canvas);
   sign.colorSpace = THREE.SRGBColorSpace;
   box(4.86, .76, .04, new THREE.MeshBasicMaterial({ map: sign }), .84, 2.94, 10.43, shell);
