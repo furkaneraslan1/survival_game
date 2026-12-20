@@ -167,3 +167,5 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
 
 .model-library { display: inline-block; color: #d4e5bb; margin: 16px 0 0 20px; font-size: 14px; text-underline-offset: 5px; }
 .model-library:hover { color: #fff; }
+
+.map-legend .legend-metro::before { background: #3188af; }

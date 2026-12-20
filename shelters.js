@@ -1,13 +1,16 @@
+import { readShelters } from './shelter-settings.js';
+import { fitModel, selectedUrl } from './selected-models.js';
 import * as THREE from 'three';
 import { streamModel } from './streaming.js';
 import shelterUrl from './assets/forest-shelters.glb?url';
 
 // The stairwell spans exactly two 2.5 m terrain cells. Its origin is the bottom landing.
-export const shelters = [
-  { x: 36.25, z: 185, cellar: true, bay: -4, supplies: 'medkit' },
-  { x: -38.75, z: 275, cellar: true, bay: -6, supplies: 'smallPack' },
-  { x: 38.75, z: 300, cellar: false },
-];
+const locations = [[36.25, 185], [-38.75, 275], [38.75, 300]];
+export const shelters = readShelters().map(([style, basement], site) => {
+  const [x, z] = locations[site];
+  return { x, z, style, site, basement, cellar: basement > 0,
+    bay: basement === 1 ? -4 : -6, supplies: basement === 1 ? 'medkit' : 'smallPack' };
+});
 const depth = 3.6;
 export function nearShelter(x, z) {
   return shelters.some(s => Math.abs(x - s.x) < 8 && z > s.z - 12 && z < s.z + 20);
@@ -36,13 +39,13 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
   beam.color.setHex(0x85634b);
   const stone = masonry.clone();
   stone.color.setHex(0x9c998c);
-  const sites = shelters.map(({ x, z, cellar, bay, supplies }, i) => {
+  const sites = shelters.map(({ x, z, cellar, bay, supplies, style: i, site, basement }) => {
     const shell = new THREE.Group();
     shell.position.set(x, 0, z);
     scene.add(shell);
     const rear = cellar ? -2 : 1;
     const mid = (8 + rear) / 2;
-    const half = i === 1 ? 4.5 : i === 2 ? 3 : 4;
+    const half = i === 1 ? 4.5 : i === 2 ? (cellar ? 3.65 : 3) : 4;
     const wood = floorboards.clone();
     wood.color.setHex([0xb98c68, 0x829589, 0x9c7361][i]);
     const props = [];
@@ -111,7 +114,7 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
     const table = half - 1;
     prop('table_medium', table, 0, 6.2, .84);
     solidBounds(x + table, .42, z + 6.2, 1.62, .84, 1.62);
-    placeLoot(['water', 'food', 'axe'][i], x + table - .4, z + 6.2, .88);
+    placeLoot(['water', 'food', 'axe'][site], x + table - .4, z + 6.2, .88);
     prop(i === 2 ? 'bed_floor' : 'crates_stacked', -table, 0, rear + 1.6, .75);
     solidBounds(x - table, .55, z + rear + 1.6, 1.45, 1.1, 1.7);
     if (cellar) {
@@ -140,7 +143,14 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
       prop('wall_shelves', -2.45, -depth, -9.52, [.88, .84, .63]);
       prop('shelf_small_candles', 2.6, -1.95, -9.41);
       prop('barrel_small_stack', -3.6, -depth, -2.1, .89);
-      prop(i ? 'table_long_broken' : 'bed_floor', 3.45, -depth, -2.4, .76);
+      const clinic = basement === 1;
+      streamModel(selectedUrl(clinic ? 'I9' : 'I10'), x, z, 38, source => {
+        const prop = fitModel(source, 2.2);
+        prop.position.set(3.45, -depth, -2.4);
+        if (!clinic) prop.rotation.y = Math.PI / 2;
+        shell.add(prop);
+        return () => shell.remove(prop);
+      });
       prop('chest', 3.75, -depth, -8.55, .69);
       prop('table_medium', 0, -depth, -8.51, .85);
       solidBounds(x, -depth + .425, z - 8.51, 1.7, .85, 1.7);

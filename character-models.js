@@ -1,5 +1,3 @@
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { selectedUrl } from './selected-models.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -14,7 +12,6 @@ const localUrl = localModels['./assets/local/infected.glb'];
 let localRig, loading, failed;
 
 export function streamedInfected(kit, kind) {
-  if (kind === 'brute') return kit[3] || null;
   if (!localUrl || !kit[2] || failed || !['howler', 'ambusher'].includes(kind)) return null;
   if (localRig) return localRig;
   if (!loading) {
@@ -45,7 +42,6 @@ export function releaseInfected() {
 
 const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
-  zombiewalkroot: 'Walk', zombieskill: 'Idle_Attack',
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
   walk: 'Walk', zombieshamble: 'Walk',
   run: 'Run', sprint: 'Sprint', stab: 'Stab', slash: 'Slash', death: 'Death',
@@ -64,8 +60,8 @@ const toolRotation = new THREE.Quaternion();
 const modelDimensions = new WeakMap();
 
 export async function loadCharacterKit() {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const kit = await Promise.all([survivorUrl, zombieUrl, zombieMedicUrl, selectedUrl('Z2')].map(async url => {
+  const loader = new GLTFLoader();
+  const kit = await Promise.all([survivorUrl, zombieUrl, zombieMedicUrl].map(async url => {
     try {
       return await loader.loadAsync(url);
     } catch (error) {

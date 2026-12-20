@@ -19,9 +19,17 @@ Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen
 
 ![Outpost barn](assets/outpost-preview.webp)
 
-Visit the [forest cabin](http://127.0.0.1:5173/?outpost=cabin), [barn](http://127.0.0.1:5173/?outpost=barn) or [wooden house](http://127.0.0.1:5173/?outpost=house). The **Enterable in game** filter lists tested entrances. The [infected test scene](http://127.0.0.1:5173/?infected) includes the animated hazmat brute in development builds.
+Visit the [forest cabin](http://127.0.0.1:5173/?outpost=cabin), [barn](http://127.0.0.1:5173/?outpost=barn) or [wooden house](http://127.0.0.1:5173/?outpost=house). The **Enterable in game** filter lists tested entrances.
 
-![Hazmat brute](assets/hazmat-preview.webp)
+### Metro and shelters
+
+Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Press **E** at the lift, follow the platform minimap to the blue destination marker and press **E** to travel. Press **E** at the green exit to return to street level. Both stops stream the same M2 model. Transfers are instant.
+
+![Metro platform](assets/metro-preview.webp)
+
+Use [Shelter selection](http://127.0.0.1:5173/?barinak) to pair any of the three wooden houses with an infirmary, a storeroom or a solid floor. **Save and visit** stores all three layouts in this browser and starts a new game at the selected site.
+
+![Shelter selection](assets/shelter-options.webp)
 
 Use [Enterable building](http://127.0.0.1:5173/secim.html?access=enterable) for models explicitly described as enterable by their creators. Separate filters cover modeled interiors, movable doors, interior scenes and unknown access. These labels describe the listings. In-game collision and entry still need testing.
 
@@ -46,8 +54,8 @@ The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) 
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
 - Search intact houses and doorless ruins for supplies. Hit a tree three times with a looted axe, then press **E** to collect the 3 wood it drops.
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Climb the stairs and extend a floor from the landing. Repeat up to eight levels. Roofs need two opposing walls.
-- The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark the two huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.
-- Try the [north hut](http://127.0.0.1:5173/?shelter=1), [west hut](http://127.0.0.1:5173/?shelter=2) or [south hut](http://127.0.0.1:5173/?shelter=3) on the development server. The first two have underground storerooms. Use **E** at the supply table.
+- The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.
+- Try the [north hut](http://127.0.0.1:5173/?shelter=1), [west hut](http://127.0.0.1:5173/?shelter=2) or [south hut](http://127.0.0.1:5173/?shelter=3) on the development server. By default, the first has an infirmary and the second has a storeroom. Use **E** at the supply table.
 - Tent icons on **M** mark three level clearings in Blackwood. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.
 - Try [construction with 150 wood](http://127.0.0.1:5173/?build) on the development server or [start in Blackwood](http://127.0.0.1:5173/?forest).
 

@@ -1,3 +1,4 @@
+import { addMetro, metroAction, platformY, showPlatform, stations, underground } from './metro.js';
 import { addOutpost, insideOutpost } from './selected-models.js';
 import { addShelters, cellarAt, shelters, shelterFloor, stairwell } from './shelters.js';
 import { createMinimap } from './minimap.js';
@@ -507,6 +508,7 @@ const updateShelters = exportingVillage ? () => false : addShelters(scene, {
   box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
   furnitureWood, shingles, tileRoof, clue,
 });
+if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot });
 if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
@@ -830,6 +832,7 @@ function walkingHeight(x, z, previousHeight) {
 }
 let airborne = false, verticalSpeed = 0, landing = 0, launchHeight = 0;
 function jump() {
+  if (underground(player.position)) return;
   if (airborne || mounted || doorMotion || meleeSwing !== null || vitals.exhausted || vitals.stamina < 12) return;
   vitals.stamina -= 12;
   launchHeight = player.position.y;
@@ -842,6 +845,11 @@ function moveOnGround(position, step) {
   const x = THREE.MathUtils.clamp(position.x + step.x, -worldLimit, worldLimit);
   const z = THREE.MathUtils.clamp(position.z + step.z, -worldLimit, worldLimit);
   const controlled = position === player.position;
+  if (controlled && underground(position)) {
+    if (!blocked(x, position.z, .35, platformY)) position.x = x;
+    if (!blocked(position.x, z, .35, platformY)) position.z = z;
+    return;
+  }
   if (controlled && airborne) {
     if (!blocked(x, position.z, .35, position.y)) position.x = x;
     if (!blocked(position.x, z, .35, position.y)) position.z = z;
@@ -1298,6 +1306,19 @@ function interact() {
     dismountBicycle();
     return;
   }
+  const action = metroAction(player.position);
+  if (action) {
+    const { key, stop, other } = action;
+    if (key === 'metroWait') return;
+    const target = other || stop;
+    const exit = key === 'metroExit';
+    player.position.set(target.x, exit ? .08 : platformY, target.z + (exit ? 3.6 : -.25));
+    velocity.setScalar(0);
+    yaw = player.rotation.y = exit ? Math.PI : -Math.PI / 2;
+    pitch = .04;
+    updateModels(player.position);
+    return;
+  }
   const door = nearbyDoor();
   if (door) {
     beginDoor(door);
@@ -1410,7 +1431,7 @@ function buildSite(type) {
   const occupied = isWall && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
     Math.abs(position.x - x) < (dx ? .53 : margin) && Math.abs(position.z - z) < (dz ? .53 : margin));
   let issue = '';
-  if (structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
+  if (underground(player.position) || structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
       (!level && terrain - Math.min(...heights) > .4) || level >= maxLevels || airborne ||
       (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
@@ -1466,7 +1487,7 @@ function createPopulation() {
 const infectedDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('infected');
 const population = createPopulation();
 if (infectedDemo) {
-  for (const [i, kind] of ['ambusher', 'brute', 'howler'].entries()) {
+  for (const [i, kind] of ['ambusher', 'howler'].entries()) {
     population.push({ kind, x: 9.3 + i * 2.4, z: 74, phase: i, medic: i === 1, demo: true });
   }
 }
@@ -1541,6 +1562,13 @@ let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
   const options = new URLSearchParams(location.search);
+  if (options.has('metro')) {
+    const stop = stations[options.get('metro') === '2' ? 1 : 0];
+    player.position.set(stop.x, .08, stop.z + 7);
+    player.rotation.y = yaw = 0;
+    pitch = .05;
+    return;
+  }
   if (options.has('outpost')) {
     const house = options.get('outpost') === 'house';
     if (options.get('outpost') === 'cabin') player.position.set(13.93, 0, 351);
@@ -1549,7 +1577,7 @@ function placePlayer() {
     pitch = .05;
     return;
   }
-  if (import.meta.env.DEV && options.has('shelter')) {
+  if (options.has('shelter')) {
     const site = shelters[Number(options.get('shelter')) - 1] || shelters[0];
     player.position.set(site.x, 0, site.z + 14);
     player.rotation.y = yaw = 0;
@@ -2007,7 +2035,9 @@ function update(timestamp) {
       const pile = nearbyWood();
       const nearLoot = nearbyLoot();
       const tree = equipped === 'axe' && treeTarget(forward);
-      interaction.textContent = nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
+      const action = metroAction(player.position);
+      interaction.textContent = action ? 'E · ' + t(action.key, action.other?.code)
+        : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : pile ? 'E · ' + t('woodPickup')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
         : nearbyBicycle() ? 'E · ' + t('mountBike') : tree ? t('treeProgress', tree.hits) : '';
@@ -2024,7 +2054,7 @@ function update(timestamp) {
       const distance = direction.length();
       const canReachPlayer = Math.abs(mesh.position.y - player.position.y) < .95;
       const noise = mounted && Math.abs(mounted.bike.speed) > 6 ? 13 : 0;
-      const chasing = zombie.alertUntil > animationTime || distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0;
+      const chasing = !underground(player.position) && (zombie.alertUntil > animationTime || distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0);
       zombie.elapsed += dt;
       if (!chasing && distance > 38 && zombie.elapsed < .12) continue;
       const tick = zombie.elapsed;
@@ -2083,9 +2113,11 @@ function update(timestamp) {
   const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
   const below = cellarAt(player.position.x, player.position.z, player.position.y);
   const sheltered = updateShelters(player.position);
-  const inHome = insideOutpost(pivot.x, pivot.z) || below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
+  const inMetro = underground(player.position);
+  showPlatform(player.position);
+  const inHome = inMetro || insideOutpost(pivot.x, pivot.z) || below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
-  const offset = .85 - .47 * shoulderBlend;
+  const offset = inMetro ? .2 : .85 - .47 * shoulderBlend;
   camera.position.copy(pivot).addScaledVector(lookDirection, mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
   camera.position.x += Math.cos(yaw) * offset;
   camera.position.z -= Math.sin(yaw) * offset;
@@ -2097,14 +2129,14 @@ function update(timestamp) {
   const limit = cameraBoom;
   player.visible = limit > .58;
   cameraRay.at(limit, camera.position);
-  for (let distance = .3; distance < limit; distance += .22) {
+  for (let distance = .3; !inMetro && distance < limit; distance += .22) {
     cameraRay.at(distance, groundProbe);
     if (groundProbe.y < (shelterFloor(groundProbe.x, groundProbe.z, player.position.y) ?? elevation(groundProbe.x, groundProbe.z)) + .26) {
       cameraRay.at(Math.max(.06, distance - .22), camera.position);
       break;
     }
   }
-  camera.position.y = Math.max(camera.position.y, (shelterFloor(camera.position.x, camera.position.z, player.position.y) ?? elevation(camera.position.x, camera.position.z)) + .26);
+  camera.position.y = Math.max(camera.position.y, inMetro ? platformY + .26 : (shelterFloor(camera.position.x, camera.position.z, player.position.y) ?? elevation(camera.position.x, camera.position.z)) + .26);
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
@@ -2122,7 +2154,7 @@ function update(timestamp) {
   updateBlocks(player.position);
   if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
-    houseLamp.intensity = below || insideOutpost(pivot.x, pivot.z) ? 24 : 13;
+    houseLamp.intensity = inMetro ? 17 : below || insideOutpost(pivot.x, pivot.z) ? 24 : 13;
   }
   for (const item of lootItems) {
     const mesh = item.mesh;
@@ -2136,14 +2168,14 @@ function update(timestamp) {
       mesh.clear();
     }
   }
-  skyline.visible = Math.abs(camera.position.x - city.x) < city.halfWidth + 185 &&
+  skyline.visible = !inMetro && Math.abs(camera.position.x - city.x) < city.halfWidth + 185 &&
     Math.abs(camera.position.z - city.z) < city.halfDepth + 185;
   pilot.shell.visible = pilot.door.hinge.visible = pilotDistance < 195 ** 2;
   camera.updateMatrixWorld();
   view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { mesh } of zombies) {
     actorBounds.center.copy(mesh.position).y += 1;
-    mesh.visible = mesh.position.distanceToSquared(player.position) < 12 ** 2 || view.intersectsSphere(actorBounds);
+    mesh.visible = !inMetro && (mesh.position.distanceToSquared(player.position) < 12 ** 2 || view.intersectsSphere(actorBounds));
   }
   for (const bike of bicycles) bike.root.visible = bike.root.position.distanceToSquared(camera.position) < 100 ** 2;
   forest.updateDetail(camera.position, camera, view);

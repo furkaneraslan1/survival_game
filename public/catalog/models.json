@@ -89,7 +89,7 @@
       "downloads": 31291,
       "animations": 0,
       "access": "scene",
-      "status": "ready"
+      "status": "active"
     },
     {
       "code": "M3",
@@ -300,7 +300,7 @@
       "downloads": 5023,
       "animations": 4,
       "size": 24111188,
-      "status": "active"
+      "status": "ready"
     },
     {
       "code": "Z3",

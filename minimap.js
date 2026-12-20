@@ -1,3 +1,4 @@
+import { stations, underground } from './metro.js';
 import { clearings, roads } from './landscape.js';
 import { t } from './language.js';
 
@@ -10,23 +11,38 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
     return { path, width };
   });
   let last = -1;
-  return ({ x, z }, yaw, cellar, time) => {
+  return (position, yaw, cellar, time) => {
+    const { x, z } = position;
+    const station = underground(position) && stations.find(stop => Math.abs(x - stop.x) < 30);
     if (time >= last && time - last < .1) return;
     last = time;
-    const scale = cellar ? 12 : 1.9;
-    const centerX = cellar ? cellar.x : x;
-    const centerZ = cellar ? cellar.z - 2 : z;
+    const scale = station ? 5.6 : cellar ? 12 : 1.9;
+    const centerX = station ? station.x : cellar ? cellar.x : x;
+    const centerZ = station ? station.z : cellar ? cellar.z - 2 : z;
     ctx.setTransform(1, 0, 0, 1, 160, 160);
     ctx.clearRect(-160, -160, 320, 320);
     ctx.save();
     ctx.beginPath();
     ctx.arc(0, 0, 151, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = cellar ? '#141b1e' : '#424d3c';
+    ctx.fillStyle = station || cellar ? '#141b1e' : '#424d3c';
     ctx.fillRect(-160, -160, 320, 320);
     ctx.scale(scale, scale);
     ctx.translate(-centerX, -centerZ);
-    if (cellar) {
+    if (station) {
+      const { x: cx, z: cz } = station;
+      ctx.fillStyle = '#827e74';
+      ctx.fillRect(cx - 24, cz - 2, 48, 4);
+      ctx.fillStyle = '#eac665';
+      ctx.fillRect(cx - 24, cz + 1.7, 48, .4);
+      ctx.font = 'bold 3.6px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#bdec9e';
+      ctx.fillText(t('platformExit'), cx, cz - 6);
+      ctx.fillStyle = '#8dcff7';
+      ctx.fillText(stations.find(s => s !== station).code, cx + 10, cz - 6);
+      for (const dx of [0, 10]) ctx.fillRect(cx + dx - .25, cz - 5, .5, 3);
+    } else if (cellar) {
       const { x: cx, z: cz } = cellar;
       ctx.fillStyle = '#696354';
       ctx.fillRect(cx - 5, cz - 10, 10, 10);
@@ -61,6 +77,14 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
       }
       for (const b of buildings) {
         if (Math.abs(x - b.x) > 100 || Math.abs(z - b.z) > 100) continue;
+        if (b.metro) {
+          ctx.fillStyle = '#135777';
+          ctx.fillRect(b.x - 8, b.z - 6, 16, 12);
+          ctx.fillStyle = 'white';
+          ctx.font = 'bold 9px Arial';
+          ctx.fillText(b.metro, b.x - 6, b.z + 3);
+          continue;
+        }
         ctx.fillStyle = b.cellar ? '#89d9db' : b.built ? '#f5a860' : b.enterable ? '#cedb9e' : '#777b73';
         ctx.fillRect(b.x - b.width / 2, b.z - b.depth / 2, b.width, b.depth);
         if (b.cellar) {
@@ -87,9 +111,9 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#efface';
     ctx.fillText(t('north'), 0, -124);
-    if (cellar) {
+    if (cellar || station) {
       ctx.font = 'bold 20px Arial';
-      ctx.fillText(t('cellar'), 0, 116);
+      ctx.fillText(station ? station.code + ' · METRO' : t('cellar'), 0, 116);
     }
     ctx.translate((x - centerX) * scale, (z - centerZ) * scale);
     ctx.rotate(-yaw);

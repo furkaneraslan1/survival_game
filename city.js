@@ -1,3 +1,4 @@
+import { stations } from './metro.js';
 import * as THREE from 'three';
 import { loadResidences } from './residences.js';
 import { block17 } from './apartment.js';
@@ -102,6 +103,7 @@ export async function addCity(scene, context) {
       slab(x + 10.6 + Math.cos(seed), .091, z + Math.sin(seed * 3) * 9,
         .19, .014, .28, i % 3 ? paint : metal).rotation.y = seed;
     }
+    if (stations.some(stop => stop.x === x && stop.z === z)) continue;
     if (x === block17.x && z === block17.z) continue;
     if (col === [1, 7, 4, 8, 2, 5][row]) {
       shop(x, z, row);

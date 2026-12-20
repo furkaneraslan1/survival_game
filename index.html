@@ -33,6 +33,7 @@
       <h1 data-text="title">Son Nöbet</h1>
       <p id="message"></p>
       <button id="start"><span id="start-label">Oyuna başla</span><span aria-hidden="true">→</span></button>
+      <a class="model-library" href="./?barinak" data-text="shelterPicker">Barınak seçimi</a>
       <a class="model-library" href="./secim.html" target="_blank" rel="noopener"><span data-text="modelLibrary">Model arşivi</span> ↗</a>
       <div class="instructions"><span data-text="mouse">Fare</span> · <span data-text="look">Bakış</span></div>
       <div class="asset-credit">
@@ -70,6 +71,7 @@
           <span class="legend-ruin" data-text="ruin">Harabe</span>
           <span class="legend-market" data-text="market">Pazar meydanı</span>
           <span class="legend-farm" data-text="farm">Terk edilmiş çiftlik</span>
+          <span class="legend-metro" data-text="metroLabel">Metro</span>
           <span class="legend-bike" data-text="bicycle">Bisiklet</span>
           <span class="legend-cellar" data-text="cellarHut">Bodrumlu baraka</span>
           <span class="legend-clearing" data-text="clearing">İnşa alanı</span>
@@ -84,7 +86,8 @@
     </div>
   </section>
   <script type="module">
-    if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
+    if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
+    else if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
     else import('./main.js');
   </script>
 </body>

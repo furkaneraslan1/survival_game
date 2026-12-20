@@ -24,6 +24,7 @@ const dictionary = {
   sceneHint: ['İstasyon, sığınak veya koridor gibi bir iç alan. Sokaktan bağlantı doğrulanmadı.', 'An interior such as a station, bunker or hallway. Street access is unconfirmed.'],
   unknownHint: ['Model açıklamasında giriş hakkında yeterli bilgi yok.', 'The listing gives too little information about entry.'],
   untested: ['Oyunda geçiş ve çarpışma testleri henüz yapılmadı.', 'Passage and collisions have not been tested in game.'],
+  shelters: ['Barınaklar', 'Shelters'],
   brand: ['SON NÖBET', 'LAST WATCH'], library: ['Model arşivi', 'Model library'],
   mine: ['Seçimlerim', 'My picks'], play: ['Oyuna dön ↗', 'Back to game ↗'],
   all: ['Tüm modeller', 'All models'], categories: ['Kategoriler', 'Categories'],
