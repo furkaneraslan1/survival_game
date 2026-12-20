@@ -176,7 +176,9 @@
       "license": "CC BY 4.0",
       "cover": "./catalog/world/PS08.webp",
       "size": 2896120,
-      "access": "interior"
+      "access": "tested",
+      "status": "active",
+      "visit": "site=PS08"
     },
     {
       "group": "PD",
@@ -212,7 +214,9 @@
       "license": "CC BY 4.0",
       "cover": "./catalog/world/PD02.webp",
       "size": 5969592,
-      "access": "interior"
+      "access": "tested",
+      "status": "active",
+      "visit": "site=PD02"
     },
     {
       "group": "PD",
@@ -469,7 +473,8 @@
       "animations": 0,
       "license": "CC BY 4.0",
       "cover": "./catalog/world/KN01.webp",
-      "size": 9240532
+      "size": 9240532,
+      "status": "active"
     },
     {
       "group": "KN",
@@ -673,7 +678,8 @@
       "animations": 0,
       "license": "CC BY 4.0",
       "cover": "./catalog/world/KN13.webp",
-      "size": 45189244
+      "size": 45189244,
+      "status": "active"
     },
     {
       "group": "AX",
@@ -690,7 +696,8 @@
       "animations": 0,
       "license": "CC BY 4.0",
       "cover": "./catalog/world/AX01.webp",
-      "size": 6236604
+      "size": 6236604,
+      "status": "active"
     },
     {
       "group": "AX",
@@ -724,7 +731,8 @@
       "animations": 0,
       "license": "CC BY 4.0",
       "cover": "./catalog/world/AX03.webp",
-      "size": 9439196
+      "size": 9439196,
+      "status": "active"
     },
     {
       "group": "AX",
@@ -758,7 +766,8 @@
       "animations": 0,
       "license": "CC BY 4.0",
       "cover": "./catalog/world/AX05.webp",
-      "size": 23216044
+      "size": 23216044,
+      "status": "active"
     },
     {
       "group": "AX",
@@ -1372,7 +1381,8 @@
       "license": "CC0",
       "cover": "./catalog/world/SO03.webp",
       "texture": true,
-      "tag": "grass mud moss stones orange forest"
+      "tag": "grass mud moss stones orange forest",
+      "status": "active"
     },
     {
       "group": "SO",
@@ -1384,7 +1394,8 @@
       "license": "CC0",
       "cover": "./catalog/world/SO04.webp",
       "texture": true,
-      "tag": "brown ground dirty leaves mud forest sticks"
+      "tag": "brown ground dirty leaves mud forest sticks",
+      "status": "active"
     },
     {
       "group": "SO",
@@ -1396,7 +1407,8 @@
       "license": "CC0",
       "cover": "./catalog/world/SO05.webp",
       "texture": true,
-      "tag": "mud dirt stones dry ground"
+      "tag": "mud dirt stones dry ground",
+      "status": "active"
     },
     {
       "group": "SO",
@@ -1600,7 +1612,8 @@
       "license": "CC0",
       "cover": "./catalog/world/RD09.webp",
       "texture": true,
-      "tag": "asphalt cracked flat road asphalt road tarmac road gritty weathered grey cracking tar cracks"
+      "tag": "asphalt cracked flat road asphalt road tarmac road gritty weathered grey cracking tar cracks",
+      "status": "active"
     },
     {
       "group": "RD",
@@ -1624,7 +1637,8 @@
       "license": "CC0",
       "cover": "./catalog/world/RD11.webp",
       "texture": true,
-      "tag": "rocks asphalt rocky stone coarse gravelly gravelly ground gritty texture rough gravelly texture rugged"
+      "tag": "rocks asphalt rocky stone coarse gravelly gravelly ground gritty texture rough gravelly texture rugged",
+      "status": "active"
     },
     {
       "group": "RD",
@@ -1636,7 +1650,8 @@
       "license": "CC0",
       "cover": "./catalog/world/RD12.webp",
       "texture": true,
-      "tag": "rough mud"
+      "tag": "rough mud",
+      "status": "active"
     }
   ]
 }

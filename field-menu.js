@@ -1,9 +1,11 @@
 import { drawCreek } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { bunker } from './sites.js';
+import { fieldTools } from './supplies.js';
 import { t } from './language.js';
 
 export const items = {
+  ...Object.fromEntries(Object.entries(fieldTools).map(([id, tool]) => [id, { type: tool.axe ? 'axeType' : 'melee' }])),
   knife: { type: 'melee' },
   bat: { type: 'melee' },
   crowbar: { type: 'melee' },
@@ -84,7 +86,19 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.beginPath();
   ctx.arc(toMap(marketSquare.x), toMap(marketSquare.z), 6, 0, Math.PI * 2);
   ctx.fill();
-  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar, metro, hospital } of buildings) {
+  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar, metro, hospital, police } of buildings) {
+    if (police) {
+      const px = toMap(x), pz = toMap(z);
+      ctx.save();
+      ctx.fillStyle = '#739dff';
+      ctx.fillRect(px, pz - 2, 20, 4);
+      ctx.fillRect(px + 14, pz - 9, 18, 18);
+      ctx.fillStyle = '#0c1828';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('P', px + 18, pz + 5);
+      ctx.restore();
+      continue;
+    }
     if (hospital) {
       // Offset the cross from the neighbouring M3 badge, keeping its anchor on the hospital.
       const cx = toMap(x), cz = toMap(z);

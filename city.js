@@ -1,3 +1,4 @@
+import { precinct, addPrecinct, insidePrecinct } from './police.js';
 import { hospital } from './sites.js';
 import { stations, streetTop } from './metro.js';
 import * as THREE from 'three';
@@ -13,8 +14,25 @@ export async function addCity(scene, context) {
   const homes = await loadResidences(district, context);
   const streets = new THREE.Group();
   district.add(streets);
-  const asphalt = surface('#444549', 'grain', 85);
-  const concrete = surface('#98958b', 'grain', 8);
+  // Street slabs share materials but have different sizes. Project in metres
+  // after batching so intersections and pavements keep a consistent scale.
+  function paving(code, metres) {
+    const map = new THREE.TextureLoader().load('./catalog/world/' + code + '.webp');
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.anisotropy = 4;
+    map.repeat.setScalar(1 / metres);
+    const material = new THREE.MeshStandardMaterial({ map, roughness: .96 });
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+        vec2 pavingUV = abs(normal.y) > .5 ? position.xz : vec2(position.x + position.z, position.y);
+        vMapUv = (mapTransform * vec3(pavingUV, 1.)).xy;`);
+    };
+    return material;
+  }
+  const asphalt = paving('RD09', 5);
+  const concrete = paving('RD12', 4);
+  addPrecinct(district, context, concrete);
   const paint = surface('#c8c2a7');
   const metal = surface('#383f40');
   const glass = new THREE.MeshStandardMaterial({ color: 0x273639, roughness: .34 });
@@ -145,6 +163,7 @@ export async function addCity(scene, context) {
     }
     if (station || (x === hospital.x && z === hospital.z)) continue;
     if (x === block17.x && z === block17.z) continue;
+    if (x === precinct.x && z === precinct.z) continue;
     const frontage = blocks[row][col];
     if (typeof frontage === 'string') shop(x, z, frontage === 'ST5' ? 4 : 5);
     else homes.add(x, z, plans[frontage], frontage);
@@ -154,5 +173,6 @@ export async function addCity(scene, context) {
     part.castShadow = part.material === concrete || part.material === metal || part.material === glass;
   }
 
-  return { district, cityStart: homes.showcase, cityDoors: homes.doors, cityFloorAt: homes.floorAt, updateBlocks: homes.finish() };
+  const cityFloorAt = (x, z, y) => insidePrecinct(x, z) ? .12 : homes.floorAt(x, z, y);
+  return { district, cityStart: homes.showcase, cityDoors: homes.doors, cityFloorAt, updateBlocks: homes.finish() };
 }

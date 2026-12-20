@@ -9,6 +9,14 @@ const palette = {
   woodBark: 0x594636, woodBarkDark: 0x615143, leafsDark: 0x46644c, leafsGreen: 0x68783c,
   grass: 0x7b8946, wood: 0x866045, carpet: 0x74453b, stone: 0x77746b, rock: 0x77746b,
 };
+// These GLBs are baked at gameplay scale with the grip at the origin.
+export const fieldTools = {
+  KN01: { duration: .45, impact: .18, stab: true },
+  KN13: { duration: .67, impact: .29 },
+  AX01: { duration: .69, impact: .32, axe: true },
+  AX03: { duration: .81, impact: .39, axe: true },
+  AX05: { duration: .98, impact: .46, axe: true, damage: 3 },
+};
 const lootModels = {
   smallPack: ['largePack', .44], largePack: ['expeditionPack', .59],
   medkit: ['medkit', .38], bandage: ['bandage', .31], salvage: ['salvage', .53],
@@ -18,6 +26,11 @@ const lootModels = {
 };
 
 export function lootModel(assets, type, held = false) {
+  if (fieldTools[type]) {
+    const mesh = assets[type].clone();
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  }
   const [name, length] = lootModels[type];
   const mesh = assets[name].clone();
   mesh.scale.multiplyScalar(length);
@@ -76,6 +89,10 @@ export async function loadSupplies() {
   assets.expeditionPack = assets.largePack;
   assets.fieldAxe = assets.axe;
   loader.setMeshoptDecoder(MeshoptDecoder);
+  await Promise.all(Object.keys(fieldTools).map(async code => {
+    const { scene } = await loader.loadAsync(selectedUrl(code));
+    assets[code] = scene;
+  }));
   const upgrades = { bat: 'W9', crowbar: 'W7', axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9', can: 'L7', expeditionPack: 'E3' };
   await Promise.all(Object.entries(upgrades).map(async ([name, code]) => {
     try {

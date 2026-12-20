@@ -213,7 +213,14 @@ export function addFarm(scene, lot, ctx) {
     placeLoot('water', ...point(0, -3), level+.93);
   }
   if (chest) {
-    const contents = [...lot.loot, lot.homeId % 2 ? 'water' : 'bread'];
+    // Rotate the specialist tools between settlements. Keep starter supplies intact.
+    const variants = ['KN01', 'AX03', 'KN13', 'AX05', 'AX01'];
+    const contents = lot.loot.map(type => {
+      if (!lot.town || (type !== 'axe' && type !== 'knife')) return type;
+      const district = Math.floor((lot.homeId - 9) / 6);
+      return variants[(district * 2 + Number(type === 'axe')) % variants.length];
+    });
+    contents.push(lot.homeId % 2 ? 'water' : 'bread');
     placeChest(...point(...chest), level, contents, angle);
   }
   if (decor.children.length) {

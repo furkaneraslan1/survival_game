@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const [archive, parts, selection, motions] = await Promise.all(['models', 'parts', 'selection', 'motions/clips'].map(name =>
+const [archive, parts, selection, motions, world] = await Promise.all(['models', 'parts', 'selection', 'motions/clips', 'world/index'].map(name =>
   fetch('./catalog/' + name + '.json').then(response => response.json())));
 const groups = {
   all: ['Tüm koleksiyon', 'All assets'], current: ['Harita seçimi', 'Map selection'], houses: ['Tüm binalar', 'All buildings'],
@@ -42,6 +42,10 @@ const models = archive.models.filter(m => archive.project.includes(m.code) || m.
   status: m.code === 'Z2' ? 'past' : m.status === 'ready' ? 'preview' : m.status,
   image: './catalog/images/' + m.code + '.webp'
 }));
+for (const m of world.models.filter(m => selection.includes(m.code))) {
+  const group = m.texture ? 'texture' : m.group === 'PS' ? 'city' : m.group === 'PD' ? 'below' : 'loot';
+  models.push({ ...m, group, image: m.cover });
+}
 for (const entry of parts) models.push({ ...entry, image: './catalog/used/' + entry.code + '.webp' });
 for (const m of motions.filter(m => selection.includes(m.code))) {
   models.push({ code: m.code, title: m.title, group: 'people', status: 'active', motion: true,
@@ -116,9 +120,9 @@ function details(m) {
     actions.append(a);
   }
   if (m.motion) link('./animasyon.html?clip=' + m.code, label('play'));
-  if (m.url && m.status !== 'past') link('./?model=' + m.code, '3D');
+  if (!m.texture && m.url && m.status !== 'past') link('./?model=' + m.code, '3D');
   if (m.visit && m.status === 'active') link('./?' + m.visit, label('visit'));
-  if (m.url) link(m.url, 'Sketchfab');
+  if (m.url) link(m.url, m.texture ? 'Poly Haven' : 'Sketchfab');
   panel.append(el('h3', m.code + ' · ' + t(m.title)), el('p', [m.author, t(groups[m.group]), t(statuses[m.status])].filter(Boolean).join(' · ')), note, actions);
   $('content').replaceChildren(viewer, panel);
   $('dialog').showModal();

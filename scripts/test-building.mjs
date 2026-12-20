@@ -151,6 +151,60 @@ async function scenario() {
     for (let i = 0; i < count; i++) moveOnGround(p, step);
     check(Math.hypot(p.x-x, p.z-z)<.02 && !airborne, label + ' at ' + p.toArray());
   };
+  const px = precinct.x, pz = precinct.z;
+  stand(px - .55, 0, pz + 12);
+  await updateModels(player.position);
+  for (const code of ['PS08', 'PD02']) {
+    const wing = scene.getObjectByName(code);
+    check(wing?.children.length, 'Stream ' + code);
+    wing.updateWorldMatrix(true, true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(px + (code === 'PS08' ? -.55 : 1.48), 1.46,
+      pz + (code === 'PS08' ? 12 : -4)), new THREE.Vector3(0, 0, -1), 0, 3);
+    check(!ray.intersectObject(wing, true).length, 'Visible doorway ' + code);
+  }
+  walkTo(px - .55, pz + 4, 'PS08 west entrance');
+  check(insidePrecinct(player.position.x, player.position.z) && blocked(px + 6.48, pz, .35, .12), 'Solid precinct walls');
+  walkTo(px + 1.48, pz - 4, 'Cross reception');
+  walkTo(px + 1.48, pz - 6.9, 'Enter PD02');
+  check(blocked(px + 3.5, pz - 6.7, .35, .12), 'Interrogation desk collision');
+  walkTo(px + 1.48, pz - 3, 'Leave PD02');
+  walkTo(px + 2.2, pz + 12, 'PS08 east exit');
+  for (const id of Object.keys(fieldTools)) {
+    const source = chests.find(c => c.contents.includes(id));
+    check(source && !source.built, id + ' available in loot');
+    activeChest = source;
+    transferItem(true, source.contents.indexOf(id));
+    check(equipped === id && heldTools[id].visible && items[id].type === (id.startsWith('AX') ? 'axeType' : 'melee'), id + ' equips');
+    transferItem(false, inventory.indexOf(id));
+    check(!heldTools[id].visible && !equipped, id + ' put away');
+    activeChest = null;
+  }
+  const forward = new THREE.Vector3(0, 0, -1);
+  function strike() {
+    meleeSwing = 0;
+    for (let i = 0; i < 30 && meleeSwing !== null; i++) updateMelee(.04, forward);
+    check(meleeSwing === null, 'Complete attack ' + equipped);
+  }
+  const tree = forest.trees.find(tree => tree.x > 650 && tree.z > 100 && tree.z < 300 &&
+    !blocked(tree.x, tree.z + 1.3, .4, tree.y));
+  stand(tree.x, tree.y, tree.z + 1.3);
+  for (const id of ['AX01', 'AX03', 'AX05']) {
+    receiveItem(id);
+    strike();
+  }
+  check(tree.hits === 3 && wood === 153, 'All axe variants fell a tree');
+  reset();
+  stand(px, .12, pz + 3);
+  const dummy = { mesh: person(true), hp: 6 };
+  dummy.mesh.position.copy(player.position).addScaledVector(forward, 1.5);
+  zombies.push(dummy);
+  for (const id of ['KN01', 'KN13']) {
+    receiveItem(id);
+    strike();
+    check(player.userData.characterRig.name === (id === 'KN01' ? 'Stab' : 'Slash'), id + ' attack motion');
+  }
+  check(dummy.hp === 2, 'Blade damage once per swing');
+  reset();
   check(worldLimit === 1200, 'Expanded world boundary');
   for (const town of towns.filter(t => Math.abs(t.x) > 700)) {
     const stop = bicycles.find(b => b.root.position.distanceTo(new THREE.Vector3(town.x, 0, town.z)) < 10);
@@ -192,12 +246,12 @@ async function scenario() {
   for (const chest of chests) {
     const p = chest.group.position;
     const inside = (x, z, half) => Math.abs(p.x - x) < half && Math.abs(p.z - z) < half;
-    check(farmBasement(p.x, p.z, p.y) || farmInside(p.x, p.z)?.code.startsWith('F') ||
+    check(insidePrecinct(p.x, p.z) || farmBasement(p.x, p.z, p.y) || farmInside(p.x, p.z)?.code.startsWith('F') ||
       houses.some(h => h.layout === 'cottage' && inside(h.x, h.z, 4)) ||
       forestFarms.some(([x,z]) => inside(x,z,6)) ||
       ruinLots.some(([x, z]) => inside(x, z, 3)) ||
       [[-16, 222], [-21, 251], [-22, 323], [23, 375]].some(([x, z]) => inside(x, z, 3)),
-      'Only houses and ruins contain generated chests at ' + p.toArray());
+      'Only approved sites contain generated chests at ' + p.toArray());
     let reachable = false;
     for (let i = 0; i < 16 && !reachable; i++) {
       const a = i * Math.PI / 8;
@@ -324,14 +378,14 @@ async function scenario() {
     }
   }
   const picks = await fetch('/catalog/selection.json').then(r => r.json());
-  check(picks.length === 136 && new Set(picks).size === 136, 'Unique map selections');
+  check(picks.length === 149 && new Set(picks).size === 149, 'Unique map selections');
   check(lootItems.some(item => item.type === 'axe' && item.variant && item.mesh.position.y < -7), 'KIT2 on metro shelf');
   check(assets.largePack !== assets.expeditionPack, 'KIT16 and E3 use different models');
   check(new Set(shelters.map(h => h.style)).size === 3, 'All selected forest huts');
   const facades = new Set(mapBuildings.filter(b => b.residence).map(b => b.code));
   const selected = picks.filter(code => code.startsWith('CT'));
   check(facades.size === selected.length && selected.every(code => facades.has(code)), 'Exact city frontage selection');
-  check(mapBuildings.filter(b => b.residence).length === 49, 'All residential parcels filled');
+  check(mapBuildings.filter(b => b.residence).length === 48 && mapBuildings.includes(precinct), 'Residential blocks and precinct allocated');
   for (const door of cityDoors) {
     const { front, z, base } = door;
     const coords = [front, z, base].join(', ');
@@ -454,10 +508,11 @@ try {
     image.loading = 'eager';
     return image.decode();
   })));
+  assert.equal(await page.locator('#gallery article.selected').count(), 13);
   for (const id of ['PS02', 'KN01', 'AX01', 'SO01']) await page.locator('#' + id + ' .pick').click();
   await page.reload();
   await page.locator('#view').click();
-  assert.equal(await page.locator('#gallery article').count(), 4);
+  assert.equal(await page.locator('#gallery article').count(), 13);
   await page.locator('#SO01 .cover').click();
   assert.match(await page.locator('#content').innerText(), /Poly Haven.*CC0/);
   assert.deepEqual(errors, []);

@@ -19,8 +19,9 @@ import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playChara
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
-import { loadSupplies, lootModel } from './supplies.js';
+import { fieldTools, loadSupplies, lootModel } from './supplies.js';
 import { addApartment } from './apartment.js';
+import { precinct, insidePrecinct } from './police.js';
 import { addCity } from './city.js';
 import { city, woods, clearings, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
 
@@ -411,13 +412,19 @@ for (const [i, [x, z, type]] of ruinLots.entries()) {
   if (!exportingVillage) addFarm(scene, { x, z, side, model: 'F4', homeId: i, loot: [type, 'salvage'] }, farmContext);
 }
 
+const cobbles = new THREE.TextureLoader().load('./catalog/world/RD11.webp');
+cobbles.colorSpace = THREE.SRGBColorSpace;
+cobbles.wrapS = cobbles.wrapT = THREE.RepeatWrapping;
+cobbles.repeat.set(5, 3);
+cobbles.anisotropy = 4;
+const squarePaving = new THREE.MeshStandardMaterial({ map: cobbles, roughness: .94 });
 function villageSquare({ x, z, width, depth, style }) {
   const group = new THREE.Group();
   group.name = 'Village square';
   localScenery.push(group);
   group.position.set(x, elevation(x, z), z);
   scene.add(group);
-  box(width, .075, depth, pathGravel, 0, .04, 0, group);
+  box(width, .075, depth, squarePaving, 0, .04, 0, group);
   for (let course = 0; course < 3; course++) {
     for (let i = 0; i < 10; i++) {
       const angle = (i + course * .5) / 10 * Math.PI * 2;
@@ -532,7 +539,7 @@ function addAbandonedFarm() {
 }
 addAbandonedFarm();
 const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = await addCity(scene, {
-  box, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
+  box, batchFurniture, solidBounds, mapBuildings, placeLoot, placeChest, furnitureWood, assets, batchVillageParts,
   addCollider, multiDraw: !exportingVillage && renderer.extensions.has('WEBGL_multi_draw'),
 });
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
@@ -1111,7 +1118,7 @@ const player = person();
 const knifeArm = player.userData.arms[1];
 knifeArm.rotation.order = 'YXZ';
 const heldTools = {};
-for (const type of ['axe', 'knife', 'bat', 'crowbar']) {
+for (const type of ['axe', 'knife', 'bat', 'crowbar', ...Object.keys(fieldTools)]) {
   const tool = new THREE.Group();
   tool.add(lootModel(assets, type, true));
   tool.position.set(0, -.75, -.05);
@@ -1126,7 +1133,8 @@ const BITE_DAMAGE = 20;
 const BITE_RANGE = 1.5;
 const BITE_WINDUP = .32;
 const meleeTimings = {
-  knife: { duration: .48, impact: .19 }, axe: { duration: .91, impact: .43 },
+  ...fieldTools,
+  knife: { duration: .48, impact: .19, stab: true }, axe: { duration: .91, impact: .43, axe: true },
   bat: { duration: .78, impact: .37 }, crowbar: { duration: .71, impact: .34 },
 };
 const FALL_DURATION = .72;
@@ -1231,7 +1239,7 @@ const itemImages = import.meta.glob('./assets/items/*.webp', { eager: true, quer
 function itemImage(type) {
   const image = document.createElement('img');
   image.className = 'item-image';
-  image.src = itemImages['./assets/items/' + type + '.webp'];
+  image.src = fieldTools[type] ? './catalog/world/' + type + '.webp' : itemImages['./assets/items/' + type + '.webp'];
   image.alt = '';
   image.draggable = false;
   return image;
@@ -1496,8 +1504,10 @@ function nearbyLoot() {
 }
 function pickupMessage(type) {
   if (items[type].capacity) return items[type].capacity <= capacity() ? t('largerBag') : '';
-  if (type === 'knife' && inventory.includes(type)) return t('hasKnife');
-  if (type === 'axe' && inventory.includes(type)) return t('hasAxe');
+  if (inventory.includes(type)) {
+    if (type === 'knife' || type.startsWith('KN')) return t('hasKnife');
+    if (meleeTimings[type]?.axe) return t('hasAxe');
+  }
   return inventory.length >= capacity() ? t('full') : '';
 }
 function receiveItem(type) {
@@ -2004,6 +2014,12 @@ const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has
 function placePlayer() {
   const options = new URLSearchParams(location.search);
   const code = options.get('site');
+  if (code === 'PS08' || code === 'PD02') {
+    player.position.set(precinct.x - .55, 0, precinct.z + 14);
+    player.rotation.y = yaw = 0;
+    pitch = .06;
+    return;
+  }
   const parcel = code && mapBuildings.find(b =>
     b.code === code && (b.residence || code === 'ST5' || code === 'ST6'));
   const site = farmVisits[code] ?? tours[code] ?? (parcel && [parcel.x, parcel.z + 11]);
@@ -2255,8 +2271,11 @@ document.addEventListener('keydown', event => {
     setBuildMode(buildTypes[Number(event.code.slice(-1)) - 1]);
     return;
   }
-  if (event.code === 'Digit1') equip('knife');
-  if (event.code === 'Digit2') equip('axe');
+  if (event.code === 'Digit1' || event.code === 'Digit2') {
+    const axes = event.code === 'Digit2';
+    const choices = inventory.filter(id => axes ? meleeTimings[id]?.axe : id === 'knife' || id.startsWith('KN'));
+    if (choices.length) equip(choices[(choices.indexOf(equipped) + 1) % choices.length]);
+  }
   if (event.code === 'Digit3') equip('bat');
   if (event.code === 'Digit4') equip('crowbar');
   if (buildMode && event.code === 'KeyR') buildRotation = (buildRotation + 1) % 4;
@@ -2327,7 +2346,7 @@ function treeTarget(forward) {
 }
 function meleeTarget(forward) {
   const zombie = zombieTarget(forward);
-  const tree = equipped === 'axe' ? treeTarget(forward) : null;
+  const tree = meleeTimings[equipped]?.axe ? treeTarget(forward) : null;
   if (!tree) return zombie;
   const treeDistance = Math.hypot(tree.x - player.position.x, tree.z - player.position.z);
   return zombie && zombie.mesh.position.distanceTo(player.position) < treeDistance ? zombie : { tree };
@@ -2335,14 +2354,14 @@ function meleeTarget(forward) {
 function updateMelee(dt, forward) {
   const timing = meleeTimings[equipped];
   if (!timing) return;
-  const swinging = equipped !== 'knife';
+  const swinging = !timing.stab;
   const hand = player.userData.characterRig?.hand;
   const tool = heldTools[equipped];
   function followGrip() {
     if (!hand || !tool.visible) return;
     if (!tool.userData.grip) {
       hand.getWorldQuaternion(toolGrip).invert();
-      tool.userData.grip = toolGrip.clone().multiply(player.getWorldQuaternion(new THREE.Quaternion())).multiply(gripFacing);
+      tool.userData.grip = toolGrip.clone().multiply(player.getWorldQuaternion(new THREE.Quaternion())).multiply(fieldTools[equipped] ? fieldGrip : gripFacing);
     }
     alignHeldTool(tool, knifeArm, hand, tool.userData.grip);
   }
@@ -2409,7 +2428,7 @@ function updateMelee(dt, forward) {
         setNotice('woodCollected');
       }
     } else if (target) {
-      damageZombie(target, 2);
+      damageZombie(target, timing.damage ?? 2);
     }
   }
   if (meleeSwing >= duration) meleeSwing = null;
@@ -2514,6 +2533,7 @@ const actorBounds = new THREE.Sphere(new THREE.Vector3(), 1.85);
 const toolGrip = new THREE.Quaternion();
 const chopPoint = new THREE.Vector3(), chopStep = new THREE.Vector3();
 const chopRotation = new THREE.Quaternion(), chopAngles = new THREE.Euler();
+const fieldGrip = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.43, -.65, .18));
 const gripFacing = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.16, .08, .24));
 let needsRender = true;
 function update(timestamp) {
@@ -2620,7 +2640,7 @@ function update(timestamp) {
       interaction.textContent = wood < cost ? t('woodCost', cost) : t(issue || (pier ? 'deckReady' : 'buildReady'));
     } else {
       const { door: nearDoor, chest, loot: nearLoot } = interactionTarget();
-      const tree = equipped === 'axe' && treeTarget(forward);
+      const tree = meleeTimings[equipped]?.axe && treeTarget(forward);
       const action = metroAction(player.position);
       const hatch = bunkerAction(player.position);
       interaction.textContent = hatch ? 'E · ' + t(hatch) : stationStair && !stationStair.ready ? t('metroWait')

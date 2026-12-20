@@ -255,7 +255,11 @@ export function poseHeldTool(actor, reach, windup) {
 }
 
 export function alignHeldTool(tool, anchor, hand, grip) {
-  anchor.worldToLocal(hand.getWorldPosition(tool.position));
+  // The imported hand origin sits at the wrist. Seat the grip in the palm.
+  const knuckle = hand.getObjectByName('RightHandMiddle1');
+  hand.getWorldPosition(tool.position);
+  if (knuckle) tool.position.lerp(knuckle.getWorldPosition(desiredHand), .76);
+  anchor.worldToLocal(tool.position);
   hand.getWorldQuaternion(toolRotation);
   anchor.getWorldQuaternion(parentRotation).invert();
   tool.quaternion.copy(parentRotation.multiply(toolRotation)).multiply(grip);

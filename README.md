@@ -17,15 +17,19 @@ Run `npm test` to check construction in a headless browser. The test starts a te
 
 Follow the perimeter roads to [Cedar Vale](http://127.0.0.1:5173/?village=cedar), [Eastwatch](http://127.0.0.1:5173/?village=eastwatch), [Willow Bend](http://127.0.0.1:5173/?village=willow) and [Red Hill](http://127.0.0.1:5173/?village=redhill). Four forest clearings between the new roads provide level building sites.
 
-The [world and tools catalog](http://127.0.0.1:5173/secim.html?collection=world) contains candidates only. Each card links to the creator and source. The [catalog manifest](public/catalog/world/index.json) lists individual licenses and credits for Sketchfab previews and [Poly Haven](https://polyhaven.com/license) CC0 color maps. Catalog previews are compressed for the web and load separately from the game.
+The [world and tools catalog](http://127.0.0.1:5173/secim.html?collection=world) marks integrated assets with an **In game** badge. Each card links to the creator and source. The [catalog manifest](public/catalog/world/index.json) lists individual licenses and credits for Sketchfab previews and [Poly Haven](https://polyhaven.com/license) CC0 color maps. Six selected surface maps and five inventory icons reuse the compressed WebP files.
 
-Browse the [136 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
+Visit the [police station](http://127.0.0.1:5173/?site=PS08) on the northeast side of North City. The blue **P** marks it on both maps. Enter through either front door, search both chests with **E** and find the interrogation room at the back. Use **Tab** to equip an item, **1** to cycle knives and machetes or **2** to cycle axes. All three new axes cut trees. Village chests rotate through the five tool variants.
+
+Browse the [149 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
 
 | [North City](http://127.0.0.1:5173/?site=CT56) | [Blackwood farm](http://127.0.0.1:5173/?site=V7) |
 | --- | --- |
 | ![North City](assets/selection-city.webp) | ![V7 porch](assets/selection-v7.webp) |
 | [Hospital](http://127.0.0.1:5173/?site=clinic) | [Metro](http://127.0.0.1:5173/?metro=1) |
 | ![Hospital](assets/selection-clinic.webp) | ![Metro](assets/selection-metro.webp) |
+| [Police reception](http://127.0.0.1:5173/?site=PS08) | [Interrogation room](http://127.0.0.1:5173/?site=PD02) |
+| ![Reception with the tactical hatchet](assets/precinct-lobby.webp) | ![Interrogation room with the machete](assets/precinct-room.webp) |
 
 UNI2 workers guard entrances, platforms and tracks. UNI3 medics patrol the hospital corridor and nearby streets. Platform and street populations have separate activation ranges. Repeated facades share geometry, and distant infected skip accessory draws and shadows.
 
@@ -101,7 +105,7 @@ Use [Shelter selection](http://127.0.0.1:5173/?barinak) to pair any of the three
 
 Use [Enterable in game](http://127.0.0.1:5173/secim.html?access=tested) for entrances checked in the browser. The southern cabins and farm buildings have open thresholds. Approach [B4](http://127.0.0.1:5173/?site=B4) from the east. Visit either [northern V7](http://127.0.0.1:5173/?site=V7) or [southern V7](http://127.0.0.1:5173/?site=V7b). Both use the original farm scan with a cleared entrance and reconstructed room.
 
-The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each preview links to its creator and original model through [the catalog manifest](public/catalog/models.json). Statistics and license checks reflect the collection date. Check the original source and any third-party credits before integrating a model. The game does not load the gallery or its previews during play.
+The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each preview links to its creator and original model through [the catalog manifest](public/catalog/models.json). Statistics and license checks reflect the collection date. Check the original source and any third-party credits before integrating a model. The game loads selected images directly without opening the gallery.
 
 ## Gameplay
 
@@ -208,7 +212,7 @@ The browser and Unity use the same character models. The game ships an unarmed s
 - Blackwood uses five baked variants of pine, oak, aspen and ash from Daniel Greenheck’s [EZ-Tree](https://github.com/dgreenheck/ez-tree) 1.1.0 ([MIT](assets/EZ-Tree-LICENSE.txt)). Ground cover reuses the ash leaves. Bark sources include [TextureCan pine](https://www.texturecan.com/details/588/), [TextureCan birch](https://www.texturecan.com/details/221/) and [Poly Haven brown bark](https://polyhaven.com/a/bark_brown_02).
 - Meadow, soil and path materials use GroundGrass 01 and GroundDirt 01 from [Texture Pack: Dirt Ground 01](https://juliovii.itch.io/ftp-dirt-ground) by JulioVII ([CC BY](https://creativecommons.org/licenses/by/4.0/)). Selected base color and OpenGL normal maps were resized, converted to WebP and blended with forest litter in the terrain shader.
 - The three forest huts combine Quaternius Medieval Village MegaKit details with furniture, storage, shelves, wall sections and torch fixtures from [KayKit Dungeon Pack](https://kaylousberg.itch.io/kaykit-dungeon-pack) by Kay Lousberg ([CC0 models](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)). These parts share a compressed GLB streamed at 128 m. The walkable stair openings, timber shells and basements are built in the browser.
-- Blackwood soil uses [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) by Rob Tuytel (Poly Haven, CC0).
+- The terrain combines leaf litter and forest mud at Blackwood and the four outer camps with dry soil on rural tracks. City streets use cracked asphalt, sidewalks use dirty concrete and village squares use cobblestone.
 - Trees in the Unity export, stumps, rocks, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.
 - The browser city uses nine adapted residential designs from [Midnight Streets: Houses & Shops](https://jericowalang.itch.io/midnight-streets-houses-shops) by Jerico. The free asset license permits modification and use in personal and commercial games, but prohibits standalone redistribution or resale. The game combines these into a compressed scene with distance variants. Original doorway and stair locations are preserved.
 - Backpacks ([small](https://poly.pizza/m/vF7TuXCPDH), [large](https://poly.pizza/m/2g9Jm7kvIU)), [knife](https://poly.pizza/m/N9bfPFP1hr), [axe](https://poly.pizza/m/W0UYZPYSXf), [water bottle](https://poly.pizza/m/KpxDpidn1Z), [first aid kit](https://poly.pizza/m/Hp80p6148W) and [log](https://poly.pizza/m/L4E32Wee6C) by Quaternius, CC0 via Poly Pizza.
@@ -219,3 +223,22 @@ The browser and Unity use the same character models. The game ships an unarmed s
 - **Abandoned Farm | PSX Environment** by McPato, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adapted GLB keeps the barn, yard props and crops, with resized textures and combined meshes. The farm was placed on the game's terrain and given its own collision and loot. [Original model and download](https://mcpato.itch.io/abandoned-farm-psx-environment-asset)
 - Kuzey 17 uses [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) and [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) from Poly Haven (CC0). The 1K brick color and normal maps are compressed as WebP.
 - Timber, stone, and roof materials from Poly Haven. CC0. [Brown Planks](https://polyhaven.com/a/brown_planks_07) · [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) · [Clay Roof Tiles](https://polyhaven.com/a/clay_roof_tiles)
+
+
+### Police station, tools and surfaces
+
+The following [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were scaled, reoriented and texture-compressed. PS08 uses the original reception wing with a custom exterior. PD02 has a relocated chair. The tools have hand-relative pivots. The [Poly Haven](https://polyhaven.com/license) surfaces use compressed 1K base colors.
+
+- [PS08 · Police station interior](https://sketchfab.com/3d-models/none-52be46c5ce264aa3af6aa6c3505c22b2) by Ford mondeo (CC BY 4.0)
+- [PD02 · Interrogation Room](https://sketchfab.com/3d-models/none-2dd23f53a90f45088a4521bdfb150a7b) by Raystorms (CC BY 4.0)
+- [KN01 · Old Survival Knife](https://sketchfab.com/3d-models/none-42496f36f25841ecae7814713cfd4db6) by Vishal_R (CC BY 4.0)
+- [KN13 · Barcode Machete](https://sketchfab.com/3d-models/none-e3e3efb43edd4257afca9ee227c5299e) by Milacetious (CC BY 4.0)
+- [AX01 · tactical hatchet](https://sketchfab.com/3d-models/none-89744b83feca42748eb84a465089cfbc) by sanyaork (CC BY 4.0)
+- [AX03 · Axe](https://sketchfab.com/3d-models/none-5038f07f634345f5ac9bfa74fb821c97) by Yury Misiyuk (CC BY 4.0)
+- [AX05 · Wooden Axe](https://sketchfab.com/3d-models/none-0fb760983e954d0b9eafe652dbd67155) by Zhelazniakov Aleksandr (CC BY 4.0)
+- [SO03 · Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01) by Rob Tuytel (CC0)
+- [SO04 · Mud Forest](https://polyhaven.com/a/mud_forest) by eye-candy.xyz (CC0)
+- [SO05 · Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) by Rob Tuytel (CC0)
+- [RD09 · Asphalt 02](https://polyhaven.com/a/asphalt_02) by Rob Tuytel (CC0)
+- [RD11 · Cobblestone Embedded Asphalt](https://polyhaven.com/a/cobblestone_embedded_asphalt) by Amal Kumar (CC0)
+- [RD12 · Dirty Concrete](https://polyhaven.com/a/dirty_concrete) by Rob Tuytel (CC0)

@@ -12,13 +12,14 @@ Object.assign(categories, expansion.groups);
 models.push(...expansion.models.map(model => ({ ...model, collection: 'world' })));
 const groupOf = model => model.group || model.code[0];
 const sourceName = m => m.texture ? 'Poly Haven' : 'Sketchfab';
+defaults.push(...expansion.models.filter(m => m.status === 'active').map(m => m.code));
 const statuses = ['', 'project', 'active', 'ready', 'pending', 'unpicked'];
 let status = statuses.slice(2).find(k => k === params.searchParams.get('project')) ?? (params.searchParams.has('project') ? 'project' : '');
 if (scoped) status = '';
 let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
   world: ['Yeni dünya ve aletler', 'World & tools'],
-  worldHelp: ['Karakol, iç mekân, ekipman ve zemin seç. Bina girişleri henüz oyunda test edilmedi. Kartlara not ekleyebilir, seçimlerini “Kodları kopyala” ile paylaşabilirsin.', 'Pick a station, interiors, gear and terrain. Entrances have yet to be tested in game. Add notes and share your picks with Copy codes.'],
+  worldHelp: ['Karakol, iç mekân, ekipman ve zemin seç. Test edilen girişler kartlarda işaretli. Kartlara not ekleyebilir, seçimlerini “Kodları kopyala” ile paylaşabilirsin.', 'Pick a station, interiors, gear and terrain. Look for the verified entrance badge. Add notes and share your picks with Copy codes.'],
   texture: ['Zemin dokusu · 1K renk önizlemesi', 'Surface texture · 1K color preview'],
   animationsPage: ['Animasyonlar ↗', 'Animations ↗'],
   used: ['Kullanılan modeller ↗', 'Used assets ↗'],

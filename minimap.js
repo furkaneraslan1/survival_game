@@ -110,6 +110,14 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
       }
       for (const b of buildings) {
         if (Math.abs(x - b.x) > 100 || Math.abs(z - b.z) > 100) continue;
+        if (b.police) {
+          ctx.fillStyle = '#739dff';
+          ctx.fillRect(b.x - 6, b.z - 10, 12, 20);
+          ctx.fillStyle = '#0c1828';
+          ctx.font = 'bold 9px Arial';
+          ctx.fillText('P', b.x - 3, b.z + 3);
+          continue;
+        }
         if (b.hospital) {
           ctx.fillStyle = '#ae3029';
           ctx.fillRect(b.x - 5, b.z - 5, 10, 10);

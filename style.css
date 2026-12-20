@@ -260,3 +260,5 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
 }
 
 #start:disabled { opacity: .55; cursor: progress; }
+
+.map-legend .legend-police::before { background: #739dff; }

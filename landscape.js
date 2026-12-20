@@ -4,10 +4,8 @@ import { stations } from './metro.js';
 import { nearSites, northGrade, forestGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
 import { nearShelter, shelters, stairwell } from './shelters.js';
-import soilUrl from './assets/soil.webp?url';
 import meadowUrl from './assets/meadow.webp?url';
 import normalUrl from './assets/soil-normal.webp?url';
-import floorUrl from './assets/forest-ground.webp?url';
 import { nearbyGrove, groundCover, trunkRadii } from './woodland.js';
 import * as THREE from 'three';
 
@@ -259,11 +257,16 @@ export function addLandscape(scene, assets, templates) {
   let roadSurface;
   if (templates) {
     const loader = new THREE.TextureLoader();
-    const litter = loader.load(floorUrl);
-    const soil = loader.load(soilUrl);
-    soil.wrapS = soil.wrapT = THREE.RepeatWrapping;
-    soil.colorSpace = THREE.SRGBColorSpace;
-    soil.anisotropy = 4;
+    function groundTexture(code) {
+      const map = loader.load('./catalog/world/' + code + '.webp');
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 4;
+      return map;
+    }
+    const litter = groundTexture('SO03');
+    const mud = groundTexture('SO04');
+    const soil = groundTexture('SO05');
     grass.map = loader.load(meadowUrl);
     grass.normalMap = loader.load(normalUrl);
     grass.normalScale.set(.46, .46);
@@ -273,9 +276,6 @@ export function addLandscape(scene, assets, templates) {
       map.repeat.set(30, 30);
       map.anisotropy = 4;
     }
-    litter.wrapS = litter.wrapT = THREE.RepeatWrapping;
-    litter.colorSpace = THREE.SRGBColorSpace;
-    litter.anisotropy = 4;
     updateCreek = addCreek(scene, grass.normalMap);
     const roadNormal = grass.normalMap.clone();
     roadNormal.repeat.set(1, 1);
@@ -284,20 +284,23 @@ export function addLandscape(scene, assets, templates) {
     });
     grass.onBeforeCompile = shader => {
       shader.uniforms.soil = { value: soil };
+      shader.uniforms.mud = { value: mud };
       shader.uniforms.forestFloor = { value: litter };
-      shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\n terrainXZ = position.xz;');
-      shader.fragmentShader = 'varying vec2 terrainXZ; uniform sampler2D forestFloor, soil;\n' +
+      shader.vertexShader = 'attribute float grove; varying float canopy; varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n terrainXZ = position.xz; canopy = grove;');
+      shader.fragmentShader = 'varying vec2 terrainXZ; varying float canopy; uniform sampler2D forestFloor, soil, mud;\n' +
         shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
           vec2 p = terrainXZ - vec2(0., 237.);
           float edge = length(p / vec2(144., 105.)) + .06 * sin(p.x * .14) * cos(p.y * .13);
-          float forest = 1. - smoothstep(.73, 1.12, edge);
+          float forest = max(canopy, 1. - smoothstep(.73, 1.12, edge));
           vec3 litter = texture2D(forestFloor, terrainXZ * .19).rgb;
           float patches = sin(p.x * .36 + sin(p.y * .5)) + cos(p.y * .42 - p.x * .21);
           float dirt = smoothstep(-.6, 1.55, patches + .35 * forest);
-          vec3 base = mix(diffuseColor.rgb * 1.85, litter * 1.55, forest * .9);
+          float wet = smoothstep(-.45, .7, sin(p.x * .07) + cos(p.y * .13));
+          vec3 floorColor = mix(litter, texture2D(mud, terrainXZ * .23).rgb * 1.55, wet);
+          vec3 base = mix(diffuseColor.rgb * 1.85, floorColor * 1.65, forest * .94);
           vec3 rock = texture2D(soil, vMapUv).rgb;
-          diffuseColor.rgb = mix(base, rock * 1.55, .12 + dirt * .72);
+          diffuseColor.rgb = mix(base, rock * 1.55, (.12 + dirt * .72) * (1. - forest * .78));
           float cliff = 1. - smoothstep(.45, .8, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));
           diffuseColor.rgb = mix(diffuseColor.rgb, rock * vec3(.56,.6,.62), cliff);`);
     };
@@ -315,8 +318,15 @@ export function addLandscape(scene, assets, templates) {
     land.translate((col + .5) * 150, 0, (row + .5) * 150);
     const { position, normal } = land.attributes;
     const colors = [];
+    const grove = new THREE.BufferAttribute(new Float32Array(position.count), 1);
+    land.setAttribute('grove', grove);
+    const camps = forestCamps.filter(([x, z]) => Math.abs(x - (col + .5) * 150) < 220 &&
+      Math.abs(z - (row + .5) * 150) < 220);
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), z = position.getZ(i);
+      for (const [cx, cz] of camps) {
+        grove.setX(i, 1 - THREE.MathUtils.smoothstep(Math.hypot(x - cx, z - cz), 85, 140));
+      }
       position.setY(i, elevation(x, z));
       normal.setXYZ(i, elevation(x - 1, z) - elevation(x + 1, z), 2,
         elevation(x, z - 1) - elevation(x, z + 1));
