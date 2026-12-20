@@ -15,6 +15,10 @@ Run `npm test` to check construction in a headless browser. The test starts a te
 
 ## Model library
 
+Browse the [project collection](http://127.0.0.1:5173/koleksiyon.html) or [just buildings](http://127.0.0.1:5173/koleksiyon.html?group=houses). The collection combines project picks with rendered kit variants, old assets, local previews and scene references. Open an image to add a placement note. Copy the shortlist or export JSON. This browser-local list is independent of the original library and never edits the map.
+
+![Project collection](assets/collection-preview.webp)
+
 ![Model library and selection controls](assets/catalog-preview.webp)
 
 Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 188 models in 21 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 80 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for the selected models and earlier previews. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.

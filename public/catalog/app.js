@@ -9,6 +9,7 @@ let status = statuses.slice(2).find(k => k === params.searchParams.get('project'
 if (farm) status = '';
 let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
+  used: ['Kullanılan modeller ↗', 'Used assets ↗'],
   entrance: ['Yalnızca giriş', 'Entrance only'],
   entranceHint: ['Bu model yalnızca bodrum girişini kapsıyor. İçerisi için ayrıca bir oda seç.', 'This model covers the cellar entrance only. Pick a separate interior.'],
   farm: ['Çiftlikler ve alt katlar', 'Farms and lower floors'],
