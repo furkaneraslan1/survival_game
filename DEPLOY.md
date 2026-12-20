@@ -4,15 +4,13 @@ The game runs at [lastwatch.fgsk.space](https://lastwatch.fgsk.space/). Local de
 
 ## What goes live
 
-The `live` branch is the site. Work on `main` as usual; nothing on `main` goes live by itself. To publish:
+Keep development on `main`. Never push to `live` without explicit approval for that release. Do not push the development tree to `live`. A push triggers automatic deployment. Do not rewrite the branch history.
 
-```bash
-git push origin main:live
-```
+Run `npm test` and then `npm run release:prepare` from a clean, reviewed checkout. The latter runs unit tests, builds the client and prepares a new ignored `release/game-*` directory. It never publishes. Check the package in isolation before requesting approval. The client contains compiled JavaScript and the assets needed by the browser. These are publicly downloadable. Keep credentials and private logic on the server.
 
-About a minute later the server notices the new commit, builds the Docker image (which runs `npm run test:unit` and `npm run build`) and replaces the running game. If the build or a test fails, the old version keeps running and the new commit is not deployed. The previous version is kept, so it can be restored quickly.
+For an approved release, use an isolated checkout based on the current remote `live` tip. Replace its tracked tree with only the verified package contents, including deletions. Review the complete tree before creating a fast-forward release commit. Keep `dist/` tracked in that release tree. Its Dockerfile installs runtime dependencies and serves the prebuilt client without a build stage. Older Git history remains accessible to repository readers.
 
-Pushes to `live` should be fast-forwards from `main`. Do not force-push `live`.
+For local protection install `scripts/protect-live.sh` as the executable Git pre-push hook in development clones without an existing hook. If a hook already exists, integrate the check instead of overwriting it. The hook is local and does not enforce GitHub permissions.
 
 ## Before pushing to live
 

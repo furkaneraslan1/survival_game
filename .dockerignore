@@ -12,3 +12,6 @@ unity/UserSettings
 unity/Build
 unity/Builds
 unity/.agents
+
+release
+assets/local

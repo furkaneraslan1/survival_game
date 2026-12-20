@@ -146,13 +146,13 @@
     </div>
   </section>
   <script type="module">
-    if (new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
-    else if (new URLSearchParams(location.search).has('designs')) import('./terrain-picker.js');
-    else if (new URLSearchParams(location.search).has('survivor')) import('./survivor-guide.js');
-    else if (new URLSearchParams(location.search).has('roster')) import('./infected-guide.js');
-    else if (new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
-    else if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
-    else if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('designs')) import('./terrain-picker.js');
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('survivor')) import('./survivor-guide.js');
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('roster')) import('./infected-guide.js');
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('model')) import('./model-preview.js');
     else {
       const { prepareProfile } = await import('./profile.mjs');
       await prepareProfile();

@@ -64,14 +64,16 @@ export async function loadCharacterKit(survivorOnly = false) {
   }
   const authored = await survivorPack;
   if (kit[0] && authored) kit[0].animations.unshift(...authored.animations);
-  const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
-  const load = motions['./assets/local/motions.json'];
-  if (kit[0] && load && (!authored || new URLSearchParams(location.search).has('localMotions'))) {
-    try {
-      const clips = (await load()).filter(clip => ['Jump', 'Fall', 'Land'].includes(clip.name)).map(data => THREE.AnimationClip.parse(data));
-      kit[0].animations.unshift(...clips);
-    } catch (error) {
-      console.warn('Using bundled survivor animations', error);
+  if (import.meta.env.DEV) {
+    const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
+    const load = motions['./assets/local/motions.json'];
+    if (kit[0] && load && (!authored || new URLSearchParams(location.search).has('localMotions'))) {
+      try {
+        const clips = (await load()).filter(clip => ['Jump', 'Fall', 'Land'].includes(clip.name)).map(data => THREE.AnimationClip.parse(data));
+        kit[0].animations.unshift(...clips);
+      } catch (error) {
+        console.warn('Using bundled survivor animations', error);
+      }
     }
   }
   const pack = await equipment;

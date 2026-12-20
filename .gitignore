@@ -15,3 +15,5 @@ dist/
 *.csproj
 *.sln
 /assets/local/
+
+/release/
