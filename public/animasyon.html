@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Son Nöbet · Animasyonlar</title>
+  <link rel="stylesheet" href="./catalog/motions.css">
+  <script type="module" src="./catalog/motions.js"></script>
+</head>
+<body>
+  <header>
+    <a href="./" class="brand"><span>✦</span> SON NÖBET</a>
+    <a href="./koleksiyon.html" data-t="library"></a>
+    <button id="lang">EN</button>
+  </header>
+  <main>
+    <section id="player">
+      <div class="stage">
+        <canvas width="384" height="320" id="frame"></canvas>
+        <strong id="code"></strong><span id="duration"></span>
+        <span id="loading" role="status"></span>
+      </div>
+      <div class="timeline">
+        <button id="toggle"></button>
+        <input id="seek" type="range" min="0" step="1" value="0">
+        <select id="speed">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option>
+          <option value="1" selected>1×</option><option value="1.5">1.5×</option>
+        </select>
+      </div>
+      <div class="description">
+        <div class="summary"><h2 id="title"></h2><button id="select"></button></div>
+        <a id="source" target="_blank" rel="noopener"></a>
+        <p id="original"></p>
+        <p id="hint"></p>
+        <div class="paging"><button id="prev" data-t="prev"></button><button id="next" data-t="next"></button></div>
+      </div>
+    </section>
+    <section class="library">
+      <div class="heading"><h1 data-t="title"></h1><span id="count"></span></div>
+      <div id="groups"></div>
+      <div class="filters">
+        <input type="search" id="query">
+        <select id="pack"></select>
+        <button id="best" data-t="best"></button>
+      </div>
+      <div id="results"></div>
+      <div id="empty" hidden><p data-t="empty"></p><button id="reset" data-t="all"></button></div>
+    </section>
+  </main>
+  <footer>
+    <button id="mine"></button><span id="picked"></span>
+    <button id="copy" data-t="copy" class="primary"></button>
+  </footer>
+</body>
+</html>

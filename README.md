@@ -25,6 +25,14 @@ Browse the [129 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current).
 
 UNI2 workers guard entrances, platforms and tracks. UNI3 medics patrol the hospital corridor and nearby streets. Platform and street populations have separate activation ranges. Repeated facades share geometry, and distant infected skip accessory draws and shadows.
 
+## Animation previews
+
+Open the [motion library](http://127.0.0.1:5173/animasyon.html) or [suggested clips](http://127.0.0.1:5173/animasyon.html?best=1). Select a row to play it, adjust speed or scrub through frames, then use **+** and **Copy codes**. Picks stay in this browser and do not change gameplay.
+
+![Motion library](assets/motion-library.webp)
+
+The 60 previews use animations and demonstration rigs from the CC0 editions of [Quaternius UAL 1](https://quaternius.com/packs/universalanimationlibrary.html), [UAL 2](https://quaternius.com/packs/universalanimationlibrary2.html), [KinemIQ Free Game Animations](https://github.com/Kinemiq/free-game-animations) and [KayKit Character Animations](https://kaylousberg.itch.io/kaykit-character-animations). The Quaternius Standard files came from the [Ludots archive](https://github.com/MightyBubble/Ludots-Assets) and the KayKit files from the [Sketchpunk Labs demo](https://github.com/sketchpunklabs/kaykit_char). The gallery uses rendered WebP sheets. Some sequences combine start, loop and end clips. The camera follows forward motion for comparison. Weapons, contact timing and retargeting to the game rigs are outside these previews.
+
 ## Model library
 
 Browse the [project collection](http://127.0.0.1:5173/koleksiyon.html) or [just buildings](http://127.0.0.1:5173/koleksiyon.html?group=houses). The collection combines project picks with rendered kit variants, old assets, local previews and scene references. Open an image to add a placement note. Copy the shortlist or export JSON. This browser-local list is independent of the original library and never edits the map.

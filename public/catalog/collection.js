@@ -17,6 +17,7 @@ const statuses = {
   backup: ['Yedek', 'Fallback'], local: ['Yerel paket', 'Local pack']
 };
 const labels = {
+  animationsPage: ['Animasyonlar ↗', 'Animations ↗'],
   brand: ['SON NÖBET', 'LAST WATCH'], library: ['Koleksiyon', 'Collection'], mine: ['Seçtiklerim', 'My picks'],
   archive: ['Tüm adaylar', 'All candidates'], play: ['Oyna', 'Play'], shelters: ['Barınaklar', 'Shelters'],
   categories: ['Kategoriler', 'Categories'], query: ['Kod veya isim ara', 'Find a code or name'],
