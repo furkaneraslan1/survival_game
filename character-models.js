@@ -281,7 +281,7 @@ export function liftFeet(actor, treadHeight) {
   for (const { hip, knee, ankle } of rig.legs) {
     if (!hip || !knee || !ankle) continue;
     ankle.getWorldPosition(footGoal);
-    const floor = treadHeight(footGoal.z);
+    const floor = treadHeight(footGoal.z, footGoal.x);
     if (footGoal.y >= floor + .11) continue;
     // Leave the swing phase intact and preserve the shoe's world orientation.
     footGoal.y = floor + .11;

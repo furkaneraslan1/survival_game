@@ -1,4 +1,5 @@
 import { stations } from './metro.js';
+import { nearSites, northGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
 import { nearShelter, shelters, stairwell } from './shelters.js';
 import soilUrl from './assets/soil.webp?url';
@@ -40,6 +41,8 @@ export const towns = [
   { id: 'quarry', style: 'upland', x: 496, z: 486, connection: 530 },
 ];
 export const bikeStops = [
+  { x: 6, z: -424, yaw: 0, mountain: true },
+  { x: -15, z: 507, yaw: 0, mountain: true },
   { x: 10, z: 3, yaw: -Math.PI / 2 },
   { x: 5, z: city.z + 91, yaw: 0 },
   { x: -5, z: city.z - 5, yaw: Math.PI },
@@ -75,6 +78,9 @@ for (let x = -city.halfWidth; x <= city.halfWidth; x += city.block) {
 for (let z = -city.halfDepth; z <= city.halfDepth; z += city.block) {
   roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfWidth - 4, city.halfWidth + 4, x => [x, city.z + z]) });
 }
+roads.push({ width: 5, points: sampleRoute(-388, -368, z => [-64 + (-368 - z) * .55, z]) });
+roads.push({ width: 4, points: sampleRoute(-3, 26, x => [x, -414]) });
+roads.push({ width: 4, points: sampleRoute(-24, 26, x => [x, 451]) });
 const farmTrail = new THREE.SplineCurve([[districtCenter(1, 52), 52], [41, 56], [40, 61.5], [36, 64], [30.65, 64.3]]
   .map(([x, z]) => new THREE.Vector2(x, z)));
 roads.push({
@@ -156,7 +162,7 @@ export function elevation(x, z) {
       grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(z - townRoadZ(town, x)), 5, 27));
     }
   }
-  return grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
+  return northGrade(x, z) * grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
     4 * Math.cos(z / 46) + 1.4 * Math.sin(x / 19 - z / 23));
 }
 
@@ -400,7 +406,7 @@ export function addLandscape(scene, assets, templates) {
         x = (i % 2 ? 1 : -1) * (215 + random() * 176);
         z = (random() - .5) * 770;
       }
-    } while (nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
+    } while (nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
     const y = elevation(x, z);
     const size = .66 + random() * .62;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
@@ -465,7 +471,7 @@ export function addLandscape(scene, assets, templates) {
         } else {
           x = (random() - .5) * 2 * worldLimit;
         }
-      } while (nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
+      } while (nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
       const size = .28 + random() * .85;
       transform.position.set(x, elevation(x, z) - .04, z);
       transform.rotation.set(0, random() * Math.PI, 0);

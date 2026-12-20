@@ -3,6 +3,8 @@ import { t } from './language.js';
 
 export const items = {
   knife: { type: 'melee' },
+  bat: { type: 'melee' },
+  crowbar: { type: 'melee' },
   axe: { type: 'axeType' },
   bandage: { type: 'healing', heal: 20 },
   medkit: { type: 'medkitHeal', heal: 45 },
@@ -144,7 +146,7 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.fillStyle = '#f0edcf';
   ctx.strokeStyle = '#2c392e';
   ctx.lineWidth = 3;
-  for (const { id, x, z } of [...towns, city, woods, { id: 'homeVillage', x: 0, z: -67 }]) {
+  for (const { id, x, z } of [...towns, city, woods, { id: 'railYard', x: 23, z: -470 }, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }]) {
     const labelY = toMap(z - (id === city.id ? 109 : id === woods.id ? 103 : id === 'homeVillage' ? 0 : 42));
     ctx.strokeText(t(id), toMap(x), labelY);
     ctx.fillText(t(id), toMap(x), labelY);

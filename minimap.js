@@ -1,5 +1,6 @@
 import { stations, underground, platformOffset, trackHalf, railStairs } from './metro.js';
 import { clearings, roads } from './landscape.js';
+import { bunker, inBunker } from './sites.js';
 import { t } from './language.js';
 
 // North stays up. Cache the road paths and sample the local tree grid at 10 Hz.
@@ -13,12 +14,13 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
   let last = -1;
   return (position, yaw, cellar, time) => {
     const { x, z } = position;
+    if (inBunker(x, z, position.y)) cellar = bunker;
     const station = underground(position) && stations.find(stop => Math.abs(x - stop.x) <= trackHalf + 1);
     if (time >= last && time - last < .1) return;
     last = time;
     const scale = station ? 4.8 : cellar ? 12 : 1.9;
     const centerX = station ? Math.max(station.x - 31, Math.min(station.x + 31, x)) : cellar ? cellar.x : x;
-    const centerZ = station ? station.z + platformOffset + 3 : cellar ? cellar.z - 2 : z;
+    const centerZ = station ? station.z + platformOffset + 3 : cellar === bunker ? bunker.z : cellar ? cellar.z - 2 : z;
     ctx.setTransform(1, 0, 0, 1, 160, 160);
     ctx.clearRect(-160, -160, 320, 320);
     ctx.save();
@@ -47,6 +49,14 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
       ctx.fillStyle = '#8dcff7';
       ctx.fillText(stations.find(s => s !== station).code, cx + 10, cz + 8);
       ctx.fillRect(cx + 9.5, cz, 1, 4);
+    } else if (cellar === bunker) {
+      ctx.fillStyle = '#696354';
+      ctx.fillRect(bunker.x - 3.1, bunker.z - 5.7, 6.2, 11.7);
+      ctx.fillStyle = '#bde588';
+      for (let i = 0; i < 4; i++) ctx.fillRect(bunker.x - 1, bunker.z + 3 + i * .5, 2, .3);
+      ctx.font = 'bold 1.45px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(t('platformExit'), bunker.x + 5.3, bunker.z + 4);
     } else if (cellar) {
       const { x: cx, z: cz } = cellar;
       ctx.fillStyle = '#696354';

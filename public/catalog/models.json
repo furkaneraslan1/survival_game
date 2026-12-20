@@ -76,7 +76,9 @@
       "likes": 370,
       "downloads": 3051,
       "animations": 0,
-      "access": "scene"
+      "access": "tested",
+      "status": "active",
+      "visit": "site=depot"
     },
     {
       "code": "M2",
@@ -89,7 +91,8 @@
       "downloads": 31291,
       "animations": 0,
       "access": "scene",
-      "status": "active"
+      "status": "active",
+      "visit": "metro=1"
     },
     {
       "code": "M3",
@@ -114,7 +117,8 @@
       "downloads": 5610,
       "animations": 0,
       "access": "door",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=B1"
     },
     {
       "code": "B2",
@@ -127,7 +131,8 @@
       "downloads": 3900,
       "animations": 0,
       "access": "door",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=B2"
     },
     {
       "code": "B3",
@@ -140,7 +145,8 @@
       "downloads": 1883,
       "animations": 0,
       "access": "tested",
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=cabin"
     },
     {
       "code": "B4",
@@ -153,7 +159,8 @@
       "downloads": 738,
       "animations": 0,
       "access": "door",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=B4"
     },
     {
       "code": "B5",
@@ -178,7 +185,8 @@
       "downloads": 1322,
       "animations": 0,
       "access": "interior",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=B6"
     },
     {
       "code": "K1",
@@ -215,7 +223,8 @@
       "downloads": 2378,
       "animations": 0,
       "size": 25754272,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=farms"
     },
     {
       "code": "K4",
@@ -299,8 +308,7 @@
       "likes": 310,
       "downloads": 5023,
       "animations": 4,
-      "size": 24111188,
-      "status": "ready"
+      "size": 24111188
     },
     {
       "code": "Z3",
@@ -337,7 +345,8 @@
       "downloads": 5419,
       "animations": 0,
       "size": 21225992,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=depot"
     },
     {
       "code": "Z6",
@@ -350,7 +359,8 @@
       "downloads": 2408,
       "animations": 0,
       "size": 30206668,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=train"
     },
     {
       "code": "Z7",
@@ -575,8 +585,9 @@
       "downloads": 13846,
       "animations": 0,
       "size": 3876840,
-      "access": "scene",
-      "status": "ready"
+      "access": "tested",
+      "status": "active",
+      "visit": "site=clinic"
     },
     {
       "code": "S10",
@@ -629,7 +640,8 @@
       "animations": 0,
       "size": 12234672,
       "access": "unknown",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V1"
     },
     {
       "code": "V2",
@@ -643,7 +655,8 @@
       "animations": 0,
       "size": 317106892,
       "access": "enterable",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V2"
     },
     {
       "code": "V3",
@@ -657,7 +670,8 @@
       "animations": 0,
       "size": 95735452,
       "access": "unknown",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V3"
     },
     {
       "code": "V4",
@@ -671,7 +685,8 @@
       "animations": 0,
       "size": 259049284,
       "access": "unknown",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V4"
     },
     {
       "code": "V5",
@@ -685,7 +700,8 @@
       "animations": 0,
       "size": 27128724,
       "access": "unknown",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V5"
     },
     {
       "code": "V6",
@@ -698,8 +714,9 @@
       "downloads": 3306,
       "animations": 0,
       "size": 46378552,
-      "access": "unknown",
-      "status": "ready"
+      "access": "tested",
+      "status": "active",
+      "visit": "site=V6"
     },
     {
       "code": "V7",
@@ -713,7 +730,8 @@
       "animations": 0,
       "size": 27024076,
       "access": "unknown",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V7"
     },
     {
       "code": "V8",
@@ -727,7 +745,8 @@
       "animations": 0,
       "size": 33135276,
       "access": "tested",
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=house"
     },
     {
       "code": "V9",
@@ -741,7 +760,8 @@
       "animations": 0,
       "size": 1523200,
       "access": "tested",
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "Y1",
@@ -755,7 +775,8 @@
       "animations": 1,
       "size": 79434544,
       "access": "scene",
-      "status": "ready"
+      "status": "active",
+      "visit": "site=bunker"
     },
     {
       "code": "Y2",
@@ -768,7 +789,8 @@
       "downloads": 1920,
       "animations": 0,
       "size": 64560600,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=bunker"
     },
     {
       "code": "Y3",
@@ -816,7 +838,9 @@
       "likes": 531,
       "downloads": 13531,
       "animations": 0,
-      "size": 13032572
+      "size": 13032572,
+      "status": "active",
+      "visit": "site=train"
     },
     {
       "code": "Y7",
@@ -828,7 +852,9 @@
       "likes": 825,
       "downloads": 15517,
       "animations": 1,
-      "size": 16760472
+      "size": 16760472,
+      "status": "active",
+      "visit": "site=train"
     },
     {
       "code": "Y8",
@@ -853,7 +879,9 @@
       "likes": 507,
       "downloads": 5682,
       "animations": 0,
-      "size": 1214020
+      "size": 1214020,
+      "status": "active",
+      "visit": "site=tunnel"
     },
     {
       "code": "Y10",
@@ -879,7 +907,8 @@
       "downloads": 47843,
       "animations": 0,
       "size": 1624028,
-      "status": "active"
+      "status": "active",
+      "visit": "site=refuge"
     },
     {
       "code": "D2",
@@ -892,7 +921,8 @@
       "downloads": 12719,
       "animations": 0,
       "size": 36553172,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=groves"
     },
     {
       "code": "D3",
@@ -905,7 +935,8 @@
       "downloads": 14481,
       "animations": 0,
       "size": 96032372,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=ridgeTrees"
     },
     {
       "code": "D4",
@@ -930,7 +961,8 @@
       "downloads": 32940,
       "animations": 0,
       "size": 13313000,
-      "status": "active"
+      "status": "active",
+      "visit": "site=refuge"
     },
     {
       "code": "D6",
@@ -943,7 +975,8 @@
       "downloads": 14067,
       "animations": 0,
       "size": 65006272,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=cabin"
     },
     {
       "code": "D7",
@@ -956,7 +989,8 @@
       "downloads": 9308,
       "animations": 0,
       "size": 81290720,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=rocks"
     },
     {
       "code": "D8",
@@ -969,7 +1003,8 @@
       "downloads": 43418,
       "animations": 0,
       "size": 4548156,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=house"
     },
     {
       "code": "D9",
@@ -1042,7 +1077,8 @@
       "downloads": 1358,
       "animations": 0,
       "size": 42240456,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=bike"
     },
     {
       "code": "T3",
@@ -1067,7 +1103,8 @@
       "downloads": 7388,
       "animations": 0,
       "size": 51300680,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "T5",
@@ -1080,7 +1117,8 @@
       "downloads": 5474,
       "animations": 0,
       "size": 11601908,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "T6",
@@ -1129,7 +1167,8 @@
       "downloads": 21692,
       "animations": 0,
       "size": 80233884,
-      "status": "active"
+      "status": "active",
+      "visit": "site=bus"
     },
     {
       "code": "T10",
@@ -1178,7 +1217,8 @@
       "downloads": 1653,
       "animations": 0,
       "size": 10061980,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "W4",
@@ -1191,7 +1231,8 @@
       "downloads": 4627,
       "animations": 0,
       "size": 41535924,
-      "status": "active"
+      "status": "active",
+      "visit": "metro=1"
     },
     {
       "code": "W5",
@@ -1228,7 +1269,8 @@
       "downloads": 1923,
       "animations": 0,
       "size": 2799796,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=clinic"
     },
     {
       "code": "W8",
@@ -1253,7 +1295,8 @@
       "downloads": 2126,
       "animations": 0,
       "size": 40882316,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=farms"
     },
     {
       "code": "E1",
@@ -1290,7 +1333,8 @@
       "downloads": 4996,
       "animations": 0,
       "size": 133169316,
-      "status": "active"
+      "status": "active",
+      "visit": "site=bunker"
     },
     {
       "code": "E4",
@@ -1375,7 +1419,8 @@
       "downloads": 3651,
       "animations": 0,
       "size": 35107736,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=clinic"
     },
     {
       "code": "L2",
@@ -1388,7 +1433,8 @@
       "downloads": 2058,
       "animations": 0,
       "size": 3144700,
-      "status": "active"
+      "status": "active",
+      "visit": "site=bunker"
     },
     {
       "code": "L3",
@@ -1401,7 +1447,8 @@
       "downloads": 7679,
       "animations": 0,
       "size": 44567736,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=clinic"
     },
     {
       "code": "L4",
@@ -1414,7 +1461,8 @@
       "downloads": 4075,
       "animations": 0,
       "size": 42520848,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=clinic"
     },
     {
       "code": "L5",
@@ -1427,7 +1475,8 @@
       "downloads": 2960,
       "animations": 0,
       "size": 4937892,
-      "status": "active"
+      "status": "active",
+      "visit": "metro=1"
     },
     {
       "code": "L6",
@@ -1440,7 +1489,8 @@
       "downloads": 2048,
       "animations": 0,
       "size": 6541728,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=B2"
     },
     {
       "code": "L7",
@@ -1453,7 +1503,8 @@
       "downloads": 4315,
       "animations": 0,
       "size": 8605832,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=cabin"
     },
     {
       "code": "L8",
@@ -1466,7 +1517,8 @@
       "downloads": 10381,
       "animations": 0,
       "size": 916596,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=depot"
     },
     {
       "code": "L9",
@@ -1479,7 +1531,8 @@
       "downloads": 27511,
       "animations": 0,
       "size": 303304,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=house"
     },
     {
       "code": "L10",
@@ -1492,7 +1545,8 @@
       "downloads": 4779,
       "animations": 0,
       "size": 34986856,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=V5"
     },
     {
       "code": "I1",
@@ -1505,7 +1559,8 @@
       "downloads": 15885,
       "animations": 0,
       "size": 282645176,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=house"
     },
     {
       "code": "I2",
@@ -1530,7 +1585,8 @@
       "downloads": 33716,
       "animations": 0,
       "size": 13318652,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "I4",
@@ -1543,7 +1599,8 @@
       "downloads": 12762,
       "animations": 0,
       "size": 72505312,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=house"
     },
     {
       "code": "I5",
@@ -1556,7 +1613,8 @@
       "downloads": 7511,
       "animations": 0,
       "size": 2224048,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=cabin"
     },
     {
       "code": "I6",
@@ -1569,7 +1627,8 @@
       "downloads": 4677,
       "animations": 0,
       "size": 41692712,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=clinic"
     },
     {
       "code": "I7",
@@ -1606,7 +1665,8 @@
       "downloads": 7318,
       "animations": 0,
       "size": 39637596,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "I10",
@@ -1619,7 +1679,8 @@
       "downloads": 10873,
       "animations": 0,
       "size": 16282232,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "I11",
@@ -1632,7 +1693,8 @@
       "downloads": 12662,
       "animations": 0,
       "size": 65152504,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=barn"
     },
     {
       "code": "C1",
@@ -1705,7 +1767,8 @@
       "downloads": 7393,
       "animations": 0,
       "size": 5425772,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=tools"
     },
     {
       "code": "C7",
@@ -1766,7 +1829,8 @@
       "downloads": 21387,
       "animations": 0,
       "size": 5567068,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=tools"
     },
     {
       "code": "C12",
@@ -1815,7 +1879,8 @@
       "downloads": 21651,
       "animations": 0,
       "size": 14378152,
-      "status": "ready"
+      "status": "active",
+      "visit": "site=lights"
     },
     {
       "code": "P2",
@@ -1852,7 +1917,8 @@
       "downloads": 2282,
       "animations": 0,
       "size": 47336332,
-      "status": "active"
+      "status": "active",
+      "visit": "outpost=house"
     },
     {
       "code": "P5",
@@ -1865,7 +1931,8 @@
       "downloads": 1476,
       "animations": 0,
       "size": 15287120,
-      "status": "active"
+      "status": "active",
+      "visit": "site=bus"
     },
     {
       "code": "P6",
@@ -1913,7 +1980,9 @@
       "likes": 2544,
       "downloads": 55943,
       "animations": 0,
-      "size": 40973896
+      "size": 40973896,
+      "status": "active",
+      "visit": "site=avenue"
     },
     {
       "code": "P10",
@@ -1961,7 +2030,6 @@
     "B6",
     "K3",
     "Z6",
-    "Z2",
     "Z5",
     "S9",
     "V1",
@@ -2013,6 +2081,11 @@
     "C11",
     "P1",
     "P5",
-    "P4"
+    "P4",
+    "M1",
+    "Y6",
+    "Y7",
+    "Y9",
+    "P9"
   ]
 }

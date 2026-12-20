@@ -1,16 +1,32 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { selectedUrl, fitModel } from './selected-models.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { bikeStops, elevation, worldLimit } from './landscape.js';
 import bicycleUrl from './unity/Assets/VillageModels/Bicycle.glb?url';
 
 export async function loadBicycles(scene) {
   const asset = await new GLTFLoader().loadAsync(bicycleUrl);
+  let mountain;
   return bikeStops.map(stop => {
     const model = clone(asset.scene);
     const root = new THREE.Group();
     root.add(model);
     root.name = 'Bicycle';
+    function showMountainBike() {
+      // Keep the original rider timing. Both stops share one download and GPU resources.
+      mountain ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(selectedUrl('T2'));
+      mountain.then(({ scene }) => {
+        const frame = fitModel(scene, 2.03);
+        frame.rotation.y = Math.PI / 2;
+        // The photogrammetry scan includes a plinth below the tyres.
+        frame.position.y = -.17;
+        model.visible = false;
+        root.add(frame);
+        root.name = 'T2';
+      }).catch(error => console.warn('Mountain bike unavailable', error));
+    }
     root.traverse(part => {
       if (part.isMesh) part.castShadow = part.receiveShadow = true;
     });
@@ -18,6 +34,7 @@ export async function loadBicycles(scene) {
     const mixer = new THREE.AnimationMixer(model);
     const actions = new Map(asset.animations.map(clip => [clip.name, mixer.clipAction(clip)]));
     const bike = { stop, root, mixer, actions, action: null, yaw: stop.yaw, speed: 0 };
+    if (stop.mountain) bike.loadFrame = showMountainBike;
     parkBicycle(bike, stop.x, stop.z, stop.yaw);
     return bike;
   });

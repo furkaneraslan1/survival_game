@@ -63,3 +63,8 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were obta
 - **C6** [Wooden Stairs_5_MB](https://sketchfab.com/3d-models/wooden-stairs-5-mb-56271a83e8ff487b84289e39a159d3c5) by Mehdi Shahsavan
 - **C11** [Door_Wooden_Old -9MB](https://sketchfab.com/3d-models/door-wooden-old-9mb-77815b3a55504037aa4641eb9650e9de) by Mehdi Shahsavan
 - **P1** [Abandoned street lights pack](https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda) by sergeilihandristov
+- **M1** [Abandoned Metro Station - Backrooms Subway](https://sketchfab.com/3d-models/abandoned-metro-station-backrooms-subway-e2967505d53e4fd8b6c8c4b2dd8a0dc3) by PropShop™
+- **Y6** [Railway track train route Railway parts rail](https://sketchfab.com/3d-models/railway-track-train-route-railway-parts-rail-ff61d3a223af4ee3b1e67bbc9c52dbe9) by Mehdi Shahsavan
+- **Y7** [Bombardier S Train Carriage - London Underground](https://sketchfab.com/3d-models/bombardier-s-train-carriage-london-underground-09c298622ed74c46bd85d6969396943f) by timblewee
+- **Y9** [Urban Series – Subway Section: Train Tunnel](https://sketchfab.com/3d-models/urban-series-subway-section-train-tunnel-26668039209f41a1a793e0e28ed8589c) by UPWARD
+- **P9** [City Road Layout Mockup](https://sketchfab.com/3d-models/free-city-road-layout-mockup-3260e3fef3434939bc8df94a0a15ead3) by 99.Miles

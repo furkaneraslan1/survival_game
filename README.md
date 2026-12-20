@@ -15,13 +15,26 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 ![Model library and selection controls](assets/catalog-preview.webp)
 
-Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 61 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for all 61 local assets. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
+Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 65 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for the selected models and earlier previews. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
 
-Browse [metro stations](http://127.0.0.1:5173/secim.html?category=M), [underground and rail models](http://127.0.0.1:5173/secim.html?category=Y) or [models you haven?t picked](http://127.0.0.1:5173/secim.html?project=unpicked). Check the source license before approving any new asset.
+Browse [metro stations](http://127.0.0.1:5173/secim.html?category=M), [underground and rail models](http://127.0.0.1:5173/secim.html?category=Y) or [models you haven’t picked](http://127.0.0.1:5173/secim.html?project=unpicked). Check the source license before approving any new asset.
 
 ![Outpost barn](assets/outpost-preview.webp)
 
 Visit the [forest cabin](http://127.0.0.1:5173/?outpost=cabin), [barn](http://127.0.0.1:5173/?outpost=barn) or [wooden house](http://127.0.0.1:5173/?outpost=house). The **Enterable in game** filter lists tested entrances.
+
+### Selected locations
+
+Open **In game** in the catalog and use **Visit in game** on a model to start in its area. Models can be in nearby rooms, in loot or on roaming characters. The browser saves your personal list independently.
+
+| North rail depot | South farms | Bunker |
+| --- | --- | --- |
+| ![Platform](assets/depot.webp) | ![Farm](assets/farms.webp) | ![Underground](assets/bunker.webp) |
+
+- Walk through the [depot](http://127.0.0.1:5173/?site=depot) or follow the [tracks](http://127.0.0.1:5173/?site=train) to the maintenance tunnel. The rolling stock is stationary. Approach the [mountain bike](http://127.0.0.1:5173/?site=bike) and press **E** to ride.
+- Look for the crowbar in the [clinic](http://127.0.0.1:5173/?site=clinic) and the bat in the [barn](http://127.0.0.1:5173/?site=farms). Select them with **Tab** or **3** and **4** for the bat and crowbar respectively.
+- Follow the southern road past the [forest cabins](http://127.0.0.1:5173/?site=cabins). Press **E** at the [concrete hatch](http://127.0.0.1:5173/?site=bunker) to enter the bunker. Return to the entry point and press **E** to leave.
+- Z5 and Z6 use the infected animation skeleton in limited encounters. A survivor from K3 keeps watch outside the barn. They use approximate skin weights fitted to the static source meshes.
 
 ### Metro and shelters
 

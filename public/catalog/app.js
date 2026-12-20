@@ -273,7 +273,7 @@ function detail(m) {
     save();
   };
   actions.append(toggle, preview, link(m.url, text('open')));
-  if (m.access === 'tested') actions.append(link('./?outpost=' + (m.code === 'B3' ? 'cabin' : m.code === 'V8' ? 'house' : 'barn'), text('visit')));
+  if (m.visit) actions.append(link('./?' + m.visit, text('visit')));
   panel.append(el('h3', '', m.code + ' · ' + m.title), link(m.url, m.author + ' · Sketchfab ↗'), ' / ',
     link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'), stats(m),
     el('p', '', number(m.faces) + ' ' + text('triangles') + '   ·   ' + text('clips') + ' ' + m.animations +

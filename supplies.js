@@ -12,7 +12,7 @@ const palette = {
 const lootModels = {
   smallPack: ['smallPack', .44], largePack: ['largePack', .59],
   medkit: ['medkit', .38], bandage: ['bandage', .31], salvage: ['salvage', .53],
-  axe: ['axe', .78], knife: ['knife', .4],
+  bat: ['bat', .84], crowbar: ['crowbar', .73], axe: ['axe', .78], knife: ['knife', .4],
   water: ['water', .34], soda: ['soda-can', .22], food: ['can', .23],
   apple: ['apple', .19], bread: ['bread', .36], milk: ['carton', .32], chocolate: ['chocolate-wrapper', .27],
 };
@@ -21,7 +21,7 @@ export function lootModel(assets, type, held = false) {
   const [name, length] = lootModels[type];
   const mesh = assets[name].clone();
   mesh.scale.multiplyScalar(length);
-  if (type === 'knife' || type === 'axe') {
+  if (['knife', 'axe', 'bat', 'crowbar'].includes(type)) {
     mesh.rotation.x = -Math.PI / 2;
     const halfDepth = new THREE.Box3().setFromObject(mesh, true).getSize(new THREE.Vector3()).y / 2;
     mesh.position.set(0, held ? 0 : halfDepth + .008, held ? length * .22 : length / 2);
@@ -75,12 +75,19 @@ export async function loadSupplies() {
   }));
   const assets = Object.fromEntries(entries);
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const upgrades = { axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9', can: 'L7', largePack: 'E3' };
+  const upgrades = { bat: 'W9', crowbar: 'W7', axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9', can: 'L7', largePack: 'E3' };
   await Promise.all(Object.entries(upgrades).map(async ([name, code]) => {
     try {
       const { scene } = await loader.loadAsync(selectedUrl(code));
       const model = fitModel(scene);
-      if (name === 'axe' || name === 'knife') {
+      if (name === 'crowbar') {
+        model.rotation.x = -Math.PI / 2;
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        const bounds = new THREE.Box3().setFromObject(model, true);
+        model.position.set(0, -bounds.min.y, -bounds.getCenter(new THREE.Vector3()).z);
+        assets[name] = pivot;
+      } else if (name === 'axe' || name === 'knife') {
         // Both blades must point along local +Y before the grip transform.
         model.children[0].position.y -= new THREE.Box3().setFromObject(model, true).getCenter(new THREE.Vector3()).y / model.scale.y;
         model.rotation.z = name === 'axe' ? Math.PI / 2 : -Math.PI / 2;
