@@ -1,6 +1,6 @@
 const tr = {
   metroWait: 'Peron yükleniyor', metroRide: '{value} durağına git',
-  platformExit: 'Çıkış', metroLabel: 'Metro', shelterPicker: 'Barınak seçimi',
+  platformExit: 'Çıkış', hospitalLabel: 'Hastane', metroLabel: 'Metro', shelterPicker: 'Barınak seçimi',
   hunger: 'Tokluk', thirst: 'Su', stamina: 'Dayanıklılık', rest: 'Yorgunsun · Dinlen', slow: 'Hareket yavaşladı',
   water: 'İçme suyu', apple: 'Elma', bread: 'Ekmek', milk: 'Süt', soda: 'Gazoz', chocolate: 'Çikolata',
   waterEffect: '+60 su', appleEffect: '+15 tokluk, +12 su', milkEffect: '+12 tokluk, +35 su',
@@ -16,7 +16,7 @@ const tr = {
   bandageUsed: 'Bandaj kullanıldı. Can: {value}.', largerBag: 'Daha büyük bir çantan var',
   hasKnife: 'Zaten bir bıçağın var', full: 'Envanter dolu · Tab',
   openDoor: 'Kapıyı aç', closeDoor: 'Kapıyı kapat', take: 'Al: {value}',
-  bat: 'Beyzbol sopası', crowbar: 'Levye', railYard: 'Demiryolu deposu', southFarm: 'Güney çiftlikleri',
+  bat: 'Beyzbol sopası', crowbar: 'Levye', southFarm: 'Güney çiftlikleri',
   bunkerWait: 'Sığınak yükleniyor', enterBunker: 'Sığınağa gir', leaveBunker: 'Yüzeye çık',
   unarmed: 'Silahsız', knife: 'Bıçak', bandage: 'Bandaj', smallPack: 'Küçük çanta', largePack: 'Büyük çanta',
   melee: 'Yakın dövüş', healing: '+20 can', position: 'Konumun', enterable: 'Girilebilir bina',
@@ -43,7 +43,7 @@ const tr = {
 };
 const en = {
   metroWait: 'Loading platform', metroRide: 'Travel to {value}',
-  platformExit: 'Exit', metroLabel: 'Metro', shelterPicker: 'Shelter selection',
+  platformExit: 'Exit', hospitalLabel: 'Hospital', metroLabel: 'Metro', shelterPicker: 'Shelter selection',
   hunger: 'Food', thirst: 'Water', stamina: 'Stamina', rest: 'Exhausted · Rest', slow: 'Movement slowed',
   water: 'Drinking water', apple: 'Apple', bread: 'Bread', milk: 'Milk', soda: 'Soda', chocolate: 'Chocolate',
   waterEffect: '+60 water', appleEffect: '+15 food, +12 water', milkEffect: '+12 food, +35 water',
@@ -59,7 +59,7 @@ const en = {
   bandageUsed: 'Bandage used. Health: {value}.', largerBag: 'You have a larger backpack',
   hasKnife: 'You already have a knife', full: 'Inventory full · Tab',
   openDoor: 'Open door', closeDoor: 'Close door', take: 'Take: {value}',
-  bat: 'Baseball bat', crowbar: 'Crowbar', railYard: 'Rail depot', southFarm: 'South farms',
+  bat: 'Baseball bat', crowbar: 'Crowbar', southFarm: 'South farms',
   bunkerWait: 'Loading bunker', enterBunker: 'Enter bunker', leaveBunker: 'Return to surface',
   unarmed: 'Unarmed', knife: 'Knife', bandage: 'Bandage', smallPack: 'Small backpack', largePack: 'Large backpack',
   melee: 'Melee', healing: '+20 health', position: 'Your position', enterable: 'Enterable building',

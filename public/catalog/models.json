@@ -78,7 +78,7 @@
       "animations": 0,
       "access": "tested",
       "status": "active",
-      "visit": "site=depot"
+      "visit": "metro=3"
     },
     {
       "code": "M2",
@@ -346,7 +346,7 @@
       "animations": 0,
       "size": 21225992,
       "status": "active",
-      "visit": "site=depot"
+      "visit": "metro=3"
     },
     {
       "code": "Z6",
@@ -360,7 +360,7 @@
       "animations": 0,
       "size": 30206668,
       "status": "active",
-      "visit": "site=train"
+      "visit": "metro=3"
     },
     {
       "code": "Z7",
@@ -840,7 +840,7 @@
       "animations": 0,
       "size": 13032572,
       "status": "active",
-      "visit": "site=train"
+      "visit": "metro=3"
     },
     {
       "code": "Y7",
@@ -854,7 +854,7 @@
       "animations": 1,
       "size": 16760472,
       "status": "active",
-      "visit": "site=train"
+      "visit": "metro=3"
     },
     {
       "code": "Y8",
@@ -881,7 +881,7 @@
       "animations": 0,
       "size": 1214020,
       "status": "active",
-      "visit": "site=tunnel"
+      "visit": "metro=3"
     },
     {
       "code": "Y10",
@@ -1518,7 +1518,7 @@
       "animations": 0,
       "size": 916596,
       "status": "active",
-      "visit": "site=depot"
+      "visit": "metro=3"
     },
     {
       "code": "L9",

@@ -79,7 +79,6 @@ for (let z = -city.halfDepth; z <= city.halfDepth; z += city.block) {
   roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfWidth - 4, city.halfWidth + 4, x => [x, city.z + z]) });
 }
 roads.push({ width: 5, points: sampleRoute(-388, -368, z => [-64 + (-368 - z) * .55, z]) });
-roads.push({ width: 4, points: sampleRoute(-3, 26, x => [x, -414]) });
 roads.push({ width: 4, points: sampleRoute(-24, 26, x => [x, 451]) });
 const farmTrail = new THREE.SplineCurve([[districtCenter(1, 52), 52], [41, 56], [40, 61.5], [36, 64], [30.65, 64.3]]
   .map(([x, z]) => new THREE.Vector2(x, z)));

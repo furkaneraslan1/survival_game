@@ -12,11 +12,12 @@ const buildings = [
   ['V5', 22, 464, 12, 12, .02], ['V6', -20, 499, 11.3, 12, .05],
   ['V7', 23, 518, 28, 17.5, .88],
 ];
+export const hospital = { x: -16, z: -254, width: 21, depth: 6 };
 export const tours = {
-  bus: [-18, 420], depot: [23, -423], bike: [6, -420], train: [11, -424], clinic: [-36, -481, Math.PI / 2],
+  bus: [-18, 420], bike: [6, -420], clinic: [hospital.x + 15, hospital.z, Math.PI / 2],
   bunker: [-22, 371], farms: [-19, 511], cabins: [-16, 232],
   avenue: [-53, -383], refuge: [15, 354], tools: [-10, 475], groves: [34, 227],
-  ridgeTrees: [-41, 357], rocks: [43, 477], lights: [-55, -410], tunnel: [11, -474],
+  ridgeTrees: [-41, 357], rocks: [43, 477], lights: [-55, -410],
 };
 for (const [code, x, z, , depth] of buildings) tours[code] = [x, z + depth / 2 + 6];
 
@@ -27,19 +28,18 @@ export function loadingHeight(x, z) {
 }
 
 export function insideSites(x, z) {
-  return Math.abs(x + 53) < 15 && Math.abs(z + 481) < 2 ||
-    Math.abs(x - 23) < 4 && z < -430 && z > -521 ||
+  return Math.abs(x - hospital.x) < hospital.width / 2 && Math.abs(z - hospital.z) < 2 ||
     Math.abs(x + 19) < 3.7 && Math.abs(z - 498) < 4.5;
 }
 
 export function northGrade(x, z) {
-  return THREE.MathUtils.smoothstep(Math.max(Math.abs(x + 31) - 78, Math.abs(z + 458) - 86), 0, 23);
+  return THREE.MathUtils.smoothstep(Math.max(Math.abs(x + 55) - 54, Math.abs(z + 440) - 64), 0, 23);
 }
 
 export function nearSites(x, z) {
   return (Math.abs(x - 36) < 16 && Math.abs(z - 217) < 9) ||
     (Math.abs(x + 41) < 18 && Math.abs(z - 346) < 10) ||
-    (x > -104 && x < 38 && z < -380 && z > -541) ||
+    (x > -104 && x < 1 && z < -380 && z > -505) ||
     (Math.abs(x) < 40 && z > 425 && z < 531) ||
     (Math.abs(x + 22) < 8 && Math.abs(z - 364) < 9) ||
     buildings.some(([, bx, bz, w, d]) => Math.abs(x - bx) < w / 2 + 3 && z > bz - d / 2 - 3 && z < bz + d / 2 + 14);
@@ -104,7 +104,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
     if (code === 'V7') wall(x, z, 23, 10);
     else footprint(code, x, z);
   }
-  // North approach, field hospital and closed rail line.
+  // North approach.
   prop('P9', -58, -440, 115, .052, 0, 170, model => { model.scale.y *= .025; });
   prop('P1', -59, -424, 75, -1.45, 0, 115, model => {
     // Exclude the artist's presentation disc and title.
@@ -120,117 +120,37 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   wall(-65, -437, 3.2, 3.3, 1.5);
   prop('T9', -78, -451, 10, .07, 0, 105);
   wall(-78, -451, 10, 2.8, 3);
-  prop('S9', -53, -481, 30, -.006, 0, 98);
-  marker(-53, -481, 30, 6, true);
-  trim(-53, 3.48, -481, 31, .28, 6.6);
-  trim(-38, 2.98, -481, .4, .6, 6.24);
-  trim(-37.78, 3, -481, .05, .38, .11, amber);
-  trim(-37.78, 3, -481, .05, .11, .38, amber);
+  // Fit the original east-facing hospital corridor inside the 24 m city block.
+  const { x: hx, z: hz, width } = hospital;
+  const front = hx + width / 2;
+  prop('S9', hx, hz, 30, .07, 0, 102, model => { model.scale.x *= width / 30; });
+  mapBuildings.push({ ...hospital, enterable: true, hospital: true });
+  const red = new THREE.MeshStandardMaterial({ color: 0x9b3029 });
+  const white = new THREE.MeshBasicMaterial({ color: 0xfff7df });
+  trim(hx, 3.54, hz, width + .6, .28, 6.6);
+  trim(front, 3.13, hz, .5, .8, 6.24, red);
+  trim(front + .27, 3.13, hz, .06, .58, .16, white);
+  trim(front + .27, 3.13, hz, .06, .16, .58, white);
   for (const side of [-1, 1]) {
-    trim(-38, 1.34, -481 + side * 2.25, .25, 2.68, 1.54, masonry);
-    trim(-38, 1.32, -481 + side * 1.5, .36, 2.64, .16);
+    trim(front, 1.4, hz + side * 2.25, .25, 2.72, 1.54, masonry);
+    trim(front, 1.4, hz + side * 1.5, .36, 2.7, .16);
+    wall(hx, hz + side * 2.25, width, 1.5);
+    trim(hx, 1.75, hz + side * 3, width, 3.4, .16, masonry);
+    trim(hx, 3.13, hz + side * 3.1, width, .48, .12, red);
+    trim(hx, 3.13, hz + side * 3.18, .4, .1, .05, white);
+    trim(hx, 3.13, hz + side * 3.18, .1, .4, .05, white);
   }
-  for (const side of [-1, 1]) {
-    wall(-53, -481 + side * 2.25, 30, 1.5);
-    box(30, 3.4, .16, masonry, -53, 1.7, -481 + side * 3);
-  }
-  wall(-68, -481, .2, 6);
-  box(.25, 3.4, 6, masonry, -68, 1.7, -481);
-  solidBounds(-53, 2.77, -481, 30, .2, 6);
-  prop('I6', -41, -480.05, 1.18, .04, -.9);
-  wall(-41, -480.05, .85, .7, 1);
-  prop('I3', -63, -481, 1.95, .04);
-  wall(-63, -481, 1.95, .95, .82);
-  prop('L3', -63.45, -481, .65, .86);
-  placeLoot('medkit', -62.5, -481, .87, 'L1', .38);
-  placeLoot('bandage', -48, -480.6, .08, 'L4', .4);
-  placeLoot('crowbar', -43, -481.6, .06);
-
-  // The disused station has an end wall. Trim the final service bay to expose the platform.
-  prop('M1', 23, -480, 112, -1.2, 0, 145, model => {
-    const copies = new Map();
-    const end = new THREE.Plane(new THREE.Vector3(0, 0, -1), -430);
-    model.traverse(node => {
-      if (!node.isMesh) return;
-      if (!copies.has(node.material)) {
-        const material = node.material.clone();
-        material.clippingPlanes = [end];
-        copies.set(node.material, material);
-      }
-      node.material = copies.get(node.material);
-    });
-    return () => copies.forEach(material => material.dispose());
-  });
-  marker(23, -483, 12, 106, true);
-  trim(23, 4.16, -482, 12.6, .32, 109);
-  trim(23, 3.46, -429.85, 12.3, 1.18, .45);
-  trim(23, 3, -429.59, 12.28, .12, .1, amber);
-  const board = document.createElement('canvas');
-  board.width = 512;
-  board.height = 96;
-  const label = board.getContext('2d');
-  label.fillStyle = '#12485a';
-  label.fillRect(0, 0, 512, 96);
-  label.fillStyle = '#fff7dd';
-  label.font = 'bold 66px Arial';
-  label.textAlign = 'center';
-  label.fillText('M1   •   01   ↑', 256, 72);
-  const map = new THREE.CanvasTexture(board);
-  map.colorSpace = THREE.SRGBColorSpace;
-  trim(23, 3.51, -429.57, 4.2, .79, .05, new THREE.MeshBasicMaterial({ map }));
-  trim(23, .017, -425, 5, .04, 10, masonry);
-  trim(11, .013, -453, 3.1, .035, 54, steel);
-  trim(23, 1.4, -536, 12, 3.2, .3, masonry);
-  for (const side of [-1, 1]) {
-    for (let bay = 0; bay < 13; bay++) {
-      trim(23 + side * 6, 2, -434 - bay * 8, .25, 4, 8, masonry);
-    }
-    trim(23 + side * 6, 2, -535, .25, 4, 2, masonry);
-    trim(23 + side * 4.23, 1.46, -429.9, 3.66, 2.92, .28, masonry);
-    trim(23 + side * 2.45, 1.46, -429.7, .28, 2.92, .46);
-    for (let i = 0; i < 9; i++) trim(23 + side * 6.18, 2, -430 - i * 13, .22, 4, .4);
-    prop('P5', 23 + side * 4, -427, 2.8, 0, Math.PI / 2);
-    wall(23 + side * 4, -427, 2.8, .75, .68);
-  }
-  prop('I11', 27.6, -424.5, 2.1);
-  wall(27.6, -424.5, 1.3, 2, .84);
-  wall(19.6, -483, 3.6, 106);
-  wall(27.55, -483, 3, 106);
-  wall(23, -528.5, 12, 15);
-  solidBounds(23, 2.94, -475.5, 11.8, .18, 91);
-  placeLoot('water', 23, -440, .075, 'L8', .57);
-  placeLoot('food', 23, -495, .06, 'L6', .69);
-  placeLoot('largePack', 23, -517, .08);
-  // One shared track mesh per sleeper section. Merge the static line into one instanced draw.
-  streamModel(selectedUrl('Y6'), 11, -453, 115, source => {
-    const root = fitModel(source, 3);
-    root.rotation.y = Math.PI / 2;
-    root.updateMatrixWorld(true);
-    const group = new THREE.Group();
-    root.traverse(part => {
-      if (!part.isMesh) return;
-      const batch = new THREE.InstancedMesh(part.geometry, part.material, 18);
-      const m = new THREE.Matrix4();
-      for (let i = 0; i < 18; i++) batch.setMatrixAt(i, m.makeTranslation(11, -.16, -427 - i * 3).multiply(part.matrixWorld));
-      group.add(batch);
-    });
-    group.name = 'Y6';
-    scene.add(group);
-    return () => { scene.remove(group); group.children.forEach(batch => batch.dispose()); };
-  });
-  prop('Y7', 11, -444, 17, .1, 0, 109);
-  wall(11, -444, 3.1, 17, 3.7);
-  marker(11, -444, 3.1, 17);
-  prop('Y9', 10.6, -485, 12, -1.36, 0, 104);
-  prop('Y9', 11.4, -485, 12, -1.36, Math.PI, 104);
-  trim(11, 5.51, -485, 2.7, .39, 12.08);
-  trim(11, 2.85, -491.1, 7.2, 5.9, .25, masonry);
-  wall(11, -491.1, 7.2, .3, 5.8);
-  wall(14, -485, 1.2, 12, 5);
-  wall(8, -485, 1.2, 12, 5);
-  placeLoot('knife', 11, -485, .18);
-  prop('P5', 11, -491, 2.8, 0, Math.PI / 2);
-  wall(11, -491, 2.8, .75, .75);
+  wall(hx - width / 2, hz, .25, 6);
+  trim(hx - width / 2, 1.75, hz, .25, 3.4, 6, masonry);
+  solidBounds(hx, 2.84, hz, width, .2, 6);
+  prop('I6', front - 2.1, hz + .95, 1.18, .11, -.9);
+  wall(front - 2.1, hz + .95, .85, .7, 1);
+  prop('I3', hx - 7, hz, 1.95, .11);
+  wall(hx - 7, hz, 1.95, .95, .91);
+  prop('L3', hx - 7.45, hz, .65, .93);
+  placeLoot('medkit', hx - 6.5, hz, .94, 'L1', .38);
+  placeLoot('bandage', hx + 3.5, hz + .4, .16, 'L4', .4);
+  placeLoot('crowbar', hx + 7, hz - .6, .14);
 
   // South farms and forest stores.
   prop('D2', 36, 217, 27, -.18, .3, 95);
@@ -291,7 +211,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeLoot, box, mas
   placeLoot('largePack', -21.4, 363, bunker.y + .1);
   return position => {
     dock.visible = Math.abs(position.x + 10) < 112 && Math.abs(position.z - 466) < 112;
-    exterior.visible = Math.abs(position.x) < 220 && Math.abs(position.z + 475) < 205;
+    exterior.visible = Math.abs(position.x - hx) < 155 && Math.abs(position.z - hz) < 155;
     if (bunker.model) bunker.model.visible = inBunker(position.x, position.z, position.y);
   };
 }

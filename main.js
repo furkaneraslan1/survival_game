@@ -806,7 +806,7 @@ function stairHeight({ center, width, start, end }, x, z) {
 }
 function canWalkAt(x, z, base) {
   if (blocked(x, z, .35, base)) return false;
-  const stair = metroStair(x, z);
+  const stair = metroStair(x, z, base);
   const dock = loadingHeight(x, z);
   if (dock !== null) return dock - base < .48;
   if (stair || base < -7) {
@@ -1493,11 +1493,11 @@ const strains = {
 };
 function createPopulation() {
   const sites = [
-    ['Z5', 23, -452], ['Z6', 14, -460], ['Z5', -34, -476], ['Z6', -22, 480],
+    ['Z5', 32, -270], ['Z6', 0, -278], ['Z5', -32, -254], ['Z6', -22, 480],
     ['Z5', 12, 473], ['Z6', -10, 234],
   ].map(([code, x, z], i) => ({ code, x, z, phase: i, kind: 'walker' }));
   const areas = [
-    [23, -442, 8], [-53, -481, 7], [-19, 480, 9], [17, 448, 7],
+    [-19, 480, 9], [17, 448, 7],
     ...houses.map(({ x, z }) => [x, z, 11]),
     ...mapBuildings.filter(b => inCity(b.x, b.z)).map(b => [b.x, b.z, 8]),
     ...Array.from({ length: 9 }, (_, i) => [woods.x + (i % 3 - 1) * 82,
@@ -1604,8 +1604,10 @@ function placePlayer() {
     pitch = .1;
     return;
   }
-  if (options.has('metro')) {
-    const stop = stations[options.get('metro') === '2' ? 1 : 0];
+  const oldDepot = ['depot', 'train', 'tunnel'].includes(options.get('site'));
+  if (options.has('metro') || oldDepot) {
+    const code = oldDepot ? 'M3' : 'M' + options.get('metro');
+    const stop = stations.find(s => s.code === code) || stations[0];
     player.position.set(stop.x, .08, stop.z + 10);
     player.rotation.y = yaw = 0;
     pitch = .05;
@@ -2029,7 +2031,7 @@ function update(timestamp) {
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
     const moving = !mounted && !doorMotion && movement.lengthSq() > 0;
-    const stationStair = metroStair(player.position.x, player.position.z);
+    const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
     const stair = stationStair || stairwell(player.position.x, player.position.z);
     const onDock = loadingHeight(player.position.x, player.position.z) !== null;
     const onSteps = !!stair || onDock || (Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&

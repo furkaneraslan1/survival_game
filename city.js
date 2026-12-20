@@ -1,3 +1,4 @@
+import { hospital } from './sites.js';
 import { stations, streetTop } from './metro.js';
 import * as THREE from 'three';
 import { loadResidences } from './residences.js';
@@ -33,7 +34,7 @@ export async function addCity(scene, context) {
   }
   const pavementWidth = city.halfWidth * 2 + 9;
   let cursor = city.z - city.halfDepth - 4.5;
-  for (const stop of stations) {
+  for (const stop of [...stations].sort((a, b) => a.z - b.z)) {
     const end = stop.z - 12;
     slab(0, -.06, (cursor + end) / 2, pavementWidth, .16, end - cursor, asphalt);
     for (const side of [-1, 1]) {
@@ -128,7 +129,7 @@ export async function addCity(scene, context) {
       slab(x + 10.6 + Math.cos(seed), .091, z + Math.sin(seed * 3) * 9,
         .19, .014, .28, i % 3 ? paint : metal).rotation.y = seed;
     }
-    if (station) continue;
+    if (station || (x === hospital.x && z === hospital.z)) continue;
     if (x === block17.x && z === block17.z) continue;
     if (col === [1, 7, 4, 8, 2, 5][row]) {
       shop(x, z, row);

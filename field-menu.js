@@ -80,7 +80,18 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.beginPath();
   ctx.arc(toMap(marketSquare.x), toMap(marketSquare.z), 6, 0, Math.PI * 2);
   ctx.fill();
-  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar, metro } of buildings) {
+  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar, metro, hospital } of buildings) {
+    if (hospital) {
+      // Offset the cross from the neighbouring M3 badge, keeping its anchor on the hospital.
+      const cx = toMap(x), cz = toMap(z);
+      ctx.fillStyle = '#ac3027';
+      ctx.fillRect(cx - 20, cz - 2, 20, 4);
+      ctx.fillRect(cx - 27, cz - 10, 20, 20);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(cx - 24, cz - 2, 14, 4);
+      ctx.fillRect(cx - 19, cz - 7, 4, 14);
+      continue;
+    }
     if (metro) {
       ctx.save();
       ctx.fillStyle = '#135777';
@@ -146,7 +157,7 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.fillStyle = '#f0edcf';
   ctx.strokeStyle = '#2c392e';
   ctx.lineWidth = 3;
-  for (const { id, x, z } of [...towns, city, woods, { id: 'railYard', x: 23, z: -470 }, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }]) {
+  for (const { id, x, z } of [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }]) {
     const labelY = toMap(z - (id === city.id ? 109 : id === woods.id ? 103 : id === 'homeVillage' ? 0 : 42));
     ctx.strokeText(t(id), toMap(x), labelY);
     ctx.fillText(t(id), toMap(x), labelY);
