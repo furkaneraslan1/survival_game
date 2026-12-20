@@ -87,7 +87,6 @@ export function updateInfectedDetail(actor, distanceSq) {
   if (tier === detail.tier) return;
   detail.tier = tier;
   for (const node of detail.fine) node.visible = tier === 0;
-  for (const node of detail.gear) node.visible = tier < 2;
   for (const node of detail.surfaces) node.castShadow = tier < 2;
 }
 
@@ -102,7 +101,7 @@ export function addCharacterModel(actor, gltf, zombie) {
   let hand, knife, upperArm, forearm;
   const left = {};
   const legs = [{}, {}];
-  const surfaces = [], fine = [], gear = [];
+  const surfaces = [], fine = [];
   const smallPart = /^(Mouth|Skin details|Eyebrows|Eyelashes|Teeth|Tongue|Jeans topstitch|Epaulettes|Reflective vest binding|Resort shirt white buttons|Sneaker laces)$/;
   model.traverse(node => {
     const name = canonical(node.name);
@@ -123,7 +122,6 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (node.isMesh) {
       if (zombie && node.visible) {
         surfaces.push(node);
-        if (node.userData.infectedGear) gear.push(node);
         if (smallPart.test(node.material.name)) fine.push(node);
       }
       node.userData.sharedCharacterMesh = true;
@@ -140,7 +138,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name && !clips.has(name)) clips.set(name, clip);
   }
   const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false };
-  if (zombie) rig.detail = { surfaces, fine, gear, tier: 0 };
+  if (zombie) rig.detail = { surfaces, fine, tier: 0 };
   rig.spine = model.getObjectByName('Spine');
   rig.head = model.getObjectByName('Head');
   rig.suit = suit;

@@ -10,7 +10,7 @@ import normalUrl from './assets/soil-normal.webp?url';
 import { nearbyGrove, groundCover, trunkRadii } from './woodland.js';
 import * as THREE from 'three';
 
-export const worldLimit = 1200;
+export const worldLimit = 1800;
 export const city = { id: 'harbor', x: 0, z: -270, block: 32, halfWidth: 160, halfDepth: 96 };
 export const woods = { id: 'woods', x: 0, z: 237 };
 // These sites follow the naturally level strips on either side of the road.
@@ -50,6 +50,10 @@ export const towns = [
   { id: 'grove', style: 'orchard', x: -455, z: 527, connection: 472 },
   { id: 'quarry', style: 'upland', x: 496, z: 486, connection: 530 },
   ...outerTowns,
+  { id: 'firbank', style: 'mill', x: -1450, z: -1510, connection: -1420 },
+  { id: 'saltmarsh', style: 'orchard', x: 1490, z: -1390, connection: -1480 },
+  { id: 'foxden', style: 'upland', x: -1500, z: 1420, connection: 1510 },
+  { id: 'sunvale', style: 'orchard', x: 1440, z: 1530, connection: 1450 },
 ];
 export const bikeStops = [
   { x: 6, z: -424, yaw: 0, mountain: true },
@@ -69,7 +73,7 @@ function sampleRoute(from, to, path) {
   return Array.from({ length: steps + 1 }, (_, i) => path(THREE.MathUtils.lerp(from, to, i / steps)));
 }
 
-export const roads = [{ width: roadWidth, points: sampleRoute(-108, 990, z => [roadCenter(z), z]) }];
+export const roads = [{ width: roadWidth, points: sampleRoute(-108, 1580, z => [roadCenter(z), z]) }];
 for (const side of [-1, 1]) {
   roads.push({ width: 4.4, points: sampleRoute(-52, 52, z => [districtCenter(side, z), z]) });
   for (const z of [-48, side < 0 ? 4 : 2, 48]) {
@@ -81,7 +85,7 @@ for (const side of [-1, 1]) {
 }
 roads.push({ width: 8, points: sampleRoute(-108, city.z + 96, z =>
   [roadCenter(-108) * (z - city.z - 96) / 66, z]) });
-roads.push({ width: 7, points: sampleRoute(-990, city.z - city.halfDepth, z =>
+roads.push({ width: 7, points: sampleRoute(-1580, city.z - city.halfDepth, z =>
   [roadCenter(z) * THREE.MathUtils.smoothstep(city.z - city.halfDepth - z, 0, 38), z]) });
 for (let x = -city.halfWidth; x <= city.halfWidth; x += city.block) {
   roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfDepth - 4, city.halfDepth + 4, d => [x, city.z + d]) });
@@ -117,6 +121,13 @@ function townRoadZ(town, x) {
   const t = THREE.MathUtils.clamp((x - start) / (outskirts - start), 0, 1);
   return THREE.MathUtils.lerp(town.connection, town.z, t) + 12 * Math.sin(2 * Math.PI * t);
 }
+// Continue the north and south village streets to the new cross-country routes.
+const extensions = outerTowns.map(({ x, z }) => {
+  const target = towns.find(t => Math.abs(t.x) > 1200 && x * t.x > 0 && z * t.z > 0);
+  const end = townRoadZ(target, x);
+  roads.push({ width: 5, points: sampleRoute(z + Math.sign(z) * 35, end, pz => [x, pz]) });
+  return { x, min: Math.min(z, end), max: Math.max(z, end) };
+});
 for (const town of towns) {
   const { x, z, connection } = town;
   roads.push({ width: 6.6, points: sampleRoute(roadCenter(connection), x, px => [px, townRoadZ(town, px)]) });
@@ -194,6 +205,10 @@ export function elevation(x, z) {
     }
   }
   if (Math.abs(x) > 840) {
+    for (const link of extensions) {
+      if (x * link.x > 0 && z >= link.min && z <= link.max)
+        grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(x - link.x), 6, 25));
+    }
     const side = Number(x > 0);
     if (z >= outerTowns[side].z && z <= outerTowns[side + 2].z)
       grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(x - outerRoadX(side, z)), 6, 25));
@@ -365,7 +380,10 @@ export function addLandscape(scene, assets, templates) {
   const extent = Math.ceil(worldLimit / 150) + 1;
   function streamTerrain(position) {
     const keep = new Set();
-    for (let row = -extent; row < extent; row++) for (let col = -extent; col < extent; col++) {
+    const reach = templates ? 4 : extent;
+    const centerRow = Math.floor(position.z / 150), centerCol = Math.floor(position.x / 150);
+    for (let row = Math.max(-extent, centerRow - reach); row <= Math.min(extent - 1, centerRow + reach); row++)
+      for (let col = Math.max(-extent, centerCol - reach); col <= Math.min(extent - 1, centerCol + reach); col++) {
       const d = Math.hypot(Math.max(0, Math.abs((col + .5) * 150 - position.x) - 75),
         Math.max(0, Math.abs((row + .5) * 150 - position.z) - 75));
       const key = row * 100 + col;
@@ -384,10 +402,11 @@ export function addLandscape(scene, assets, templates) {
   addFieldRows(scene);
 
   function addRoadLayer(extraWidth, height, material) {
-    const vertices = [], uv = [], faces = [];
+    // Cull distant stretches as a unit without breaking UVs at tile borders.
+    const tiles = new Map();
     for (const [roadIndex, { points, width }] of roads.entries()) {
       if (roads[roadIndex].urban) continue;
-      let length = 0;
+      let length = 0, previous;
       for (let i = 0; i < points.length; i++) {
         const [x, z] = points[i];
         const before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
@@ -395,6 +414,15 @@ export function addLandscape(scene, assets, templates) {
         const size = Math.hypot(dx, dz);
         const half = width / 2 + extraWidth;
         if (i) length += Math.hypot(x - before[0], z - before[1]);
+        const key = Math.floor(x / 256) * 100 + Math.floor(z / 256);
+        if (!tiles.has(key)) tiles.set(key, { vertices: [], uv: [], faces: [] });
+        const tile = tiles.get(key);
+        const { vertices, uv, faces } = tile;
+        if (previous && previous !== tile) {
+          vertices.push(...previous.vertices.slice(-6));
+          uv.push(...previous.uv.slice(-4));
+        }
+        previous = tile;
         const index = vertices.length / 3;
         for (const side of [-1, 1]) {
           const edgeX = x + side * dz / size * half;
@@ -405,14 +433,16 @@ export function addLandscape(scene, assets, templates) {
         if (i) faces.push(index - 2, index, index - 1, index - 1, index, index + 1);
       }
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geometry.setIndex(faces);
-    geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.receiveShadow = true;
-    scene.add(mesh);
+    for (const { vertices, uv, faces } of tiles.values()) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geometry.setIndex(faces);
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
   }
   addRoadLayer(.64, .025, surface('#756c57'));
   addRoadLayer(0, .05, roadSurface ?? surface('#686557', 'soil'));
@@ -444,7 +474,7 @@ export function addLandscape(scene, assets, templates) {
   const treeCells = new Map();
   const cellSize = 12;
   const cutTrees = new Set();
-  const treeCount = 13300;
+  const treeCount = 24500;
   const random = (() => {
     let seed = 827;
     return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -468,14 +498,16 @@ export function addLandscape(scene, assets, templates) {
       } else if (i >= 5500 && i < 5810) {
         x = 107 + random() * 271;
         z = riverZ(x) + (random() - .5) * 112;
-      } else if (i >= 11300) {
+      } else if (i >= 11300 && i < 13300) {
         const [cx, cz] = forestCamps[i % forestCamps.length];
         const angle = random() * Math.PI * 2, radius = 15 + Math.sqrt(random()) * 115;
         x = cx + Math.cos(angle) * radius;
         z = cz + Math.sin(angle) * radius;
       } else if (i >= 2400) {
-        const border = 365 + random() * (worldLimit - 375);
-        const along = (random() - .5) * (worldLimit - 10) * 2;
+        const edge = i < 13300 ? 1200 : worldLimit;
+        const start = i < 13300 ? 365 : 1200;
+        const border = start + random() * (edge - start - 10);
+        const along = (random() - .5) * (edge - 10) * 2;
         const side = (i % 4 < 2 ? 1 : -1) * border;
         x = i % 2 ? side : along;
         z = i % 2 ? along : side;

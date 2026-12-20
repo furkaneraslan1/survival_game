@@ -35,41 +35,7 @@ function remix(source, overlay, id) {
   return new THREE.AnimationClip(source.name,duration,tracks);
 }
 
-// One repeatable, seeded wear map shared by every piece of equipment.
-function wearMap() {
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=256;
-  const ctx=canvas.getContext('2d');
-  let seed=487;
-  const random=()=> (seed=seed*16807%2147483647)/2147483647;
-  ctx.fillStyle='#e5e1d8';
-  ctx.fillRect(0,0,256,256);
-  for (let i=0;i<85;i++) {
-    const x=random()*256,y=random()*256;
-    const radius=3+random()*18;
-    const stain=ctx.createRadialGradient(x,y,0,x,y,radius);
-    stain.addColorStop(0,i%4 ? '#342a2166':'#632117bb');
-    stain.addColorStop(1,'#342a2100');
-    ctx.fillStyle=stain;
-    ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
-    for (let n=0;n<22;n++) {
-      ctx.fillStyle=i%4 ? '#28211866':'#4d1613ac';
-      ctx.fillRect(x+random()*radius,y+random()*radius,random()*2,random()*3);
-    }
-  }
-  for(let i=0;i<2800;i++) {
-    ctx.fillStyle=i%2 ? '#120c0955':'#ffffffbb';
-    ctx.fillRect(random()*256,random()*256,random()*2,random()*2);
-  }
-  const map=new THREE.CanvasTexture(canvas);
-  map.wrapS=map.wrapT=THREE.RepeatWrapping;
-  map.colorSpace=THREE.SRGBColorSpace;
-  return map;
-}
-
 export function prepareInfected(bases, kit) {
-  const map=wearMap();
-  kit.scene.traverse(node=>{ if(node.isMesh) node.material.map=map; });
   const clips = new Map(kit.animations.map(c => [c.name,c]));
   return infectedProfiles.map(profile => {
     const { id, base, color, index } = profile;
@@ -82,7 +48,6 @@ export function prepareInfected(bases, kit) {
       const name = node.material.name;
       if (/Medical cross/.test(name) && index !== 1) node.visible = false;
       if (/Reflective/.test(name) && ![0,6].includes(index)) node.visible = false;
-      if (/Hair|Buzz cut/.test(name) && index !== 1) node.visible = false;
       if (/shirt|vest|trousers|jeans|Skin$|Eyes/.test(name)) {
         const mat = node.material = node.material.clone();
         if (name === 'Eyes') {
@@ -97,11 +62,6 @@ export function prepareInfected(bases, kit) {
         }
       }
     });
-    for (const joint of ['Head','Spine2']) {
-      const attachment = kit.scene.getObjectByName(id+'_'+joint).clone();
-      attachment.userData.infectedGear = joint;
-      scene.getObjectByName(joint).add(attachment);
-    }
     const animations = Object.keys(infectedActions).map(name =>
       remix(source.animations.find(a => a.name === name),clips.get(id+'_'+name),id));
     return { scene, animations, profile };

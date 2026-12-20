@@ -45,6 +45,7 @@ const en = {
   slots: 'Inventory slots', mapLabel: 'Village roads, houses, ruins, market square, bunker and player position', north: 'N',
   minimap: 'Minimap', cellar: 'Cellar', cellarHut: 'Hut with cellar',
   ruin: 'Ruin', market: 'Market square', farm: 'Abandoned farm', adapted: 'Adapted',
+  firbank: 'Fir Bank', saltmarsh: 'Salt Marsh', foxden: 'Fox Den', sunvale: 'Sun Vale',
   cedar: 'Cedar Vale', eastwatch: 'Eastwatch', willow: 'Willow Bend', redhill: 'Red Hill',
   ridge: 'Highridge', haven: 'Northhaven', grove: 'Orchard Hill', quarry: 'Stonepit',
   harbor: 'North City', mill: 'Millbrook', woods: 'Blackwood', clearing: 'Building site',

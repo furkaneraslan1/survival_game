@@ -189,8 +189,8 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.lineWidth = 3;
   // Keep the central labels clear of the metro, bunker and cellar symbols.
   const offsets = {
-    pinecross: [-50, 3], eastgate: [46, 4], mill: [-55, 3],
-    homeVillage: [43, -1], woods: [62, 6], southFarm: [0, 19],
+    pinecross: [-62, 3], eastgate: [55, 4], mill: [-55, 0],
+    homeVillage: [64, -6], woods: [82, 7], southFarm: [2, 25], grove: [-32, 17],
   };
   for (const { id, x, z } of [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }]) {
     const [dx, dy] = offsets[id] ?? [0, id === city.id ? -33 : -13];

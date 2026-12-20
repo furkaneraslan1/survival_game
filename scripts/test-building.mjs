@@ -243,7 +243,7 @@ async function scenario() {
   }
   check(dummy.hp === 2, 'Blade damage once per swing');
   reset();
-  check(worldLimit === 1200, 'Expanded world boundary');
+  check(worldLimit === 1800 && towns.length === 15, 'Expanded world boundary');
   for (const town of towns.filter(t => Math.abs(t.x) > 700)) {
     const stop = bicycles.find(b => b.root.position.distanceTo(new THREE.Vector3(town.x, 0, town.z)) < 10);
     check(stop && !blocked(town.x, town.z + 21, .4, 0), town.id + ' clear spawn and bicycle');
@@ -536,7 +536,7 @@ async function scenario() {
     const actor = person(true, false, template);
     const rig = actor.userData.characterRig;
     const id = template.profile.id;
-    check(rig.detail.gear.length === 2, id + ' attached equipment');
+    check(!rig.head.children.some(child => child.isMesh), id + ' uncovered face');
     for (const name of ['Idle', 'Walk', 'Idle_Attack', 'Hit', 'Death']) {
       playCharacterClip(actor, name, !['Walk', 'Idle'].includes(name));
       sampleCharacterPose(rig, .16);
@@ -547,9 +547,9 @@ async function scenario() {
         Number.isFinite(rig.head.getWorldPosition(new THREE.Vector3()).y), id + ' ' + name);
     }
     updateInfectedDetail(actor, 25 ** 2);
-    check(rig.detail.gear.every(node => !node.visible), id + ' distant equipment');
+    check(rig.detail.surfaces.every(node => !node.castShadow), id + ' distant shadows');
     updateInfectedDetail(actor, 0);
-    check(rig.detail.gear.every(node => node.visible), id + ' close equipment');
+    check(rig.detail.surfaces.every(node => node.castShadow), id + ' close shadows');
     removeZombieMesh(actor);
   }
   return results;
@@ -697,6 +697,24 @@ try {
   await page.click('#focus');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('h1').innerText(), 'Eat');
+  assert.deepEqual(errors, []);
+  await page.goto(new URL('/?designs=WA', page.url()).href);
+  const tabs = page.locator('nav button');
+  const variants = page.locator('#variants button');
+  await variants.first().waitFor();
+  for (let group = 0; group < 4; group++) {
+    await tabs.nth(group).click();
+    assert.equal(await variants.count(), 3);
+    await variants.nth(group % 3).click();
+  }
+  await variants.nth(2).click();
+  await page.click('#wide');
+  assert.equal(await page.locator('h1').innerText(), 'River valley');
+  await page.reload();
+  await variants.first().waitFor();
+  assert.equal(await page.locator('#codes').inputValue(), 'WA01 + FR02 + SO03 + RD01 + RD03');
+  await variants.nth(0).click();
+  assert.equal(await page.locator('#codes').inputValue(), 'WA01 + FR02 + SO03 + RD03');
   assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {

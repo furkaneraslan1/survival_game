@@ -33,6 +33,7 @@
       <h1 data-text="title">Last Watch</h1>
       <p id="message"></p>
       <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
+      <a class="model-library" href="./?designs">Landscape studies ↗</a>
       <a class="model-library" href="./?survivor">Survivor animations ↗</a>
       <a class="model-library" href="./?roster">Infected field guide ↗</a>
       <a class="model-library" href="./?barinak" data-text="shelterPicker">Shelter selection</a>
@@ -78,7 +79,7 @@
         </div>
       </div>
       <div id="map-view" class="hidden">
-        <canvas id="world-map" width="640" height="640" data-label="mapLabel"></canvas>
+        <canvas id="world-map" width="960" height="960" data-label="mapLabel"></canvas>
         <div class="map-legend">
           <span class="legend-you" data-text="position">Your position</span>
           <span class="legend-house" data-text="enterable">Enterable building</span>
@@ -108,7 +109,8 @@
     </div>
   </section>
   <script type="module">
-    if (new URLSearchParams(location.search).has('survivor')) import('./survivor-guide.js');
+    if (new URLSearchParams(location.search).has('designs')) import('./terrain-picker.js');
+    else if (new URLSearchParams(location.search).has('survivor')) import('./survivor-guide.js');
     else if (new URLSearchParams(location.search).has('roster')) import('./infected-guide.js');
     else if (new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
     else if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
