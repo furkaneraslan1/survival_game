@@ -636,9 +636,9 @@ async function scenario() {
     check(clipIs(player, name), 'Selected gait ' + name);
     checkStride(player, speed, name);
   }
-  check(rig.model.getObjectByName('WinterPortrait')?.children.length === 6, 'All Winter Portrait parts loaded');
+  check(rig.model.getObjectByName('Pinstripe')?.children.length === 10, 'All Pinstripe parts loaded');
   check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7,
-    'AN01 and AN03 gaits on Winter Portrait');
+    'AN01 and AN03 gaits on Pinstripe');
   const quad = bicycles.find(bike => bike.quad);
   if (quad.loadFrame) {
     await quad.loadFrame();
@@ -647,7 +647,7 @@ async function scenario() {
   stand(marshSpawn.x, elevation(marshSpawn.x, marshSpawn.z), marshSpawn.z);
   check(nearbyBicycle() === quad && !quad.rider.visible, 'Empty Marshstalker near North City');
   interact();
-  check(mounted?.bike === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Winter Portrait drives Marshstalker');
+  check(mounted?.bike === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Pinstripe drives Marshstalker');
   keys.KeyW = true;
   for (let i = 0; i < 10; i++) updateMountedBicycle(.05);
   clearKeys();
