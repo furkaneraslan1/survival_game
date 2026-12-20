@@ -30,4 +30,24 @@ These files are only for the server. Change them with care: a broken one stops t
 
 `server.mjs` needs `accountService()` to keep returning `{ handle, close }`, `handle(req, res)` to serve `/api/world/*`, and `accounts-server.mjs` and `world-store.mjs` to import only from npm `dependencies` and each other. If you move or rename these, update `server.mjs` and the `COPY` line in the `Dockerfile` in the same commit.
 
-The server side (Docker Compose, database, backups, the deploy job) lives in the server owner's own repository, not here.
+## How the server side works
+
+The server side (Docker Compose, the database, backups, the deploy job) lives in the server owner's private repository. In short:
+
+- A job on the server checks the `live` branch on GitHub once a minute. On a new commit it builds the image from this repo's `Dockerfile`, starts it and waits for `/healthz` to answer.
+- If the build fails, a unit test fails or the new version does not become healthy within about 90 seconds, the previous version keeps (or goes back to) serving the site. That commit is not tried again; push a fixed commit to `live`. Note: a version that builds but crashes on start takes the site down for about two minutes until the automatic rollback.
+- The game runs in its own container next to its own PostgreSQL 17. It cannot reach the server's other services, and the database cannot reach the internet. The game container's file system is read-only.
+- HTTPS ends at a reverse proxy (Caddy) in front of the game. That is why `server.mjs` reads `X-Forwarded-Proto` and `X-Forwarded-For` for the account service's origin check, secure cookie and sign-in rate limit.
+- The database is backed up every night.
+- Ask the server owner for deploy logs or a rollback.
+
+## Why it is set up this way (decisions, 2026-12-21)
+
+- **A `live` branch instead of deploying `main`:** `main` gets frequent work-in-progress commits. Players' saved worlds depend on the generator version, so releases should be deliberate. `live` lets the developer choose when.
+- **The server polls GitHub instead of a webhook or GitHub Actions:** polling needs no secrets or settings in this repo. Actions would need a key to the server stored here, so anyone who could change this repo's workflows would get into the server. A webhook would deploy instantly but needs a public endpoint on the server and admin rights here; it can be added later, with polling kept as a backup.
+- **Production files live in this repo:** so the developer and coding agents see them, keep them working, and know about the release flow. They are new files only; local development does not use them.
+- **Images are built on the server:** no registry and no stored credentials are needed. The build runs the unit tests (`npm run test:unit`); the browser suite (`npm test`) needs Chrome and is left to local runs.
+
+## Verified on 2026-12-21
+
+Register, save, sign out, sign in and reload over HTTPS; a wrong password is refused; a request from another origin is refused. On a temporary branch: a good commit deployed, a commit with a broken build was refused while the old version kept serving, and a commit that crashed on start was rolled back automatically.
