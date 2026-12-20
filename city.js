@@ -109,12 +109,12 @@ export async function addCity(scene, context) {
     }
     if (col === [2, 8, 5, 1, 4, 7][row]) {
       const side = row % 2 ? -1 : 1;
-      context.house({ x, z, side, lane: x - side * 14, district: true,
+      context.house({ homeId: 51 + row, x, z, side, lane: x - side * 14, district: true,
         layout: ['workshop', 'cottage', 'farmhouse'][row % 3], loot: [row % 2 ? 'axe' : 'bandage'] });
       continue;
     }
     const design = blocks[row][col];
-    homes.add(x, z, design);
+    homes.add(x, z, design, row * columns + col);
   }
   batchFurniture(streets);
   for (const part of streets.children) {

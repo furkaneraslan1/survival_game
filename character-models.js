@@ -68,17 +68,6 @@ export async function loadCharacterKit() {
       return null;
     }
   }));
-  // These three exports share a skeleton. Preserve each infected model's hip height.
-  const run = kit[0]?.animations.find(clip => clip.name === 'Run');
-  if (run) for (const infected of kit.slice(1)) {
-    if (!infected) continue;
-    const clip = run.clone();
-    clip.tracks = clip.tracks.filter(track => !track.name.endsWith('.morphTargetInfluences'));
-    const hips = clip.tracks.find(track => track.name === 'Hips.position');
-    const offset = infected.scene.getObjectByName('Hips').position.y - kit[0].scene.getObjectByName('Hips').position.y;
-    if (hips) for (let i = 1; i < hips.values.length; i += 3) hips.values[i] += offset;
-    infected.animations.push(clip);
-  }
   return kit;
 }
 
@@ -193,7 +182,7 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     const phase = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
     const sway = rig.kind === 'brute' ? .13 : rig.kind === 'ambusher' ? .09 : .04;
     rig.suit.rotation.z = sway * Math.sin(phase);
-    rig.spine?.rotateX(rig.kind === 'ambusher' ? .43 : rig.kind === 'runner' ? .24 : .08);
+    rig.spine?.rotateX(rig.kind === 'ambusher' ? .43 : rig.kind === 'medic' ? .24 : .08);
     rig.head?.rotateZ(rig.kind === 'howler' ? -.32 : .09 * Math.cos(phase));
   }
   return true;

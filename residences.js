@@ -28,7 +28,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
   const doors = [], buildings = [], cells = new Map();
   const goods = ['water', 'bandage', 'bread', 'salvage', 'soda', 'smallPack', 'apple', 'knife',
     'milk', 'medkit', 'axe', 'chocolate', 'largePack'];
-  function add(x, z, id) {
+  function add(x, z, id, lot) {
     const plan = designs[id];
     const { span, depth, units = 1, levels = 1, partition, passages, dividers } = plan;
     const width = span * units;
@@ -39,7 +39,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
     const shades = [0xffffff, 0xe2ecff, 0xd3ebe3, 0xffd5b3, 0xc2d2e0, 0xe6e3cc];
     const tint = new THREE.Color(shades[(buildings.length * 7 + id) % shades.length]);
     const demo = x === city.block * 1.5 && z === city.z + city.halfDepth - city.block / 2;
-    const block = { x, z, plan, room, levels, origin, front, width, depth, tint,
+    const block = { x, z, lot, plan, room, levels, origin, front, width, depth, tint,
       transform: new THREE.Matrix4().makeScale(scale, scale, scale).setPosition(origin, ground, front) };
     cells.set(keyAt(x, z), block);
     buildings.push(block);
@@ -171,12 +171,17 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
         groups.push({ source, far, entries: lots.map(b => ({ b, matrix: b.transform.clone().multiply(source.matrixWorld) })) });
       }
     }
+    // Each parcel has a separate roof and street frontage, shared across both LODs.
+    for (const b of buildings) {
+      const source = template('Exterior' + b.lot);
+      groups.push({ source, far: null, entries: [{ b, matrix: b.transform.clone().multiply(source.matrixWorld) }] });
+    }
     groups.push({ source: leaf, entries: doors.map(entry => ({ door: entry, matrix: entry.hinge.matrixWorld.clone().multiply(leaf.matrixWorld) })) });
     let batch;
     if (multiDraw) {
       const vertices = groups.reduce((n, g) => n + g.source.geometry.attributes.position.count, 0);
       const indices = groups.reduce((n, g) => n + g.source.geometry.index.count, 0);
-      batch = new THREE.BatchedMesh(doors.length + buildings.length * 2, vertices, indices, leaf.material);
+      batch = new THREE.BatchedMesh(doors.length + buildings.length * 3, vertices, indices, leaf.material);
       batch.castShadow = batch.receiveShadow = true;
       layer.add(batch);
     }
@@ -186,7 +191,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
       const geometryId = batch?.addGeometry(source.geometry);
       if (!batch) {
         mesh.receiveShadow = true;
-        mesh.castShadow = group.far === false;
+        mesh.castShadow = group.far !== true && group.far !== undefined;
         layer.add(mesh);
         group.mesh = mesh;
       }
@@ -224,10 +229,10 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
           continue;
         }
         if (batch) {
-          for (const { b, id } of entries) batch.setVisibleAt(id, b.visible && b.far === far);
+          for (const { b, id } of entries) batch.setVisibleAt(id, b.visible && (far === null || b.far === far));
         } else {
           mesh.count = 0;
-          for (const { b, matrix } of entries) if (b.visible && b.far === far) {
+          for (const { b, matrix } of entries) if (b.visible && (far === null || b.far === far)) {
             mesh.setColorAt(mesh.count, b.tint);
             mesh.setMatrixAt(mesh.count++, matrix);
           }

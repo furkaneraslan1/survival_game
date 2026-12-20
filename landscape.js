@@ -95,10 +95,10 @@ export const houseLots = [
   [-1, -39, 8, ['bandage'], 'farmhouse', true],
   [1, -18, 8, [], 'workshop', true],
   [1, 35, 8, ['smallPack'], 'cottage', true],
-].map(([laneSide, z, offset, loot, layout, district]) => {
+].map(([laneSide, z, offset, loot, layout, district], homeId) => {
   const lane = district ? districtCenter(laneSide, z) : roadCenter(z);
   const side = district ? -laneSide : laneSide;
-  return { x: lane + side * offset, z, side, lane, loot, layout, district };
+  return { homeId, x: lane + side * offset, z, side, lane, loot, layout, district };
 });
 for (const [index, town] of towns.entries()) {
   for (const [laneOffset, offsetZ, side, loot, layout] of [
@@ -118,9 +118,9 @@ for (const [index, town] of towns.entries()) {
       orchard: ['cottage', 'cottage', 'farmhouse', 'cottage', 'workshop', 'cottage'],
     };
     const slot = (laneOffset / 24 + 1) * 2 + Number(offsetZ > 0);
-    const style = slot === index % 6 ? ['orchard', 'mill', 'upland'][index % 3] : town.style;
+    const homeId = 9 + 6 * index + slot;
     houseLots.push({ x: lane + side * setback, z: town.z + offsetZ, side, lane, loot,
-      layout: plans[town.style][slot] ?? layout, style, district: true });
+      homeId, layout: plans[town.style][slot] ?? layout, district: true });
   }
 }
 

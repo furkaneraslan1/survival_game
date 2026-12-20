@@ -247,7 +247,7 @@ function addTable(decor, x, z, y, width = 1.7) {
   box(.18, .15, .18, ceramic, x - width / 2 + .21, y + 1.07, z + .28, decor);
 }
 
-function house({ x, z, side, lane, loot: contents, layout, district, style: villageStyle }) {
+function house({ x, z, side, lane, loot: contents, layout, district, homeId }) {
   const twoStoreys = layout === 'farmhouse';
   const groundHeight = twoStoreys ? STOREY : layout === 'workshop' ? 3.12 : 3.38;
   const height = twoStoreys ? STOREY + 2.92 : groundHeight;
@@ -269,63 +269,7 @@ function house({ x, z, side, lane, loot: contents, layout, district, style: vill
   const roof = new THREE.Group();
   roof.name = `${layout} roof`;
   scene.add(roof);
-  const theme = villageStyle || (district ? 'mill' : 'orchard');
-  const glazing = { orchard: 'Wide_Flat', mill: 'Wide_Round', upland: 'Thin_Round' }[theme];
-  streamExterior(theme, x, z, shell, roof, kitPart => {
-    function panel(px, pz, rotation, width, bottom, wallHeight, style, feature) {
-      const window = feature === 'Window_Wide_Flat';
-      if (window) feature = 'Window_' + glazing;
-      const scaleX = width / 2, scaleY = wallHeight / 3.123;
-      kitPart(`Wall_${style}_${feature}`, shell, px, bottom, pz, rotation, scaleX, scaleY);
-      if (window) {
-        kitPart('Window_' + glazing + '1', shell, px, bottom, pz, rotation, scaleX, scaleY);
-        if (width > 2 && !bottom) {
-          kitPart('WindowShutters_' + glazing + '_Open', shell, px, bottom, pz, rotation, scaleX * .86, scaleY);
-        }
-      }
-    }
-    for (const bottom of twoStoreys ? [0, STOREY] : [0]) {
-      const wallHeight = bottom ? height - bottom : groundHeight;
-      const style = layout === 'workshop' || (twoStoreys && !bottom) ? 'UnevenBrick' : 'Plaster';
-      for (const face of [-1, 1]) {
-        const wallX = x - face * 4;
-        const rotation = face * Math.PI / 2;
-        const feature = face === side && !bottom ? 'Door_Flat' : 'Straight';
-        panel(wallX, z, rotation, 2.5, bottom, wallHeight, style, feature);
-        for (const edge of [-1, 1]) {
-          panel(wallX, z + edge * 2.625, rotation, 2.75, bottom, wallHeight, style,
-            face === side || bottom ? 'Window_Wide_Flat' : 'Straight');
-        }
-        for (const offset of [-3, -1, 1, 3]) {
-          const feature = Math.abs(offset) === 1 && (bottom || layout === 'cottage')
-            ? 'Window_Wide_Flat' : style === 'Plaster' && district ? 'WoodGrid' : 'Straight';
-          panel(x + offset, z - face * 4, face === 1 ? 0 : Math.PI, 2, bottom, wallHeight, style, feature);
-        }
-      }
-    }
-    const roofRotation = layout === 'workshop' ? Math.PI / 2 : 0;
-    const pitch = theme === 'upland' ? .69 : layout === 'workshop' ? .39 : .53;
-    const narrow = theme === 'mill';
-    const span = narrow ? 1.2 : .92;
-    kitPart(narrow ? 'Roof_RoundTiles_6x8' : 'Roof_RoundTiles_8x8', roof, x, height, z, roofRotation, span, pitch, .92);
-    for (const end of [-1, 1]) {
-      kitPart(narrow ? 'Roof_Front_Brick6' : 'Roof_Front_Brick8', roof, x + Math.sin(roofRotation) * end * 4, height,
-        z + Math.cos(roofRotation) * end * 4, roofRotation + (end > 0 ? Math.PI : 0), narrow ? 1.28 : .96, pitch);
-    }
-    if (layout !== 'workshop') {
-      kitPart(theme === 'orchard' ? 'Prop_Chimney' : 'Prop_Chimney2', roof, x + side * 2.15, height - .45, z + 2.4, .05, .73, .9, .73);
-    }
-    if (theme !== 'upland') {
-      kitPart(theme === 'orchard' ? 'Prop_Vine1' : 'Prop_Vine2', shell,
-        front - side * .1, groundHeight - .4, z + 1.35, -side * Math.PI / 2, .75, 1, 1);
-    } else if (!twoStoreys) {
-      kitPart('Roof_Tower_RoundTiles', roof, front + side * .6, height - .13, z, 0, .65, .48, .64);
-    }
-    if (twoStoreys) {
-      kitPart('Roof_Dormer_RoundTile', roof, x - side * 2.75, height + 1.5, z - .9,
-        side === 1 ? 0 : Math.PI, .9, .79, .87);
-    }
-  });
+  streamExterior(homeId, x, z, side, shell, roof);
   const approachLength = Math.max(1, Math.abs(front - lane) - (district ? 1.8 : 2.6));
   const approach = box(approachLength, .028, 1.65, pathGravel, front - side * approachLength / 2, .018, z);
   approach.name = 'House approach';
@@ -333,7 +277,7 @@ function house({ x, z, side, lane, loot: contents, layout, district, style: vill
   const doorScale = 2 * halfOpening / 1.118;
   hinge.position.set(front, .035, z - halfOpening);
   scene.add(hinge);
-  const doorId = layout === 'workshop' ? 8 : { orchard: 4, upland: 2, mill: 1 }[theme];
+  const doorId = [4, 8, 1, 2][homeId % 4];
   const door = kitPart('Door_' + doorId + '_Flat', hinge, 0, 0, .046 * doorScale, -Math.PI / 2,
     doorScale, (doorHeight - .04) / 2.127, 1);
   const doorBounds = addCollider(door);
@@ -1473,10 +1417,10 @@ function tryBuild() {
   return true;
 }
 const strains = {
-  howler: { hp: 3, speed: 1.8, range: 34, width: .89, height: 1.09 },
+  howler: { hp: 3, speed: 1.43, range: 34, width: .89, height: 1.09 },
   ambusher: { hp: 2, speed: 1.15, range: 18, width: .96, height: .91 },
   walker: { hp: 2, speed: 1.55, range: 23, width: 1, height: 1 },
-  runner: { hp: 2, speed: 3.85, range: 31, width: .86, height: .97 },
+  medic: { hp: 2, speed: 1.52, range: 31, width: .86, height: .97 },
   brute: { hp: 4, speed: 1.27, range: 20, width: 1.38, height: 1.13 },
 };
 function createPopulation() {
@@ -1496,8 +1440,8 @@ function createPopulation() {
       const z = cz + Math.cos(angle) * radius;
       if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75)) continue;
       const roll = Math.random();
-      const kind = roll < (inCity(x, z) ? .27 : .14) ? 'runner' : roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
-      sites.push({ x, z, phase: angle, kind, medic: kind === 'runner' || kind === 'howler', active: false, dead: false });
+      const kind = roll < (inCity(x, z) ? .27 : .14) ? 'medic' : roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
+      sites.push({ x, z, phase: angle, kind, medic: kind === 'medic' || kind === 'howler', active: false, dead: false });
     }
   }
   return sites;
@@ -2045,10 +1989,6 @@ function update(timestamp) {
         setNotice('horde');
         continue;
       }
-      if (site.kind === 'ambusher' && distance < 10 && !(zombie.cooldown > animationTime)) {
-        zombie.burst = animationTime + 1.8;
-        zombie.cooldown = animationTime + 6;
-      }
       if (!chasing && site) {
         const angle = animationTime * .17 + site.phase;
         direction.set(site.x + Math.cos(angle) * 6 - mesh.position.x, 0,
@@ -2056,11 +1996,10 @@ function update(timestamp) {
       }
       const moving = direction.lengthSq() > (chasing ? 1.15 ** 2 : .8 ** 2) && zombie.biteTime <= 0;
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
-      const speed = zombie.burst > animationTime ? 4.9 : zombie.speed * (chasing ? 1 : .35);
+      const speed = zombie.speed * (chasing ? 1 : .55);
       if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(speed * tick));
-      const sprint = speed > 3;
-      const pace = THREE.MathUtils.clamp(speed / (sprint ? 4.7 : 1.55), .55, 1.85);
-      if (!updateCharacterModel(mesh, tick, moving, sprint, pace)) {
+      const pace = THREE.MathUtils.clamp(speed / 1.55, .45, 1.08);
+      if (!updateCharacterModel(mesh, tick, moving, false, pace)) {
         animatePerson(mesh, moving, animationTime + zombie.speed, tick, true);
       }
       if (zombie.biteTime > 0) {

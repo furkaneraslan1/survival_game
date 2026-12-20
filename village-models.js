@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { streamModel } from './streaming.js';
 import kitUrl from './assets/hamlets/shared.glb?url';
-const skins = import.meta.glob('./assets/hamlets/*.glb', { eager: true, query: '?url', import: 'default' });
+import homesUrl from './assets/hamlets/homes.glb?url';
 
 const textureUrls = import.meta.glob([
   './unity/Assets/SurfaceTextures/{brown_planks_07,clay_roof_tiles,mossy_stone_wall,damaged_plaster}-*.jpg',
@@ -17,12 +17,16 @@ export async function loadVillageModels() {
   return new Map(scene.children.map(part => [part.name, part]));
 }
 
-export function streamExterior(style, x, z, shell, roof, build) {
-  streamModel(skins['./assets/hamlets/' + style + '.glb'], x, z, 120, scene => {
-    const parts = new Map(scene.children.map(part => [part.name, part]));
-    const skin = new THREE.Group();
+export function streamExterior(id, x, z, side, shell, roof) {
+  streamModel(homesUrl, x, z, 120, scene => {
+    const home = scene.getObjectByName('Home' + id);
+    const [skin, cap] = home.children.map(section => section.clone(true));
+    for (const section of [skin, cap]) {
+      section.position.set(x, 0, z);
+      section.rotation.y = -side * Math.PI / 2;
+    }
     shell.add(skin);
-    build((name, parent, ...args) => villagePart(parts, name, parent === shell ? skin : parent, ...args));
+    roof.add(cap);
     batchVillageParts(skin);
     batchVillageParts(roof);
     return () => {
