@@ -777,6 +777,22 @@ try {
   await variants.nth(0).click();
   assert.equal(await page.locator('#codes').inputValue(), 'WA01 + FR02 + SO03 + RD03');
   assert.deepEqual(errors, []);
+  await tabs.nth(4).click();
+  assert.equal(await variants.count(), 3);
+  assert.ok(await page.locator('#visit').isHidden());
+  for (let i = 0; i < 3; i++) {
+    await variants.nth(i).click();
+    assert.ok(page.url().endsWith('?designs=WF0' + (i + 1)));
+    assert.equal(await variants.nth(i).getAttribute('aria-pressed'), 'true');
+  }
+  await page.click('#wide');
+  await page.reload();
+  await variants.first().waitFor();
+  assert.equal(await page.locator('h1').innerText(), 'Basalt twins');
+  assert.match(await page.locator('#codes').inputValue(), /WF01 \+ WF02 \+ WF03$/);
+  await tabs.first().click();
+  assert.equal(await page.locator('#visit').getAttribute('href'), './?region=WA01');
+  assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {
   await browser?.close();

@@ -1,3 +1,4 @@
+import { createWaterfall } from './waterfall-study.js';
 import { treeBark } from './terrain-designs.js';
 import { waterStyles } from './terrain-regions.mjs';
 import * as T from 'three';
@@ -127,8 +128,21 @@ export function createLandscapeStudy() {
   blades.computeVertexNormals();
   scatter(scene, blades, new T.MeshLambertMaterial({color: 0x8b933b, side: T.DoubleSide}), grasses);
   const cache = [[], [], [], []];
-  let current;
-  function apply([w, f, s, r]) {
+  const falls = [];
+  let current, waterfall;
+  function apply([w, f, s, r, wf], showFalls = false) {
+    if (waterfall) waterfall.visible = false;
+    road.visible = !showFalls;
+    if (showFalls) {
+      if (!falls[wf]) {
+        const group = createWaterfall(wf, water.material.uniforms.time);
+        group.position.set(river(-.5), 0, -2);
+        scene.add(group);
+        falls[wf] = group;
+      }
+      waterfall = falls[wf];
+      waterfall.visible = true;
+    }
     const uniforms = water.material.uniforms;
     uniforms.normalSampler.value = cache[0][w] ??= ripples(w);
     uniforms.waterColor.value.setHex(waterStyles[w].color);

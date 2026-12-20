@@ -5,6 +5,7 @@ export const designs = [
   ['Forest', 'Highland fir', 'Silver birch', 'Copper oak'],
   ['Soil', 'Moss & shale', 'Dry clay', 'Forest litter'],
   ['Road', 'Split asphalt', 'Cart track', 'Pale gravel'],
+  ['Falls', 'Silver curtain', 'Moss stair', 'Basalt twins'],
 ];
 export function seed(value) {
   return () => (value = value * 16807 % 2147483647) / 2147483647;

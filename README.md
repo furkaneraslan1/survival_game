@@ -21,6 +21,12 @@ The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Sa
 
 ![Zoomed world map near the creek](assets/map-zoom.webp)
 
+### Waterfall studies
+
+Compare [WF01 Silver curtain](http://127.0.0.1:5173/?designs=WF01), [WF02 Moss stair](http://127.0.0.1:5173/?designs=WF02) and [WF03 Basalt twins](http://127.0.0.1:5173/?designs=WF03) in the **Falls** tab. Drag to orbit or choose **Wide view** to inspect the banks. These six-metre drops use procedural rock geometry, animated water, foam and spray. They are gallery previews only.
+
+![Three waterfall designs in the landscape viewer](assets/waterfall-studies.webp)
+
 ### Regional landscapes
 
 Open [Landscape studies](http://127.0.0.1:5173/?designs) and choose **Visit** to start at the active design. All twelve designs have fixed locations in the game. The gallery also lets you compare the [original studies](assets/landscape-studies.webp) in other combinations locally.

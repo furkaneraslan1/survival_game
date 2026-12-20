@@ -41,7 +41,7 @@ const views = [
   [5.1, 2.06, 9, 3.8, .72, -3],
   [3, 6.8, 14, -1.5, .2, -2],
 ];
-const labels = ['WA', 'FR', 'SO', 'RD'];
+const labels = ['WA', 'FR', 'SO', 'RD', 'WF'];
 const code = (g, i) => labels[g] + '0' + (i + 1);
 const query = new URLSearchParams(location.search);
 const storage = 'last-watch-landscape';
@@ -49,11 +49,21 @@ let saved = '';
 try { saved = localStorage.getItem(storage) || ''; } catch {}
 const picks = designs.map((_, g) => new Set([0, 1, 2].filter(i => saved.includes(code(g, i)))));
 const values = picks.map(set => [...set].at(-1) ?? 0);
-let group = Math.max(0, labels.indexOf(query.get('designs'))), wide = false;
+const requested = query.get('designs') || '';
+let group = Math.max(0, labels.indexOf(requested.slice(0, 2))), wide = false;
+if (/^WF0[123]$/.test(requested)) values[group] = Number(requested.at(-1)) - 1;
+const isFalls = () => labels[group] === 'WF';
 let dirty = true;
 controls.addEventListener('change', () => { dirty = true; });
 function frame() {
-  const [x, y, z, a, b, c] = views[wide ? 4 : group];
+  const [x, y, z, a, b, c] = isFalls()
+    ? (wide ? [-2.7, 5.8, 12, -6, 2.3, -1] : [-5, 2.55, 8.4, -6.1, 2.75, -1])
+    : views[wide ? 4 : group];
+  controls.minAzimuthAngle = isFalls() ? -.78 : -Infinity;
+  controls.maxAzimuthAngle = isFalls() ? .78 : Infinity;
+  controls.minPolarAngle = isFalls() ? 1.12 : 0;
+  controls.maxPolarAngle = isFalls() ? 1.7 : Math.PI * .495;
+  controls.maxDistance = isFalls() ? 16 : 22;
   camera.position.set(x, y, z);
   controls.target.set(a, b, c);
   controls.update();
@@ -70,19 +80,23 @@ function render() {
   dirty = false;
 }
 function show() {
-  apply(values);
+  apply(values, isFalls());
   renderer.shadowMap.needsUpdate = true;
   dirty = true;
   $('#codes').value = picks.flatMap((set, g) => [...set].map(i => code(g, i))).join(' + ');
   const active = code(group, values[group]);
+  $('#visit').hidden = isFalls();
+  $('.picks + p').textContent = isFalls() ? 'Preview only. Copy your picks to choose a waterfall.' :
+    'Choices stay in this browser. Visit the active design in the world.';
   $('#visit').href = './?region=' + active;
   $('#visit').textContent = 'Visit ' + active + ' in game ↗';
+  history.replaceState(null, '', '?designs=' + (isFalls() ? active : labels[group]));
   $('#codes').placeholder = 'No picks yet';
   $('#copy').disabled = !$('#codes').value;
   $('#copy').textContent = 'Copy';
   $('#wide').textContent = wide ? 'Detail view' : 'Wide view';
-  $('small').textContent = wide ? 'FULL LANDSCAPE' : designs[group][0].toUpperCase() + '   /   ' + code(group, values[group]);
-  $('h1').textContent = wide ? 'River valley' : designs[group][1 + values[group]];
+  $('small').textContent = wide && !isFalls() ? 'FULL LANDSCAPE' : designs[group][0].toUpperCase() + '   /   ' + code(group, values[group]);
+  $('h1').textContent = wide && !isFalls() ? 'River valley' : designs[group][1 + values[group]];
   document.querySelectorAll('nav button').forEach((el, i) => {
     el.setAttribute('aria-pressed', group === i);
     el.textContent = designs[i][0] + (picks[i].size ? ' ✓' : '');
@@ -101,7 +115,7 @@ function browse(g) {
   designs[group].slice(1).forEach((name, i) => {
     const sample = values.slice();
     sample[g] = i;
-    apply(sample);
+    apply(sample, isFalls());
     renderer.shadowMap.needsUpdate = true;
     render();
     const button = document.createElement('button');
@@ -122,7 +136,7 @@ function browse(g) {
   });
   resize();
   show();
-  history.replaceState(null, '', '?designs=' + labels[g]);
+
 }
 designs.forEach((_, i) => {
   const tab = document.createElement('button');
@@ -140,7 +154,7 @@ browse(group);
 new ResizeObserver(resize).observe(stage);
 let last = 0;
 renderer.setAnimationLoop(time => {
-  if (!dirty && ((!wide && group !== 0) || time - last < 50)) return;
+  if (!dirty && ((!wide && group !== 0 && !isFalls()) || time - last < 50)) return;
   clock.value = time / 4200;
   render();
   last = time;

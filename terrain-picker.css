@@ -9,7 +9,7 @@
 .studies button { background:#202a26; color:#e4eadf; border:1px solid #37433c; font:600 13px system-ui; letter-spacing:0; margin:0; padding:10px 6px; border-radius:5px }
 .studies button:hover { border-color:#d8eeae }
 .studies nav,.studies .picks { display:flex; gap:5px }
-.studies nav button { flex:1; white-space:nowrap }
+.studies nav button { flex:1; white-space:nowrap; padding-inline:3px; font-size:12px }
 .studies nav [aria-pressed=true],.studies #copy { background:#d7ee9f; color:#142111 }
 .studies #variants { margin:14px 0 20px; display:grid; gap:9px }
 .studies #variants button { padding:5px; display:flex; gap:14px; align-items:center; text-align:left; font-size:16px }
