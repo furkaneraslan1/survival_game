@@ -1,3 +1,4 @@
+import { workshopVisits, workshopFloor, addWorkshop, addGarages, workshop, garages, bays } from './workshop-site.js';
 import { addFarm, addFarmCellars, updateFarmDetails, farmBasement, farmInside, farmFloor, farmSteps, farmVisits } from './farm-homes.js';
 import { atCliff, creekDepth, creekX, falls, ledges, riverZ, waterLevel } from './creek.js';
 import { addMetro, metroAction, metroFloor, metroStair, platformOffset, platformY, showPlatform, stations, underground } from './metro.js';
@@ -551,8 +552,11 @@ const updateShelters = exportingVillage ? () => false : addShelters(scene, {
 if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture });
 const updateSites = exportingVillage ? null : addSites(scene, { solidBounds, mapBuildings, placeChest, placeLoot, box, masonry, floorboards, batchFurniture });
 if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
+const workshopSite = exportingVillage ? null : addWorkshop(scene, { ...farmContext, addCollider, chests });
+if (!exportingVillage) addGarages(scene, farmContext);
+const ruralDoors = workshopSite ? [...houses, workshopSite.entry] : houses;
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
-const doors = [...houses, pilot.door, ...cityDoors];
+const doors = [...ruralDoors, pilot.door, ...cityDoors];
 if (exportingVillage) {
   await updateModels(scene.position, true);
   const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh), ...chests.map(c => c.group)]);
@@ -941,6 +945,8 @@ function canWalkAt(x, z, base) {
   return height === null || Math.abs(height - base) < .46;
 }
 function walkingHeight(x, z, previousHeight) {
+  const deck = workshopFloor(x, z);
+  if (deck !== null) return deck;
   const farm = farmFloor(x, z, previousHeight);
   if (farm !== null) return farm;
   const dock = loadingHeight(x, z);
@@ -1534,7 +1540,7 @@ function setNotice(key, value) {
 function nearbyDoor() {
   const { x, y, z } = player.position;
   let nearest, distanceSq = 2.2 ** 2;
-  const candidates = inCity(x, z) ? urbanDoors : houses;
+  const candidates = inCity(x, z) ? urbanDoors : ruralDoors;
   for (const list of [candidates, builtDoors]) {
     for (const entry of list) {
       if (Math.abs(x - entry.front) > 2.2 || Math.abs(y - (entry.base || 0)) >= .85) continue;
@@ -2028,7 +2034,7 @@ function placePlayer() {
   }
   const parcel = code && mapBuildings.find(b =>
     b.code === code && (b.residence || code === 'ST5' || code === 'ST6'));
-  const site = farmVisits[code] ?? tours[code] ?? parcel?.entrance ?? (parcel && [parcel.x, parcel.z + 11]);
+  const site = workshopVisits[code] ?? farmVisits[code] ?? tours[code] ?? parcel?.entrance ?? (parcel && [parcel.x, parcel.z + 11]);
   if (Array.isArray(site)) {
     player.position.set(site[0], elevation(site[0], site[1]), site[1]);
     player.rotation.y = yaw = site[2] ?? 0;
@@ -2759,7 +2765,7 @@ function update(timestamp) {
   const safe = Math.max(.06, Math.min(cameraLength, obstacleDistance(cameraRay, inMetro ? .12 : 0) - .22));
   cameraBoom = Math.min(safe, THREE.MathUtils.damp(cameraBoom, safe, 11, dt));
   let limit = cameraBoom;
-  const cameraFloor = (x, z) => farmFloor(x, z, player.position.y) ?? loadingHeight(x, z) ?? metroFloor(x, z, player.position.y) ??
+  const cameraFloor = (x, z) => workshopFloor(x, z) ?? farmFloor(x, z, player.position.y) ?? loadingHeight(x, z) ?? metroFloor(x, z, player.position.y) ??
     (onPlatform || inBunker(x, z, player.position.y) ? player.position.y : shelterFloor(x, z, player.position.y) ?? elevation(x, z));
   const stride = inMetro ? .09 : .22;
   for (let distance = stride; distance < limit + stride; distance += stride) {
@@ -2787,7 +2793,11 @@ function update(timestamp) {
     for (const group of localScenery) group.visible = group.position.distanceToSquared(player.position) < 145 ** 2;
   }
   updateBlocks(player.position);
-  if (inHome) {
+  if (Math.abs(pivot.x - workshop.x) < 8 && Math.abs(pivot.z - workshop.z) < 12) {
+    const outside = pivot.z > workshop.z + 2;
+    houseLamp.position.set(workshop.x - .75, 2.43, workshop.z + (outside ? 4.25 : .15));
+    houseLamp.intensity = outside ? 15 : 13;
+  } else if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + (nearFarm ? 1.85 : 2.5), pivot.z);
     houseLamp.intensity = inMetro ? 17 : below?.farm ? 12 : below || insideOutpost(pivot.x, pivot.z) ? 24 : nearFarm ? 7 : 13;
   }

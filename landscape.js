@@ -1,3 +1,4 @@
+import { workshop, garages } from './workshop-site.js';
 import { planFarms, cellars, farmSteps } from './farm-homes.js';
 import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ } from './creek.js';
 import { stations } from './metro.js';
@@ -16,6 +17,8 @@ export const woods = { id: 'woods', x: 0, z: 237 };
 const forestCamps = [[-730, -245], [715, -196], [-675, 250], [755, 220]];
 export const clearings = [[43, 228], [-43, 174], [-43, 310], ...ledges, ...forestCamps];
 function inClearing(x, z) {
+  if (Math.abs(x - workshop.x) < 7 && Math.abs(z - workshop.z - 4) < 9) return true;
+  if (Math.abs(x - garages.x) < 8 && Math.abs(z - garages.z + 2) < 10) return true;
   return clearings.some(([cx, cz]) => (x - cx) ** 2 + (z - cz) ** 2 < 13 ** 2);
 }
 
@@ -203,6 +206,8 @@ export function elevation(x, z) {
       grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(z - townRoadZ(town, x)), 5, 27));
     }
   }
+  const yard = Math.max(Math.abs(x - garages.x), Math.abs(z - garages.z + 2));
+  grade *= THREE.MathUtils.smoothstep(yard, 13, 21);
   const height = northGrade(x, z) * grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
     4 * Math.cos(z / 46) + 1.4 * Math.sin(x / 19 - z / 23));
   return forestGrade(x, z) * riverTerrain(x, z, height);

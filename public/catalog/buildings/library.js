@@ -6,8 +6,8 @@ let en = params.get('lang') === 'en';
 const t = value => Array.isArray(value) ? value[Number(en)] : value;
 const labels = {
   real:['Gerçekçi yapılar','Realistic assets'],
-  realHelp:['RW01 özgün prototipimiz. RE modelleri ücretsiz adaylar. İç mekân etiketi yürüyüş testini garanti etmez. Seçtiklerin henüz haritaya eklenmedi.',
-    'RW01 is our original prototype. RE entries are free candidates. Visible interiors do not guarantee walkability. Picks are not placed in the game.'],
+  realHelp:['Oyunda aç bağlantısıyla haritadaki konuma geç. Diğer adayların girişleri henüz doğrulanmadı.',
+    'Use Visit to reach a location in game. Other candidates are still untested.'],
   workshop:['3D incele ↗','Explore 3D ↗'],
   demo:['Etkileşimli önizleme','Interactive preview'],
   pending:['Giriş belirsiz','Entry unknown'],
@@ -49,7 +49,7 @@ const picks = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
 const find = code => models.find(m => m.code === code);
 const items = m => m.items || [m.code];
 const selected = m => items(m).every(code => picks.has(code));
-const rows = v => v === 'design' ? designs : models.filter(m => v === 'saved' ? selected(m) : m.view === v);
+const rows = v => v === 'design' ? designs : models.filter(m => v === 'saved' ? selected(m) : m.view === v || (v === 'live' && ['RW01','RE02'].includes(m.code)));
 function node(tag, value, className) {
   const el = document.createElement(tag);
   if (value) el.textContent = value;
@@ -131,12 +131,13 @@ function detail(m) {
     const related = models.filter(other => other.plan === m.plan && other !== m);
     if (related.length) info.append(node('p', (en ? 'Same layout · ' : 'Aynı plan · ') + related.map(other => other.code).join(' / ')));
   }
-  if (m.source) info.append(node('p', label('newHelp')));
+  if (m.source && !m.visit) info.append(node('p', label('newHelp')));
   const actions = node('div', '', 'actions');
   if (m.items) {
     for (const c of m.items) actions.append(button(c, () => detail(find(c))));
   } else {
     if (m.visit || m.url || m.workshop) actions.append(link(m));
+    if (m.workshop) actions.append(link({ visit:m.visit }));
     if (m.visit && m.url) actions.append(link({ url:m.url }));
     if (m.url?.startsWith('https://sketchfab.com/')) actions.append(button('3D', () => {
       const frame = node('iframe');
@@ -172,7 +173,7 @@ function card(m) {
     node('span', label(m.motion), 'access ' + (['script','door','loot','hatch'].includes(m.motion) ? 'door' : '')));
   body.append(tags, node('p', description(m)));
   const meta = node('div', facts(m), 'meta');
-  if (m.visit || m.url || m.workshop) meta.append(link(m));
+  if (m.visit || m.url || m.workshop) meta.append(link(m.workshop ? { visit:m.visit } : m));
   body.append(meta);
   el.append(cover, pick, body);
   return el;

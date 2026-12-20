@@ -86,7 +86,19 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.beginPath();
   ctx.arc(toMap(marketSquare.x), toMap(marketSquare.z), 6, 0, Math.PI * 2);
   ctx.fill();
-  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar, metro, hospital, police } of buildings) {
+  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar, metro, hospital, police, code } of buildings) {
+    if (code === 'RW01') {
+      ctx.save();
+      ctx.font = 'bold 13px Arial';
+      ctx.fillStyle = '#ffcf82';
+      ctx.fillRect(toMap(x) - 4, toMap(z) - 4, 8, 8);
+      ctx.strokeStyle = '#161e17';
+      ctx.lineWidth = 3;
+      ctx.strokeText(code, toMap(x) + 7, toMap(z) + 4);
+      ctx.fillText(code, toMap(x) + 7, toMap(z) + 4);
+      ctx.restore();
+      continue;
+    }
     if (police) {
       const px = toMap(x), pz = toMap(z);
       ctx.save();

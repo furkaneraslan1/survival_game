@@ -30,14 +30,21 @@ for (const m of assets) {
 }
 
 models.push({
-  code:'RW01', view:'real', group:'rural', entry:'room', motion:'demo',
+  code:'RW01', view:'real', group:'rural', entry:'inside', motion:'door', visit:'site=RW01',
   title:['Orman atölyesi','Forest workshop'], author:'Son Nöbet · Poly Haven',
   cover:local('RW01'), interior:local('RW01-in'), size:2972268, faces:1992, texture:1024,
   workshop:true,
-  note:['Özgün model. 6 × 4 m oda, 1,2 m giriş. Önizlemede kapıyı ve sandığı aç. GLB bağımsız menteşeler içerir. Oyun betikleri ve çarpışma ayrıca kurulmalı.',
-    'Original model. A 6 × 4 m room with a 1.2 m entrance. Try the door and chest in the preview. GLB includes independent pivots. Add gameplay scripts and colliders on import.']
+  note:['Orman atölyesinin kapısını E ile aç. Arka sağdaki sandıkta balta ve hurda var.',
+    'Press E to open the forest workshop. Search the back-right chest for an axe and scrap.']
 });
 for (const m of realistic) {
+  const alias = { RE01:'B1', RE07:'G7' }[m.code];
+  const place = alias && models.find(asset => asset.code === alias);
+  if (place) Object.assign(m, { visit:place.visit, entry:place.entry, motion:place.motion,
+    note:['Haritada ' + alias + ' olarak mevcut.', 'Already in game as ' + alias + '.'] });
+  if (m.code === 'RE02') Object.assign(m, { visit:'site=RE02', entry:'inside', motion:'walk',
+    note:['Üç açık garaj. Kapalı bölüm çıkarıldı. Oyunda 1K dokular kullanılır.',
+      'Three open garages with 1K textures. The sealed bay was removed.'] });
   models.push({ ...m, view:'real', cover:'./catalog/buildings/' + m.code + '.jpg' });
 }
 

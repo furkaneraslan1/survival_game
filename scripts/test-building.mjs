@@ -165,6 +165,29 @@ async function scenario() {
   setDoor(pilot.door, false);
   stand(farmSite.x, 0, farmSite.z - 3);
   walkTo(farmSite.x, farmSite.z + 3, 'UNI5');
+  const wx = workshop.x, wz = workshop.z;
+  stand(wx - 1.56, 0, wz + 7);
+  await updateModels(player.position);
+  const { entry, chest: cache } = workshopSite;
+  check(scene.getObjectByName('RW01') && entry.hinge.getObjectByName('Door') && cache.lid.getObjectByName('Lid'), 'Workshop streamed');
+  walkTo(entry.front, wz + 3, 'Climb porch');
+  check(nearbyDoor() === entry && blocked(entry.front, entry.z, .35, .19), 'Workshop closed');
+  setDoor(entry, true);
+  walkTo(entry.front, wz + .5, 'Enter workshop');
+  walkTo(wx + 1.55, wz + .5, 'Reach workshop chest');
+  check(nearbyChest() === cache && cache.contents.includes('AX03'), 'Search workshop chest');
+  check(blocked(wx + 2.96, wz, .35, .19), 'Solid workshop wall');
+  for (const center of bays) {
+    stand(garages.x + 6, 0, garages.z + center);
+    await updateModels(player.position);
+    check(scene.getObjectByName('RE02') && !scene.getObjectByName('RW01'), 'Stream open garages');
+    walkTo(garages.x - 1, garages.z + center, 'Enter garage');
+    check(blocked(garages.x - 2.71, garages.z + center, .35, 0), 'Garage rear wall');
+  }
+  stand(entry.front, .18, wz + 3);
+  await updateModels(player.position);
+  check(entry.open && entry.hinge.getObjectByName('Door') && !blocked(entry.front, entry.z, .35, .19), 'Door survives streaming');
+  setDoor(entry, false);
   const px = precinct.x, pz = precinct.z;
   stand(px - .55, 0, pz + 12);
   await updateModels(player.position);
@@ -260,7 +283,7 @@ async function scenario() {
   for (const chest of chests) {
     const p = chest.group.position;
     const inside = (x, z, half) => Math.abs(p.x - x) < half && Math.abs(p.z - z) < half;
-    check(insidePrecinct(p.x, p.z) || farmBasement(p.x, p.z, p.y) || farmInside(p.x, p.z)?.code.startsWith('F') ||
+    check(inside(workshop.x, workshop.z, 3) || insidePrecinct(p.x, p.z) || farmBasement(p.x, p.z, p.y) || farmInside(p.x, p.z)?.code.startsWith('F') ||
       houses.some(h => h.layout === 'cottage' && inside(h.x, h.z, 4)) ||
       forestFarms.some(([x,z]) => inside(x,z,6)) ||
       ruinLots.some(([x, z]) => inside(x, z, 3)) ||
@@ -539,16 +562,16 @@ try {
   await page.locator('#buildings-link').click();
   await page.locator('#CT07').waitFor();
   const cards = page.locator('#gallery article');
-  assert.equal(await cards.count(), 62);
-  assert.equal(await page.locator('#gallery a[href^="./?"]').count(), 62);
+  assert.equal(await cards.count(), 64);
+  assert.equal(await page.locator('#gallery a[href^="./?"]').count(), 64);
   await page.selectOption('#interaction', 'photo');
   await page.reload();
   await page.locator('#CT07').waitFor();
-  assert.equal(await cards.count(), 25);
+  assert.equal(await cards.count(), 26);
   await page.click('#CT07 .cover');
   assert.equal(await page.locator('.thumbs img').count(), 2);
   await page.click('#close');
-  for (const [type, count] of [['unity', 12], ['glb', 20], ['real', 10], ['archive', 11], ['live', 62]]) {
+  for (const [type, count] of [['unity', 12], ['glb', 20], ['real', 10], ['archive', 11], ['live', 64]]) {
     await page.goto(new URL('/binalar.html?view=' + type, page.url()).href);
     await cards.first().waitFor();
     assert.equal(await cards.count(), count);
@@ -568,7 +591,9 @@ try {
   assert.equal(await page.locator('#heading').innerText(), 'My picks');
   assert.deepEqual(errors, []);
   await page.goto(new URL('/binalar.html?view=real&lang=en', page.url()).href);
-  const workshop = await page.locator('#RW01 .meta a').getAttribute('href');
+  assert.equal(await page.locator('#RW01 .meta a').getAttribute('href'), './?site=RW01');
+  await page.click('#RW01 .cover');
+  const workshop = await page.locator('#content a[href*="workshop"]').getAttribute('href');
   await page.goto(new URL(workshop, page.url()).href);
   for (const id of ['Door', 'Lid']) {
     const button = page.locator('#' + id);
