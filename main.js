@@ -21,6 +21,7 @@ import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playChara
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
+import { createSupply, poseSupply } from './survivor-props.js';
 import { fieldTools, loadSupplies, lootModel } from './supplies.js';
 import { addApartment } from './apartment.js';
 import { precinct, insidePrecinct } from './police.js';
@@ -988,7 +989,7 @@ let playerAction = null;
 function startAction(name, duration, target, extra = {}) {
   const clip = player.userData.characterRig?.clips.get(name);
   velocity.setScalar(0);
-  player.rotation.y = Math.atan2(player.position.x - target.x, player.position.z - target.z);
+  if (target) player.rotation.y = Math.atan2(player.position.x - target.x, player.position.z - target.z);
   playerAction = { name, duration, time: 0, target, ...extra };
   updateWeapon();
   if (clip) playCharacterClip(player, name, true, clip.duration / duration);
@@ -1036,10 +1037,13 @@ function advanceAction(dt) {
     player.position.y = THREE.MathUtils.lerp(a.start.y, a.target.y, rise);
   } else if (a.name === 'OpenChest') {
     a.chest.lid.rotation.x = THREE.MathUtils.lerp(a.angle, -1.35, THREE.MathUtils.smoothstep(fraction, .38, .72));
+  } else if (a.supply) {
+    poseSupply(player, a.supply, a.name, fraction);
   } else if (!a.loot.taken && fraction >= .36) {
     collectLoot(a.loot);
   }
   if (fraction < 1) return;
+  playerAction?.supply?.removeFromParent();
   playerAction = null;
   updateWeapon();
   if (a.chest) {
@@ -1281,10 +1285,24 @@ function removeSelected() {
   renderInventory();
   slots.children[selectedSlot]?.focus();
 }
+// Inventory changes apply while paused. Animate the last item when play resumes.
+let pendingSupply = null;
+function animateSupply() {
+  const type = pendingSupply;
+  pendingSupply = null;
+  if (!type || mounted || airborne || doorMotion || playerAction) return;
+  const name = ['water', 'milk', 'soda'].includes(type) ? 'Drink' : items[type].hunger ? 'Eat' : 'Bandage';
+  const clip = player.userData.characterRig?.clips.get(name);
+  if (!clip) return;
+  const supply = createSupply(lootModel(assets, name === 'Bandage' ? 'bandage' : type), name);
+  player.add(supply);
+  startAction(name, clip.duration, null, { supply });
+}
 useItem.addEventListener('click', () => {
   const type = inventory[selectedSlot];
   const item = items[type];
   if (canConsume(vitals, item) || (item?.heal && health < MAX_HEALTH)) {
+    pendingSupply = type;
     consume(vitals, item);
     health = Math.min(MAX_HEALTH, health + (item.heal || 0));
     updateHealth();
@@ -2162,6 +2180,8 @@ function placePlayer() {
   pitch = .16;
 }
 function reset() {
+  pendingSupply = null;
+  playerAction?.supply?.removeFromParent();
   playerAction = null;
   deathTime = 0;
   airborne = false;
@@ -2502,9 +2522,15 @@ function bitePlayer() {
   lastBite = animationTime;
   health = Math.max(0, health - BITE_DAMAGE);
   updateHealth();
-  if (health > 0) return;
+  if (health > 0) {
+    if (!playerAction && !mounted && !doorMotion && !airborne && meleeSwing === null && velocity.lengthSq() < .1) {
+      playCharacterClip(player, 'Hit', true);
+    }
+    return;
+  }
 
   playing = false;
+  playerAction?.supply?.removeFromParent();
   playerAction = null;
   for (const tool of Object.values(heldTools)) tool.visible = false;
   clearKeys();
@@ -2575,6 +2601,7 @@ function update(timestamp) {
     if (keys.KeyD) movement.add(right);
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
+    if (pendingSupply) animateSupply();
     const moving = !playerAction && !mounted && !doorMotion && movement.lengthSq() > 0;
     const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
     const stair = stationStair || farmSteps(player.position.x, player.position.z) || stairwell(player.position.x, player.position.z);
@@ -2607,7 +2634,7 @@ function update(timestamp) {
       if (meleeSwing !== null || buildMode) player.rotation.y = yaw;
       else if (speed > .15) turnPlayer(Math.atan2(-dx, -dz), dt, 17);
       const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.7), .48, 1.38);
-      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing, speed)) {
+      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing, speed, vitals.exhausted)) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
       if (onSteps && !airborne) {

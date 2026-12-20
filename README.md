@@ -41,6 +41,12 @@ Browse the [149 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current).
 | [Police reception](http://127.0.0.1:5173/?site=PS08) | [Interrogation room](http://127.0.0.1:5173/?site=PD02) |
 | ![Reception with the tactical hatchet](assets/precinct-lobby.webp) | ![Interrogation room with the machete](assets/precinct-room.webp) |
 
+The [Survivor motion library](http://127.0.0.1:5173/?survivor=Drink) plays 21 clips on the player rig. Drag the timeline to inspect a pose, switch to the rear view or slow playback to quarter speed. The viewer shows isolated clips. Gameplay adds terrain adjustments, tool alignment and bicycle synchronization.
+
+![Survivor motion library](assets/survivor-guide.webp)
+
+Run `node scripts/make-survivor.mjs` to rebuild `assets/survivor-motions.glb` from the shared survivor rig. The nine authored clips cover idle scanning, exhaustion, injury, eating, drinking, bandaging, jumping, falling and landing. Using supplies applies their effects immediately. The last item used in a single inventory visit plays its animation when you resume on foot.
+
 Open the [Infected field guide](http://127.0.0.1:5173/?roster) to inspect ten variants. Drag to orbit, use the arrow keys to switch characters, and select Idle, Walk, Bite, Recoil or Death. Infected never sprint.
 
 ![The Miner in the interactive field guide](assets/infected-guide.webp)
@@ -187,7 +193,7 @@ Follow the southeast dirt track to the abandoned farm. You can enter the barn th
 
 Download [Human Basic Motions FREE by Kevin Iglesias](https://assetstore.unity.com/packages/3d/animations/human-basic-motions-free-154271) in Unity Package Manager. After `npm ci`, run `python scripts/prepare-motions.py` with Python 3. Pass the downloaded `.unitypackage` path as an argument for a custom cache location. Restart Vite after conversion.
 
-The optional package supplies jump, fall and landing transitions only. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
+Append `?localMotions` to use the optional package for jump, fall and landing transitions. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
 
 ## Unity village scene
 

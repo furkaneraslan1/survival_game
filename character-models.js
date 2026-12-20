@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import motionUrl from './assets/selected-motions.json?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import survivorMotions from './assets/survivor-motions.glb?url';
 import survivorUrl from './unity/Assets/Characters/Survivor.glb?url';
 import zombieUrl from './unity/Assets/Characters/Zombie.glb?url';
 import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
 const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
+  recover: 'Recover', eat: 'Eat', drink: 'Drink', bandage: 'Bandage',
   pickup: 'Pickup', openchest: 'OpenChest', chop: 'Chop', climb: 'Climb',
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
   walk: 'Walk', zombieshamble: 'Walk',
@@ -28,9 +30,13 @@ const parentRotation = new THREE.Quaternion();
 const toolRotation = new THREE.Quaternion();
 const modelDimensions = new WeakMap();
 
-export async function loadCharacterKit() {
+export async function loadCharacterKit(survivorOnly = false) {
   const loader = new GLTFLoader();
-  const equipment = loader.loadAsync(infectedUrl).catch(error => {
+  const survivorPack = loader.loadAsync(survivorMotions).catch(error => {
+    console.warn('Using base survivor clips', error);
+    return null;
+  });
+  const equipment = !survivorOnly && loader.loadAsync(infectedUrl).catch(error => {
     console.warn('Using standard infected', error);
     return null;
   });
@@ -38,7 +44,8 @@ export async function loadCharacterKit() {
     console.warn('Using bundled animations', error);
     return {};
   });
-  const kit = await Promise.all([survivorUrl, zombieUrl, zombieMedicUrl].map(async url => {
+  const urls = survivorOnly ? [survivorUrl] : [survivorUrl, zombieUrl, zombieMedicUrl];
+  const kit = await Promise.all(urls.map(async url => {
     try {
       return await loader.loadAsync(url);
     } catch (error) {
@@ -54,9 +61,11 @@ export async function loadCharacterKit() {
       THREE.AnimationClip.parse({ ...data, uuid: THREE.MathUtils.generateUUID() }));
     kit[i].animations = [...clips, ...kit[i].animations.filter(old => !clips.some(c => c.name === old.name))];
   }
+  const authored = await survivorPack;
+  if (kit[0] && authored) kit[0].animations.unshift(...authored.animations);
   const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
   const load = motions['./assets/local/motions.json'];
-  if (kit[0] && load) {
+  if (kit[0] && load && (!authored || new URLSearchParams(location.search).has('localMotions'))) {
     try {
       const clips = (await load()).filter(clip => ['Jump', 'Fall', 'Land'].includes(clip.name)).map(data => THREE.AnimationClip.parse(data));
       kit[0].animations.unshift(...clips);
@@ -202,16 +211,16 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
   rig.oneShot = once;
 }
 
-export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0, speed = 0) {
+export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0, speed = 0, exhausted = false) {
   const rig = actor.userData.characterRig;
   if (!rig) return false;
   // Blend back to the stride early when landing at speed.
   const recover = speed > 2 && landing > 0 && landing < .13;
   const flight = (airborne || (landing > 0 && !recover)) && rig.clips.has('Jump');
   if (recover && rig.name === 'Land') rig.oneShot = false;
-  if (flight && (!rig.oneShot || rig.name === 'Jump' || rig.name === 'Land' || !rig.active.isRunning())) {
+  if (flight && (!rig.oneShot || rig.name === 'Jump' || rig.name === 'Fall' || rig.name === 'Land' || !rig.active.isRunning())) {
     if (airborne) {
-      if (rig.name !== 'Jump' || !rig.active.isRunning()) playCharacterClip(actor, 'Fall');
+      if (rig.name !== 'Fall' && (rig.name !== 'Jump' || !rig.active.isRunning())) playCharacterClip(actor, 'Fall', true);
     } else if (rig.name !== 'Land') {
       playCharacterClip(actor, 'Land', true, rig.clips.get('Land').duration / (speed > 2 ? .16 : .24));
     }
@@ -226,7 +235,8 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.85));
   } else if (!rig.oneShot || !rig.active?.isRunning()) {
     const sprint = running && rig.clips.has('Run');
-    playCharacterClip(actor, moving ? (sprint ? 'Run' : 'Walk') : 'Idle');
+    const rest = exhausted && rig.clips.has('Recover') ? 'Recover' : 'Idle';
+    playCharacterClip(actor, moving ? (sprint ? 'Run' : 'Walk') : rest);
     if (moving) rig.active.setEffectiveTimeScale(cadence * (running && !sprint ? 1.65 : 1));
   }
   sampleCharacterPose(rig, dt);

@@ -25,3 +25,14 @@
   .guide .identity p { display:none }
   .guide footer { flex-wrap:wrap }
 }
+
+.survivor nav { min-height:0; overflow:auto; scrollbar-color:#607366 #121717 }
+.survivor footer { align-items:center; gap:12px }
+.survivor input { width:min(40%,420px); accent-color:#d1e799; cursor:pointer }
+.survivor output { font:13px monospace }
+.survivor footer button { min-width:70px }
+@media(max-width:780px) {
+  .survivor footer { gap:5px }
+  .survivor input { width:28% }
+  .survivor footer button { min-width:50px }
+}

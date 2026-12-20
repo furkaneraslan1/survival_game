@@ -502,6 +502,34 @@ async function scenario() {
     check(clipIs(actor, 'Death'), 'AN13 infected death');
     removeZombieMesh(actor);
   }
+  reset();
+  updateCharacterModel(player, .2, false, false, 1, false, 0, 0, true);
+  check(clipIs(player, 'Recover'), 'Breathe hard at rest when exhausted');
+  bitePlayer();
+  check(clipIs(player, 'Hit') && health === MAX_HEALTH - BITE_DAMAGE, 'Flinch after one bite');
+  for (const [type, name] of [['water', 'Drink'], ['apple', 'Eat'], ['bandage', 'Bandage']]) {
+    vitals.hunger = vitals.thirst = 20;
+    inventory.push(type);
+    renderInventory();
+    useItem.click();
+    check(pendingSupply === type && !inventory.length, 'Use ' + type + ' once');
+    animateSupply();
+    check(clipIs(player, name), 'Play ' + name);
+    const { duration, supply } = playerAction;
+    advanceAction(duration / 2);
+    check(supply.visible && supply.parent === player && Number.isFinite(supply.position.x), name + ' prop');
+    advanceAction(duration / 2);
+    check(!playerAction && !supply.parent, name + ' releases prop');
+  }
+  playCharacterClip(player, 'Jump', true);
+  updateCharacterModel(player, .4, false, false, 1, true);
+  updateCharacterModel(player, .1, false, false, 1, true);
+  check(clipIs(player, 'Fall'), 'Transition to fall at apex');
+  updateCharacterModel(player, .05, false, false, 1, false, .24);
+  check(clipIs(player, 'Land'), 'Land during active fall');
+  updateCharacterModel(player, .3, false);
+  updateCharacterModel(player, .2, false);
+  check(clipIs(player, 'Idle'), 'Return to idle after landing');
   check(looks.size === 10, 'All ten infected variants spawn');
   check(characterKit.infected.length === 10, 'Complete infected kit');
   for (const template of characterKit.infected) {
@@ -657,6 +685,18 @@ try {
   }
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('h1').innerText(), 'The Miner');
+  assert.deepEqual(errors, []);
+  await page.goto(new URL('/?survivor=Drink', page.url()).href);
+  await page.locator('nav button').first().waitFor();
+  assert.equal(await page.locator('nav button').count(), 21);
+  assert.equal(await page.locator('h1').innerText(), 'Drink');
+  await page.click('#pause');
+  await page.locator('input').fill('500');
+  assert.match(await page.locator('output').innerText(), /0\.80/);
+  await page.click('#rate');
+  await page.click('#focus');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('h1').innerText(), 'Eat');
   assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {
