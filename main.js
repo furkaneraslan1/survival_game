@@ -28,7 +28,7 @@ import { fieldTools, loadSupplies, lootModel } from './supplies.js';
 import { addApartment } from './apartment.js';
 import { precinct, insidePrecinct } from './police.js';
 import { addCity } from './city.js';
-import { city, woods, clearings, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
+import { onBridge, city, woods, clearings, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
 
 const scene = new THREE.Scene();
 const characterKitLoading = loadCharacterKit();
@@ -2744,7 +2744,7 @@ function update(timestamp) {
       }
       const moving = direction.lengthSq() > (chasing ? 1.15 ** 2 : .8 ** 2) && zombie.biteTime <= 0;
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
-      const water = creekDepth(mesh.position.x, mesh.position.z);
+      const water = onBridge(mesh.position.x, mesh.position.z) ? 0 : creekDepth(mesh.position.x, mesh.position.z);
       const speed = zombie.speed * (chasing ? 1 : .55) * (1 - .79 * THREE.MathUtils.smoothstep(water, .12, .66));
       const startX = mesh.position.x, startZ = mesh.position.z;
       if (moving) {

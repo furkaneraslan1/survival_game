@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { valleys, valleyAt, streamX, streamDepth, streamWidth, valleyGround, rockBarrier, fallsClearing, spring, mouth } from '../valleys.mjs';
+import { valleys, valleyAt, streamX, streamDepth, riverWidthAt, valleyGround, rockBarrier, fallsClearing } from '../valleys.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { forests, forestZone, roadCode, soilBlend, visits, waterStyle, waterStyles } from '../terrain-regions.mjs';
@@ -65,20 +65,17 @@ test('route role takes precedence over width, excluding the city mesh', () => {
 
 for (const valley of valleys) {
   const { x, z, code, base } = valley;
-  test(code + ' stream tapers into dry land and stays within its valley', () => {
-    for (let d = spring; d <= mouth; d++) {
+  test(code + ' channel is wet along its entire course, including both ends', () => {
+    for (let row = valley.from; row <= valley.to; row++) {
+      const d = row - z;
       const center = streamX(valley, d);
-      assert.equal(valleyAt(center, z + d), valley);
-      assert.equal(streamDepth(valley, center + streamWidth(d) * 1.5, z + d), 0);
-      assert.equal(streamDepth(valley, center, z + d) > 0, d > spring && d < mouth);
-      assert.ok(fallsClearing(valley, center, z + d));
-      if (d <= -6 || d >= 0) {
-        const level = base + (d < 0 ? 6 : 0);
-        assert.equal(valleyGround(valley, center, z + d, 10), level);
-      }
+      assert.ok(valleyAt(center, row));
+      assert.equal(streamDepth(valley, center + riverWidthAt(valley, row) * 1.5, row), 0);
+      assert.ok(streamDepth(valley, center, row) > .7);
+      assert.ok(fallsClearing(valley, center, row));
+      if (d <= -6 || d >= 0) assert.equal(valleyGround(valley, center, row, 10), base + (d < 0 ? 6 : 0));
     }
-    assert.equal(valleyGround(valley, x + 114, z, 13), 13);
-    assert.equal(valleyAt(x, z + mouth + 66), null);
+    assert.equal(valleyGround(valley, x + 180, z, 13), 13);
   });
   test(code + ' blocks rocks but leaves the pool and east trail open', () => {
     assert.ok(rockBarrier(x, z, .4));
@@ -89,3 +86,16 @@ for (const valley of valleys) {
     }
   });
 }
+
+test('rivers run beyond opposite map edges and the eastern reaches meet exactly', () => {
+  const [west, north, east] = valleys;
+  for (const v of [west, north]) {
+    assert.ok(v.from < -1800 && Math.abs(streamX(v, -1800 - v.z)) < 1800);
+  }
+  assert.ok(west.to > 1800 && streamX(west, 1800 - west.z) > 1400);
+  assert.ok(streamX(east, east.to - east.z) > 1800 && east.to < 1800);
+  assert.equal(north.to, east.from);
+  assert.equal(north.base, east.base + 6);
+  assert.equal(streamX(north, north.to - north.z), streamX(east, east.from - east.z));
+  assert.equal(riverWidthAt(north, north.to), riverWidthAt(east, east.from));
+});

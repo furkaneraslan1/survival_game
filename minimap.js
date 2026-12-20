@@ -95,12 +95,9 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
         ctx.arc(tree.x, tree.z, radius, 0, Math.PI * 2);
       }
       ctx.fill();
+      drawCreek(ctx);
       const valley = valleyAt(x, z);
-      if (valley) {
-        drawCreek(ctx, undefined, valley);
-        drawFalls(ctx, n => n, [{ x: valley.x, z: valley.z }]);
-      }
-      if (x > -80 && x < 460 && z > 50 && z < 450) drawCreek(ctx);
+      if (valley) drawFalls(ctx, n => n, [{ x: valley.x, z: valley.z }]);
       ctx.strokeStyle = '#a09979';
       for (const { path, width } of routes) {
         ctx.lineWidth = width;

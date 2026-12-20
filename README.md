@@ -25,7 +25,9 @@ The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Sa
 
 Compare [WF01 Silver curtain](http://127.0.0.1:5173/?designs=WF01), [WF02 Moss stair](http://127.0.0.1:5173/?designs=WF02) and [WF03 Basalt twins](http://127.0.0.1:5173/?designs=WF03) in the **Falls** tab. Drag to orbit or choose **Wide view** to inspect the banks. These six-metre drops use procedural rock geometry, animated water, foam and spray. Choose **Visit** to play at the selected waterfall.
 
-Press **M** to find the three new 390 m streams beyond the perimeter roads. Visit [WF01 in the northwest fir forest](http://127.0.0.1:5173/?region=WF01), [WF02 in the northeast birch forest](http://127.0.0.1:5173/?region=WF02) or [WF03 among the southeastern oaks](http://127.0.0.1:5173/?region=WF03). Follow the east bank around each cliff to reach the upper stream. Trees along the banks can be felled for building materials. The two original Blackwood waterfalls remain in place.
+Press **M** to trace two rivers across the map. The western river runs diagonally from the northwest to the southern edge near Sun Vale. The eastern river enters from the north, passes through two waterfalls and exits to the east. A branch links the two through Blackwood. Visit [WF01 in the northwest fir forest](http://127.0.0.1:5173/?region=WF01), [WF02 in the northeast birch forest](http://127.0.0.1:5173/?region=WF02) or [WF03 among the southeastern oaks](http://127.0.0.1:5173/?region=WF03). Follow the east bank around each cliff to reach the upper stream. Trees along the banks can be felled for building materials. Ten road crossings carry foot and bicycle traffic over the water.
+
+![River routes and waterfalls on the in-game map](assets/river-map.webp)
 
 ![Three playable waterfalls](assets/waterfall-valleys.webp)
 

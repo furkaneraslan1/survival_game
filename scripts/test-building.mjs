@@ -293,6 +293,25 @@ async function scenario() {
   history.replaceState(null, '', visitURL);
   reset();
   check(worldLimit === 1800 && towns.length === 15, 'Expanded world boundary');
+  let bridgeRuns = 0;
+  for (const { points } of roads) {
+    let wet = false;
+    for (const [i, [x, z]] of points.entries()) {
+      const depth = creekDepth(x, z);
+      if (depth && !wet) bridgeRuns++;
+      wet = depth > 0;
+      if (depth <= .12) continue;
+      const y = elevation(x, z);
+      check(onBridge(x, z) && y > waterLevel(x, z) && !blocked(x, z, .4, y), 'Walkable bridge at ' + [x, z]);
+      const [nx, nz] = points[i + 1];
+      const cycle = { speed: 10, yaw: Math.atan2(x - nx, z - nz), root: new THREE.Group() };
+      cycle.root.position.set(x, y, z);
+      driveBicycle(cycle, { KeyW: true }, .05, blocked);
+      check(cycle.speed > 0 && Math.abs(cycle.root.position.y - y) < .15, 'Bike crossing at ' + [x, z]);
+    }
+  }
+  check(bridgeRuns === 10, 'River crossings ' + bridgeRuns);
+  check(!mapBuildings.some(b => creekDepth(b.x, b.z) > .12), 'Dry building sites');
   for (const town of towns.filter(t => Math.abs(t.x) > 700)) {
     const stop = bicycles.find(b => b.root.position.distanceTo(new THREE.Vector3(town.x, 0, town.z)) < 10);
     check(stop && !blocked(town.x, town.z + 21, .4, 0), town.id + ' clear spawn and bicycle');

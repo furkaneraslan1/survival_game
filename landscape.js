@@ -1,9 +1,9 @@
-import { valleys, valleyAt, fallsClearing, streamX, streamWidth, spring, mouth } from './valleys.mjs';
+import { valleys, valleyAt, fallsClearing, streamX, streamWidth, groveStart, groveEnd } from './valleys.mjs';
 import { forestZone, soilBlend, roadCode } from './terrain-regions.mjs';
 import { regionTexture } from './region-textures.js';
 import { workshop, garages } from './workshop-site.js';
 import { planFarms, cellars, farmSteps } from './farm-homes.js';
-import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ } from './creek.js';
+import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ, waterLevel } from './creek.js';
 import { stations } from './metro.js';
 import { nearSites, northGrade, forestGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
@@ -190,7 +190,37 @@ export const ruinLots = [
 ];
 export const marketSquare = { x: 18, z: -4, width: 16, depth: 13 };
 
+// Bridge decks use the road's existing width. Terrain keeps its submerged
+// bed underneath so the surface and movement use independent heights.
+const crossings = new Map();
+const crossingKey = (x, z) => Math.floor(x / 16) * 1000 + Math.floor(z / 16);
+for (const { points, width } of roads) {
+  for (let i = 1; i < points.length; i++) {
+    const [x, z] = points[i - 1], [endX, endZ] = points[i];
+    if (!creekDepth(x, z) && !creekDepth(endX, endZ)) continue;
+    const dx = endX - x, dz = endZ - z;
+    const span = { x, z, dx, dz, lengthSq: dx * dx + dz * dz, radiusSq: (width / 2 + .55) ** 2 };
+    for (const a of [-16, 0, 16]) for (const b of [-16, 0, 16]) {
+      const key = crossingKey(x + a, z + b);
+      if (!crossings.has(key)) crossings.set(key, []);
+      crossings.get(key).push(span);
+    }
+  }
+}
+export function onBridge(x, z) {
+  const spans = crossings.get(crossingKey(x,z));
+  if (!spans) return false;
+  for (const span of spans) {
+    const a = x - span.x, b = z - span.z;
+    const t = THREE.MathUtils.clamp((a * span.dx + b * span.dz) / span.lengthSq, 0, 1);
+    if ((a - t * span.dx) ** 2 + (b - t * span.dz) ** 2 <= span.radiusSq) return true;
+  }
+  return false;
+}
 export function elevation(x, z) {
+  return onBridge(x, z) && creekDepth(x, z) ? waterLevel(x, z) + .12 : terrainHeight(x, z);
+}
+function terrainHeight(x, z) {
   const depth = creekDepth(x, z);
   if (depth) return riverTerrain(x, z, 0) - depth;
   const main = THREE.MathUtils.smoothstep(Math.abs(x - roadCenter(z)), 28, 85);
@@ -341,9 +371,9 @@ export function addLandscape(scene, assets, templates) {
         grove = Math.max(grove, 1 - THREE.MathUtils.smoothstep(Math.hypot(x - cx, z - cz), 85, 140));
       }
       biome.setXYZ(i, ...soilBlend(x, z, grove));
-      position.setY(i, elevation(x, z));
-      normal.setXYZ(i, elevation(x - 1, z) - elevation(x + 1, z), 2,
-        elevation(x, z - 1) - elevation(x, z + 1));
+      position.setY(i, terrainHeight(x, z));
+      normal.setXYZ(i, terrainHeight(x - 1, z) - terrainHeight(x + 1, z), 2,
+        terrainHeight(x, z - 1) - terrainHeight(x, z + 1));
       const patch = .5 + .23 * Math.sin(x * .053 + z * .071) + .21 * Math.cos(z * .115 - x * .085);
       const dry = THREE.MathUtils.smoothstep(Math.sin(x * .035 - z * .067), .05, .93);
       shade.copy(meadow).lerp(scrub, patch).lerp(dryGrass, dry * .75);
@@ -424,7 +454,8 @@ export function addLandscape(scene, assets, templates) {
         for (const side of [-1, 1]) {
           const edgeX = x + side * dz / size * half;
           const edgeZ = z - side * dx / size * half;
-          vertices.push(edgeX, elevation(edgeX, edgeZ) + height + (roadIndex % 10) * .002, edgeZ);
+          const roadY = creekDepth(edgeX, edgeZ) ? waterLevel(edgeX, edgeZ) + .12 : elevation(edgeX, edgeZ);
+          vertices.push(edgeX, roadY + height + (roadIndex % 10) * .002, edgeZ);
           // A single road pattern spans the carriageway, including its centre line.
           uv.push(side === -1 ? 0 : top ? 1 : width / 2, length / (top ? width : 2));
         }
@@ -488,7 +519,7 @@ export function addLandscape(scene, assets, templates) {
         z = (random() - .5) * (worldLimit - 10) * 2;
       } else if (i >= existingTrees) {
         const v = valleys[i % valleys.length];
-        const d = spring + random() * (mouth - spring);
+        const d = groveStart + random() * (groveEnd - groveStart);
         x = streamX(v, d) + (i % 2 ? -1 : 1) * (streamWidth(d) * 1.35 + 1.4 + random() ** 1.5 * 46);
         z = v.z + d;
       } else if (i < 360) {
