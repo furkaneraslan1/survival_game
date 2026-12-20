@@ -15,6 +15,10 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 ![Blackwood forest in the browser](assets/blackwood-preview.webp)
 
+| Forest shelter | Underground storeroom |
+| --- | --- |
+| ![Timber hut](assets/hut-preview.webp) | ![Cellar and stair map](assets/cellar-preview.webp) |
+
 - Use **WASD** to move, **Shift** to sprint, **Space** to jump over low obstacles (12 stamina), and the **mouse** to look around. You start unarmed with an empty inventory. Find a melee weapon before attacking with **left-click**. Five zombie bites end the run unless you heal.
 - Press **E** to open doors and pick up items, **Tab** to open your inventory, and **M** to open the map. You can carry 3 items without a backpack, 6 with a small backpack, or 9 with a large one.
 - Press **E** near a bicycle to mount. Use **W** to pedal, **A/D** to steer, **S** to brake, **R** to reverse, and **Shift** for more speed. Slow down and press **E** to dismount. The map marks settlements, tree cover, and bicycles.
@@ -26,6 +30,8 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
 - Search intact houses and doorless ruins for supplies. Hit a tree three times with a looted axe, then press **E** to collect the 3 wood it drops.
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Climb the stairs and extend a floor from the landing. Repeat up to eight levels. Roofs need two opposing walls.
+- The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark the two huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.
+- Try the [north hut](http://127.0.0.1:5173/?shelter=1), [west hut](http://127.0.0.1:5173/?shelter=2) or [south hut](http://127.0.0.1:5173/?shelter=3) on the development server. The first two have underground storerooms. Use **E** at the supply table.
 - Tent icons on **M** mark three level clearings in Blackwood. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.
 - Try [construction with 150 wood](http://127.0.0.1:5173/?build) on the development server or [start in Blackwood](http://127.0.0.1:5173/?forest).
 
@@ -82,6 +88,8 @@ The browser and Unity use the same character models. The game ships an unarmed s
 - The survivor, infected road worker, and infected paramedic are based on CC0 MakeHuman character data exported with Ara 3D Gen. The bicycle and its synchronized rider animations also come from Ara 3D Gen. Zombie textures were recolored, and the models were simplified for real-time use. [Ara 3D Gen and its licensing notes](https://github.com/olatunde85/3d-gen#licensing) · [MakeHuman](https://github.com/makehumancommunity/makehuman)
 - Zombie idle, walk, and scratch motion incorporates clips from the free CC0 edition of Quaternius’s Universal Animation Library 2, retargeted to the infected characters. [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2)
 - Blackwood uses five baked variants of pine, oak, aspen and ash from Daniel Greenheck’s [EZ-Tree](https://github.com/dgreenheck/ez-tree) 1.1.0 ([MIT](assets/EZ-Tree-LICENSE.txt)). Ground cover reuses the ash leaves. Bark sources include [TextureCan pine](https://www.texturecan.com/details/588/), [TextureCan birch](https://www.texturecan.com/details/221/) and [Poly Haven brown bark](https://polyhaven.com/a/bark_brown_02).
+- Meadow, soil and path materials use GroundGrass 01 and GroundDirt 01 from [Texture Pack: Dirt Ground 01](https://juliovii.itch.io/ftp-dirt-ground) by JulioVII ([CC BY](https://creativecommons.org/licenses/by/4.0/)). Selected base color and OpenGL normal maps were resized, converted to WebP and blended with forest litter in the terrain shader.
+- The three forest huts combine Quaternius Medieval Village MegaKit details with furniture, storage, shelves, wall sections and torch fixtures from [KayKit Dungeon Pack](https://kaylousberg.itch.io/kaykit-dungeon-pack) by Kay Lousberg ([CC0 models](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)). These parts share a compressed GLB streamed at 128 m. The walkable stair openings, timber shells and basements are built in the browser.
 - Blackwood soil uses [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) by Rob Tuytel (Poly Haven, CC0).
 - Trees in the Unity export, stumps, rocks, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.
 - The browser city uses nine adapted residential designs from [Midnight Streets: Houses & Shops](https://jericowalang.itch.io/midnight-streets-houses-shops) by Jerico. The free asset license permits modification and use in personal and commercial games, but prohibits standalone redistribution or resale. The game combines these into a compressed scene with distance variants. Original doorway and stair locations are preserved.

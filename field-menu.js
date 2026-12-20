@@ -78,7 +78,14 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.beginPath();
   ctx.arc(toMap(marketSquare.x), toMap(marketSquare.z), 6, 0, Math.PI * 2);
   ctx.fill();
-  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot } of buildings) {
+  for (const { x, z, width, depth, enterable, built, ruin, farm, pilot, cellar } of buildings) {
+    if (cellar) {
+      ctx.fillStyle = '#89d9db';
+      ctx.fillRect(toMap(x) - 6, toMap(z) - 6, 12, 12);
+      ctx.fillStyle = '#193638';
+      for (let i = 0; i < 3; i++) ctx.fillRect(toMap(x) - 4, toMap(z) - 4 + i * 3, 8, 2);
+      continue;
+    }
     ctx.fillStyle = built ? '#f5a860' : farm ? '#cfb17a' : ruin ? '#beaa81' : enterable ? '#c7dc86' : '#737e6b';
     ctx.fillRect(toMap(x - width / 2), toMap(z - depth / 2), width * scale, depth * scale);
     if (pilot) {

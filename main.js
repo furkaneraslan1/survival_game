@@ -1,3 +1,5 @@
+import { addShelters, cellarAt, shelters, shelterFloor, stairwell } from './shelters.js';
+import { createMinimap } from './minimap.js';
 import { streamModel, updateModels } from './streaming.js';
 import farmUrl from './unity/Assets/VillageModels/AbandonedFarm.glb?url';
 import barrowUrl from './unity/Assets/VillageModels/Wheelbarrow.glb?url';
@@ -500,6 +502,10 @@ const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = a
 });
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
   placeLoot, mapBuildings, floorboards, furnitureWood, storey: STOREY });
+const updateShelters = exportingVillage ? () => false : addShelters(scene, {
+  box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
+  furnitureWood, shingles, tileRoof, clue,
+});
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
 if (exportingVillage) {
@@ -783,7 +789,7 @@ function stairHeight({ center, width, start, end }, x, z) {
 }
 function canWalkAt(x, z, base) {
   if (blocked(x, z, .35, base)) return false;
-  if (structures.size && walkingHeight(x, z, base) - base > .48) return false;
+  if ((structures.size || base < 0) && walkingHeight(x, z, base) - base > .48) return false;
   if (inCity(x, z) && !stairHouseAt(x, z)) {
     return Math.abs((cityFloorAt(x, z, base) ?? 0) - base) < .49;
   }
@@ -793,6 +799,8 @@ function canWalkAt(x, z, base) {
   return height === null || Math.abs(height - base) < .46;
 }
 function walkingHeight(x, z, previousHeight) {
+  const shelter = shelterFloor(x, z, previousHeight);
+  if (shelter !== null) return shelter;
   const house = stairHouseAt(x, z);
   if (house) {
     if (house === pilot && z < pilot.stairs.start && previousHeight > STOREY - .18) return STOREY;
@@ -1261,7 +1269,7 @@ function updateMountedBicycle(dt) {
   const rig = player.userData.characterRig;
   let rate = 1;
   if (phase === 'Ride') {
-    yaw += driveBicycle(bike, keys, dt, blocked);
+    yaw += driveBicycle(bike, keys, dt, (x, z, radius, y) => stairwell(x, z) || blocked(x, z, radius, y));
     rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
   }
   player.position.copy(bike.root.position);
@@ -1390,6 +1398,8 @@ function buildSite(type) {
   const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : type === 'floor' ? base - .14 : base;
   const rotation = isWall || type === 'stairs' ? edge * -Math.PI / 2 : 0;
   const margin = tile / 2 + .15;
+  const aboveCellar = shelters.some(s => s.cellar && Math.abs(cx - s.x) < 5 + margin &&
+    Math.abs(cz - s.z + 5) < 5 + margin);
   const villageHouse = mapBuildings.some(h => !h.built && Math.abs(h.x - cx) < h.width / 2 + margin &&
     Math.abs(h.z - cz) < h.depth / 2 + margin);
   const road = roads.some(({ width, points }) =>
@@ -1399,7 +1409,7 @@ function buildSite(type) {
   const occupied = isWall && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
     Math.abs(position.x - x) < (dx ? .53 : margin) && Math.abs(position.z - z) < (dz ? .53 : margin));
   let issue = '';
-  if (structures.has(key) || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
+  if (structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
       (!level && terrain - Math.min(...heights) > .4) || level >= maxLevels || airborne ||
       (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
@@ -1529,6 +1539,14 @@ const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
 let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
+  const options = new URLSearchParams(location.search);
+  if (import.meta.env.DEV && options.has('shelter')) {
+    const site = shelters[Number(options.get('shelter')) - 1] || shelters[0];
+    player.position.set(site.x, 0, site.z + 14);
+    player.rotation.y = yaw = 0;
+    pitch = .05;
+    return;
+  }
   if (campDemo) {
     const [x, z] = clearings[0];
     const trunk = forest.treesNear(x, z, 20).sort((a, b) =>
@@ -1545,7 +1563,6 @@ function placePlayer() {
     equip('axe');
     return;
   }
-  const options = new URLSearchParams(location.search);
   const town = towns.find(t => t.id === options.get('village'));
   if (town) {
     player.position.set(town.x, 0, town.z + 21);
@@ -1859,7 +1876,7 @@ function updateCorpses(dt) {
     }
     mesh.rotation.x = THREE.MathUtils.lerp(corpse.startLean, -Math.PI / 2, drop);
     mesh.rotation.z = corpse.side * Math.sin(fall * Math.PI) * .12;
-    mesh.position.y = elevation(mesh.position.x, mesh.position.z) + drop * .25 - THREE.MathUtils.smoothstep(corpse.age, 8, 9) * .75;
+    mesh.position.y = corpse.base + drop * .25 - THREE.MathUtils.smoothstep(corpse.age, 8, 9) * .75;
     mesh.userData.arms[0].rotation.x = -1.1 * (1 - fall);
     mesh.userData.arms[1].rotation.x = -1.1 * (1 - fall);
     mesh.userData.limbs[0].rotation.x = -Math.sin(fall * Math.PI) * .65;
@@ -1882,6 +1899,7 @@ function bitePlayer() {
 }
 const clock = new THREE.Timer();
 let shoulderBlend = 0, cameraBoom = 4.65;
+const drawMinimap = createMinimap(document.querySelector('#minimap'), forest, mapBuildings, bicycles);
 const cameraRay = new THREE.Ray();
 const lookDirection = new THREE.Vector3();
 const groundProbe = new THREE.Vector3();
@@ -1908,8 +1926,9 @@ function update(timestamp) {
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
     const moving = !mounted && !doorMotion && movement.lengthSq() > 0;
-    const onSteps = Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
-      player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4;
+    const stair = stairwell(player.position.x, player.position.z);
+    const onSteps = !!stair || (Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
+      player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4);
     const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps,
       Boolean(mounted && Math.abs(mounted.bike.speed) > .5));
     showVitals();
@@ -1934,7 +1953,10 @@ function update(timestamp) {
       if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing, speed)) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
-      if (onSteps && !airborne) liftFeet(player, pilot.stairs.treadHeight);
+      if (onSteps && !airborne) {
+        liftFeet(player, stair ? z => -.09 - .18 * THREE.MathUtils.clamp(Math.floor((stair.z + 5 - z) * 4), 0, 19)
+          : pilot.stairs.treadHeight);
+      }
       poseMovement(player, dt, speed, velocity, airborne, verticalSpeed, landing);
       updateMelee(dt, forward);
     }
@@ -2050,7 +2072,9 @@ function update(timestamp) {
   const flat = Math.cos(pitch);
   lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(pitch), -Math.cos(yaw) * flat);
   const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
-  const inHome = cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
+  const below = cellarAt(player.position.x, player.position.z, player.position.y);
+  const sheltered = updateShelters(player.position);
+  const inHome = below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
   const offset = .85 - .47 * shoulderBlend;
   camera.position.copy(pivot).addScaledVector(lookDirection, mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
@@ -2066,12 +2090,12 @@ function update(timestamp) {
   cameraRay.at(limit, camera.position);
   for (let distance = .3; distance < limit; distance += .22) {
     cameraRay.at(distance, groundProbe);
-    if (groundProbe.y < elevation(groundProbe.x, groundProbe.z) + .26) {
+    if (groundProbe.y < (shelterFloor(groundProbe.x, groundProbe.z, player.position.y) ?? elevation(groundProbe.x, groundProbe.z)) + .26) {
       cameraRay.at(Math.max(.06, distance - .22), camera.position);
       break;
     }
   }
-  camera.position.y = Math.max(camera.position.y, elevation(camera.position.x, camera.position.z) + .26);
+  camera.position.y = Math.max(camera.position.y, (shelterFloor(camera.position.x, camera.position.z, player.position.y) ?? elevation(camera.position.x, camera.position.z)) + .26);
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
@@ -2089,7 +2113,7 @@ function update(timestamp) {
   updateBlocks(player.position);
   if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
-    houseLamp.intensity = 13;
+    houseLamp.intensity = below ? 24 : 13;
   }
   for (const item of lootItems) {
     const mesh = item.mesh;
@@ -2116,6 +2140,7 @@ function update(timestamp) {
   forest.updateDetail(camera.position, camera, view);
   sun.target.position.copy(player.position);
   sun.position.copy(player.position).add(sunOffset);
+  if (playing) drawMinimap(player.position, yaw, below, animationTime);
   renderer.render(scene, camera);
 }
 window.addEventListener('resize', () => {

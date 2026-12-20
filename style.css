@@ -140,3 +140,27 @@
   #vitals { top: 80px; left: 12px; }
   #vitals label { grid-template-columns: 80px 70px; }
 }
+
+#minimap {
+  position: absolute;
+  top: 94px;
+  right: 32px;
+  width: clamp(112px, 20vh, 176px);
+  height: auto;
+  border-radius: 50%;
+  background: #121c17d9;
+  box-shadow: 0 3px 16px #0007;
+  pointer-events: none;
+}
+body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: none; }
+.map-legend .legend-cellar::before { background: #89d9db; }
+@media (max-width: 700px) {
+  #hud { padding: 16px 12px; }
+  #hint { width: calc(100% - 24px); bottom: 12px; font-size: 10px; }
+  #weapon-display { right: 12px; bottom: 78px; }
+  #resources { left: 12px; bottom: 78px; }
+  #weapon-display strong { font-size: 14px; }
+  #minimap { top: 80px; right: 12px; width: 102px; }
+  .stats { gap: 12px; }
+  .brand { font-size: 13px; }
+}

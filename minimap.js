@@ -1,0 +1,108 @@
+import { clearings, roads } from './landscape.js';
+import { t } from './language.js';
+
+// North stays up. Cache the road paths and sample the local tree grid at 10 Hz.
+export function createMinimap(canvas, forest, buildings, bicycles) {
+  const ctx = canvas.getContext('2d');
+  const routes = roads.map(({ width, points }) => {
+    const path = new Path2D();
+    for (const [x, z] of points) path.lineTo(x, z);
+    return { path, width };
+  });
+  let last = -1;
+  return ({ x, z }, yaw, cellar, time) => {
+    if (time >= last && time - last < .1) return;
+    last = time;
+    const scale = cellar ? 12 : 1.9;
+    const centerX = cellar ? cellar.x : x;
+    const centerZ = cellar ? cellar.z - 2 : z;
+    ctx.setTransform(1, 0, 0, 1, 160, 160);
+    ctx.clearRect(-160, -160, 320, 320);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, 151, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = cellar ? '#141b1e' : '#424d3c';
+    ctx.fillRect(-160, -160, 320, 320);
+    ctx.scale(scale, scale);
+    ctx.translate(-centerX, -centerZ);
+    if (cellar) {
+      const { x: cx, z: cz } = cellar;
+      ctx.fillStyle = '#696354';
+      ctx.fillRect(cx - 5, cz - 10, 10, 10);
+      ctx.fillStyle = '#181c1c';
+      for (const side of [-1, 1]) ctx.fillRect(cx + side * 3.25 - 1.75, cz + cellar.bay, 3.5, .45);
+      ctx.fillStyle = '#e1bd7e';
+      for (let i = 0; i < 8; i++) ctx.fillRect(cx - 1.25, cz + i * .625, 2.5, .45);
+      ctx.fillStyle = '#bde588';
+      ctx.fillRect(cx - 1.25, cz + 5.25, 2.5, .8);
+    } else {
+      ctx.fillStyle = '#233c30';
+      ctx.beginPath();
+      for (const tree of forest.treesNear(x, z, 85)) {
+        if (tree.hits >= 3) continue;
+        const radius = tree.size * 3.4;
+        ctx.moveTo(tree.x + radius, tree.z);
+        ctx.arc(tree.x, tree.z, radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.strokeStyle = '#a09979';
+      for (const { path, width } of routes) {
+        ctx.lineWidth = width;
+        ctx.stroke(path);
+      }
+      ctx.fillStyle = '#e4c685';
+      for (const [cx, cz] of clearings) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, cz + 3);
+        ctx.lineTo(cx, cz - 4);
+        ctx.lineTo(cx + 4, cz + 3);
+        ctx.fill();
+      }
+      for (const b of buildings) {
+        if (Math.abs(x - b.x) > 100 || Math.abs(z - b.z) > 100) continue;
+        ctx.fillStyle = b.cellar ? '#89d9db' : b.built ? '#f5a860' : b.enterable ? '#cedb9e' : '#777b73';
+        ctx.fillRect(b.x - b.width / 2, b.z - b.depth / 2, b.width, b.depth);
+        if (b.cellar) {
+          ctx.fillStyle = '#193638';
+          for (let i = 0; i < 3; i++) ctx.fillRect(b.x - 2.4, b.z - 2.5 + i * 2, 4.8, 1);
+        }
+      }
+      ctx.fillStyle = '#9be3e5';
+      for (const { root } of bicycles) {
+        ctx.beginPath();
+        ctx.arc(root.position.x, root.position.z, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#c9d3aeaa';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 150, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = '#121b16dd';
+    ctx.fillRect(-18, -150, 36, 33);
+    ctx.font = 'bold 25px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#efface';
+    ctx.fillText(t('north'), 0, -124);
+    if (cellar) {
+      ctx.font = 'bold 20px Arial';
+      ctx.fillText(t('cellar'), 0, 116);
+    }
+    ctx.translate((x - centerX) * scale, (z - centerZ) * scale);
+    ctx.rotate(-yaw);
+    ctx.beginPath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(13, 14);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-13, 14);
+    ctx.closePath();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#17211e';
+    ctx.stroke();
+    ctx.fillStyle = '#ffab64';
+    ctx.fill();
+  };
+}

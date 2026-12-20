@@ -1,3 +1,7 @@
+import { nearShelter, shelters, stairwell } from './shelters.js';
+import soilUrl from './assets/soil.webp?url';
+import meadowUrl from './assets/meadow.webp?url';
+import normalUrl from './assets/soil-normal.webp?url';
 import floorUrl from './assets/forest-ground.webp?url';
 import { nearbyGrove, groundCover, trunkRadii } from './woodland.js';
 import * as THREE from 'three';
@@ -197,25 +201,48 @@ export function surface(color, detail = 'grain', repeat = 1) {
 }
 
 export function addLandscape(scene, assets, templates) {
-  const grass = surface('#939871', 'soil', 36);
-  grass.map.anisotropy = 4;
+  const grass = templates ? new THREE.MeshStandardMaterial({ roughness: .95 }) : surface('#939871', 'soil', 36);
   grass.vertexColors = true;
+  let roadSurface;
   if (templates) {
-    const litter = new THREE.TextureLoader().load(floorUrl);
+    const loader = new THREE.TextureLoader();
+    const litter = loader.load(floorUrl);
+    const soil = loader.load(soilUrl);
+    soil.wrapS = soil.wrapT = THREE.RepeatWrapping;
+    soil.colorSpace = THREE.SRGBColorSpace;
+    soil.anisotropy = 4;
+    grass.map = loader.load(meadowUrl);
+    grass.normalMap = loader.load(normalUrl);
+    grass.normalScale.set(.46, .46);
+    grass.map.colorSpace = THREE.SRGBColorSpace;
+    for (const map of [grass.map, grass.normalMap]) {
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(30, 30);
+      map.anisotropy = 4;
+    }
     litter.wrapS = litter.wrapT = THREE.RepeatWrapping;
     litter.colorSpace = THREE.SRGBColorSpace;
     litter.anisotropy = 4;
+    const roadNormal = grass.normalMap.clone();
+    roadNormal.repeat.set(1, 1);
+    roadSurface = new THREE.MeshStandardMaterial({
+      map: soil, normalMap: roadNormal, normalScale: new THREE.Vector2(.58, .58), roughness: .98,
+    });
     grass.onBeforeCompile = shader => {
+      shader.uniforms.soil = { value: soil };
       shader.uniforms.forestFloor = { value: litter };
       shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\n terrainXZ = position.xz;');
-      shader.fragmentShader = 'varying vec2 terrainXZ; uniform sampler2D forestFloor;\n' +
+      shader.fragmentShader = 'varying vec2 terrainXZ; uniform sampler2D forestFloor, soil;\n' +
         shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
           vec2 p = terrainXZ - vec2(0., 237.);
           float edge = length(p / vec2(144., 105.)) + .06 * sin(p.x * .14) * cos(p.y * .13);
           float forest = 1. - smoothstep(.73, 1.12, edge);
           vec3 litter = texture2D(forestFloor, terrainXZ * .19).rgb;
-          diffuseColor.rgb = mix(diffuseColor.rgb, litter * 1.5, forest * .85);`);
+          float patches = sin(p.x * .36 + sin(p.y * .5)) + cos(p.y * .42 - p.x * .21);
+          float dirt = smoothstep(-.6, 1.55, patches + .35 * forest);
+          vec3 base = mix(diffuseColor.rgb * 1.85, litter * 1.55, forest * .9);
+          diffuseColor.rgb = mix(base, texture2D(soil, vMapUv).rgb * 1.55, .12 + dirt * .72);`);
     };
   }
   const shade = new THREE.Color();
@@ -238,6 +265,17 @@ export function addLandscape(scene, assets, templates) {
       const dry = THREE.MathUtils.smoothstep(Math.sin(x * .035 - z * .067), .05, .93);
       shade.copy(meadow).lerp(scrub, patch).lerp(dryGrass, dry * .75);
       colors.push(shade.r, shade.g, shade.b);
+    }
+    // Remove complete grid cells only where actual descending stairs replace the soil.
+    if (templates && shelters.some(s => s.cellar && Math.floor(s.x / 150) === col &&
+        s.z < (row + 1) * 150 && s.z + 5 > row * 150)) {
+      const indices = [];
+      for (let i = 0; i < land.index.count; i += 6) {
+        const a = land.index.getX(i);
+        if (stairwell(position.getX(a) + 1.25, position.getZ(a) + 1.25)) continue;
+        for (let j = 0; j < 6; j++) indices.push(land.index.getX(i + j));
+      }
+      land.setIndex(indices);
     }
     land.normalizeNormals();
     land.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -299,7 +337,7 @@ export function addLandscape(scene, assets, templates) {
     scene.add(mesh);
   }
   addRoadLayer(.64, .025, surface('#756c57'));
-  addRoadLayer(0, .05, surface('#686557', 'soil'));
+  addRoadLayer(0, .05, roadSurface ?? surface('#686557', 'soil'));
   const transform = new THREE.Object3D();
   const roadCells = new Map();
   const cellKey = (x, z) => Math.floor(x / 16) * 1000 + Math.floor(z / 16);
@@ -358,7 +396,7 @@ export function addLandscape(scene, assets, templates) {
         x = (i % 2 ? 1 : -1) * (215 + random() * 176);
         z = (random() - .5) * 770;
       }
-    } while (inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
+    } while (nearShelter(x, z) || inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
     const y = elevation(x, z);
     const size = .66 + random() * .62;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
@@ -422,7 +460,7 @@ export function addLandscape(scene, assets, templates) {
         } else {
           x = (random() - .5) * 2 * worldLimit;
         }
-      } while (inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
+      } while (nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
       const size = .28 + random() * .85;
       transform.position.set(x, elevation(x, z) - .04, z);
       transform.rotation.set(0, random() * Math.PI, 0);
