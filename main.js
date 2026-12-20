@@ -1,3 +1,4 @@
+import { addOutpost, insideOutpost } from './selected-models.js';
 import { addShelters, cellarAt, shelters, shelterFloor, stairwell } from './shelters.js';
 import { createMinimap } from './minimap.js';
 import { streamModel, updateModels } from './streaming.js';
@@ -506,6 +507,7 @@ const updateShelters = exportingVillage ? () => false : addShelters(scene, {
   box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
   furnitureWood, shingles, tileRoof, clue,
 });
+if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
 if (exportingVillage) {
@@ -1153,9 +1155,7 @@ resumeButton.addEventListener('click', resumeGame);
 
 function updateWeapon() {
   meleeSwing = null;
-  const modelKnife = player.userData.characterRig?.knife;
-  if (modelKnife) modelKnife.visible = !mounted && !doorMotion?.reach && equipped === 'knife';
-  heldKnife.visible = !mounted && !doorMotion?.reach && equipped === 'knife' && !modelKnife;
+  heldKnife.visible = !mounted && !doorMotion?.reach && equipped === 'knife';
   heldAxe.visible = !mounted && !doorMotion?.reach && equipped === 'axe';
   weaponEl.textContent = t(equipped || 'unarmed');
   knifeArm.rotation.set(0, 0, 0);
@@ -1540,6 +1540,13 @@ let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
   const options = new URLSearchParams(location.search);
+  if (options.has('outpost')) {
+    const house = options.get('outpost') === 'house';
+    player.position.set(house ? 9.65 : 8.55, 0, house ? 400 : 420);
+    player.rotation.y = yaw = 0;
+    pitch = .05;
+    return;
+  }
   if (import.meta.env.DEV && options.has('shelter')) {
     const site = shelters[Number(options.get('shelter')) - 1] || shelters[0];
     player.position.set(site.x, 0, site.z + 14);
@@ -2074,7 +2081,7 @@ function update(timestamp) {
   const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
   const below = cellarAt(player.position.x, player.position.z, player.position.y);
   const sheltered = updateShelters(player.position);
-  const inHome = below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
+  const inHome = insideOutpost(pivot.x, pivot.z) || below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
   const offset = .85 - .47 * shoulderBlend;
   camera.position.copy(pivot).addScaledVector(lookDirection, mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
@@ -2113,7 +2120,7 @@ function update(timestamp) {
   updateBlocks(player.position);
   if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
-    houseLamp.intensity = below ? 24 : 13;
+    houseLamp.intensity = below || insideOutpost(pivot.x, pivot.z) ? 24 : 13;
   }
   for (const item of lootItems) {
     const mesh = item.mesh;

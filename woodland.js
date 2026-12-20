@@ -1,3 +1,4 @@
+import { fitModel, selectedUrl } from './selected-models.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -6,24 +7,26 @@ import groveUrl from './assets/blackwood.glb?url';
 import crownsUrl from './assets/blackwood-far.webp?url';
 
 // Dimensions in metres, measured from the five exported EZ-Tree meshes.
-const heights = [12, 16, 10, 11, 13];
-export const trunkRadii = [.29, .31, .23, .16, .29];
+const heights = [12, 16, 10, 11, 13, 12, 10];
+export const trunkRadii = [.29, .31, .23, .16, .29, .25, .32];
 
 export async function loadGrove() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const [{ scene }, map] = await Promise.all([
+  const [{ scene }, map, pine, oak] = await Promise.all([
     loader.loadAsync(groveUrl), new THREE.TextureLoader().loadAsync(crownsUrl),
+    loader.loadAsync(selectedUrl('D1')), loader.loadAsync(selectedUrl('D5')),
   ]);
   map.colorSpace = THREE.SRGBColorSpace;
   const distant = new THREE.MeshBasicMaterial({ map, alphaTest: .21, name: 'grove' });
   return heights.map((height, i) => {
-    const root = scene.getObjectByName('Tree' + i);
+    const root = i < 5 ? scene.getObjectByName('Tree' + i)
+      : fitModel(i === 5 ? pine.scene : oak.scene, i === 5 ? height : height / .87);
     root.updateMatrixWorld(true);
     const parts = [];
     root.traverse(node => {
       if (!node.isMesh) return;
       node.castShadow = node.receiveShadow = true;
-      node.material.map.anisotropy = 4;
+      if (node.material.map) node.material.map.anisotropy = 4;
       if (node.material.alphaTest) node.material.shadowSide = THREE.DoubleSide;
       parts.push(node);
     });
@@ -31,7 +34,9 @@ export async function loadGrove() {
     const width = height * 1.16;
     const plane = new THREE.PlaneGeometry(width, width).translate(0, width / 2, 0);
     const uv = plane.attributes.uv;
-    for (let j = 0; j < uv.count; j++) uv.setX(j, (i + .01 + .98 * uv.getX(j)) / heights.length);
+    // The two new species reuse the closest pine and oak in the five-column atlas.
+    const column = [0, 1, 2, 3, 4, 0, 2][i];
+    for (let j = 0; j < uv.count; j++) uv.setX(j, (column + .01 + .98 * uv.getX(j)) / 5);
     return { root, parts, far: new THREE.Mesh(plane, distant) };
   });
 }

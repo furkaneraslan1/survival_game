@@ -1,3 +1,4 @@
+import { nearOutpost } from './selected-models.js';
 import { nearShelter, shelters, stairwell } from './shelters.js';
 import soilUrl from './assets/soil.webp?url';
 import meadowUrl from './assets/meadow.webp?url';
@@ -396,7 +397,7 @@ export function addLandscape(scene, assets, templates) {
         x = (i % 2 ? 1 : -1) * (215 + random() * 176);
         z = (random() - .5) * 770;
       }
-    } while (nearShelter(x, z) || inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
+    } while (nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
     const y = elevation(x, z);
     const size = .66 + random() * .62;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
@@ -408,6 +409,7 @@ export function addLandscape(scene, assets, templates) {
     const region = (Math.floor(x / 80) * 100 + Math.floor(z / 80)) * 3 + kind;
     tree.kind = kind;
     tree.species = kind === 2 ? 2 + (i % 3) : kind;
+    if (templates && i % 4 === 0) tree.species = kind === 2 ? 6 : 5;
     tree.radius = size * trunkRadii[tree.species];
     if (!regions.has(region)) regions.set(region, []);
     regions.get(region).push(tree);
@@ -460,7 +462,7 @@ export function addLandscape(scene, assets, templates) {
         } else {
           x = (random() - .5) * 2 * worldLimit;
         }
-      } while (nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
+      } while (nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
       const size = .28 + random() * .85;
       transform.position.set(x, elevation(x, z) - .04, z);
       transform.rotation.set(0, random() * Math.PI, 0);

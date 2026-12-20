@@ -1,11 +1,18 @@
 const $ = id => document.getElementById(id);
-const { models, categories } = await fetch('./catalog/models.json').then(response => response.json());
-const defaults = ['M2', 'B1', 'B2', 'B3', 'B4'];
+const { models, categories, project: defaults } = await fetch('./catalog/models.json').then(response => response.json());
 const storageKey = 'last-watch.catalog.v1';
-const accessKeys = ['', 'enterable', 'interior', 'door', 'scene', 'unknown'];
+const accessKeys = ['', 'tested', 'enterable', 'interior', 'door', 'scene', 'unknown'];
 const params = new URL(location.href);
+const statuses = ['', 'project', 'active', 'ready', 'pending'];
+let status = statuses.slice(2).find(k => k === params.searchParams.get('project')) ?? (params.searchParams.has('project') ? 'project' : '');
 let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
+  project: ['Proje seçimi', 'Project picks'], status: ['Model durumu', 'Model status'],
+  active: ['Oyunda', 'In game'], ready: ['Yerel önizleme', 'Local preview'],
+  pending: ['Dosya bekleniyor', 'Awaiting file'],
+  tested: ['Oyunda girilebilir', 'Enterable in game'],
+  testedHint: ['Giriş oyunda yürüyerek test edildi.', 'Walked through the entrance in game.'],
+  visit: ['Oyunda ziyaret et', 'Visit in game'],
   enterable: ['Girilebilir bina', 'Enterable building'],
   interior: ['İç mekân var', 'Has interior'],
   door: ['Kapı hareketlendirilebilir', 'Separate or movable door'],
@@ -135,6 +142,7 @@ function card(m) {
   const title = button(m.title, () => detail(m));
   title.title = m.title;
   body.append(title, link(m.url, m.author + ' · Sketchfab ↗', 'byline'), stats(m));
+  if (m.status) body.append(el('span', 'access ' + m.status, text(m.status)));
   if (m.access) body.append(el('span', 'access ' + m.access, text(m.access)));
   item.append(cover, button('', () => pick(m), 'pick'), body);
   updateCard(item, m);
@@ -166,12 +174,14 @@ function renderAccess(list) {
   });
   $('access').replaceChildren(...buttons);
   $('accessHint').hidden = !access;
-  $('accessHint').textContent = access ? text(access + 'Hint') + ' ' + text('untested') : '';
+  $('accessHint').textContent = access ? text(access + 'Hint') + (access === 'tested' ? '' : ' ' + text('untested')) : '';
 }
 function render() {
-  const pool = [...byCode.values()].filter(m => !mine || selected.has(m.code));
+  const pool = status ? defaults.map(c => byCode.get(c)) : [...byCode.values()];
+  $('status').value = status;
   const query = fold($('query').value.trim());
-  let list = pool.filter(m => (!animated || m.animations) &&
+  let list = pool.filter(m => (!mine || selected.has(m.code)) &&
+    (!status || status === 'project' || status === m.status) && (!animated || m.animations) &&
     fold([m.code, m.title, m.tag, m.author, ...categories[m.code[0]]].join(' ')).includes(query));
   renderAccess(list);
   if (access) list = list.filter(m => m.access === access);
@@ -193,7 +203,7 @@ function render() {
   $('categories').scrollLeft = scroll;
   if (category) list = list.filter(m => m.code[0] === category);
   if (sort !== 'order') list.sort((a,b) => sort === 'light' ? a.faces - b.faces : b[sort] - a[sort]);
-  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || 'all');
+  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || status || 'all');
   $('count').textContent = list.length;
   $('gallery').replaceChildren(...list.map(card));
   $('empty').hidden = !!list.length;
@@ -209,6 +219,11 @@ function translate() {
   $('lang').textContent = language ? 'TR' : 'EN';
   $('query').placeholder = text('search');
   $('query').setAttribute('aria-label', text('search'));
+  $('status').setAttribute('aria-label', text('status'));
+  $('status').replaceChildren(...statuses.map(key => {
+    const count = key === 'project' ? defaults.length : models.filter(m => m.status === key).length;
+    return new Option(key ? text(key) + ' (' + count + ')' : text('status'), key);
+  }));
   $('sort').setAttribute('aria-label', text('sort'));
   $('close').setAttribute('aria-label', text('close'));
   $('sort').replaceChildren(...['order','likes','downloads','light'].map(k => new Option(text(k), k)));
@@ -229,7 +244,7 @@ function detail(m) {
   const actions = el('div', 'actions');
   const preview = button(text('preview'), () => {
     const frame = el('iframe', '');
-    frame.src = 'https://sketchfab.com/models/' + m.url.slice(-32) + '/embed?autostart=1';
+    frame.src = ['ready', 'active'].includes(m.status) ? './?model=' + m.code : 'https://sketchfab.com/models/' + m.url.slice(-32) + '/embed?autostart=1';
     frame.title = m.title;
     frame.allowFullscreen = true;
     viewer.replaceChildren(frame);
@@ -249,16 +264,22 @@ function detail(m) {
     save();
   };
   actions.append(toggle, preview, link(m.url, text('open')));
+  if (m.access === 'tested') actions.append(link('./?outpost=' + (m.code === 'V8' ? 'house' : 'barn'), text('visit')));
   panel.append(el('h3', '', m.code + ' · ' + m.title), link(m.url, m.author + ' · Sketchfab ↗'), ' / ',
     link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'), stats(m),
     el('p', '', number(m.faces) + ' ' + text('triangles') + '   ·   ' + text('clips') + ' ' + m.animations +
       (m.size ? '   ·   GLB ' + (m.size / 1048576).toFixed(1) + ' MB' : '')),
-    el('p', '', text('info') + (m.faces > 100000 ? ' ' + text('heavy') : '')), note, actions);
+    el('p', '', (m.status ? text(m.status) : text('info')) + (m.faces > 100000 ? ' ' + text('heavy') : '')), note, actions);
   if (m.access) note.before(el('strong', 'access ' + m.access, text(m.access)),
-    el('p', '', text(m.access + 'Hint') + ' ' + text('untested')));
+    el('p', '', text(m.access + 'Hint') + (m.access === 'tested' ? '' : ' ' + text('untested'))));
   show(viewer, panel);
 }
 function changePage(selection) {
+  status = '';
+  if (params.searchParams.has('project')) {
+    params.searchParams.delete('project');
+    history.replaceState(null, '', params);
+  }
   mine = selection;
   $('query').value = category = '';
   animated = false;
@@ -272,6 +293,13 @@ $('reset').onclick = () => {
 };
 $('selection').onclick = $('view').onclick = () => changePage(true);
 $('query').oninput = () => { render(); window.scrollTo(0, 0); };
+$('status').onchange = e => {
+  status = e.target.value;
+  if (status) params.searchParams.set('project', status);
+  else params.searchParams.delete('project');
+  history.replaceState(null, '', params);
+  render();
+};
 $('sort').onchange = e => { sort = e.target.value; render(); };
 $('animated').onclick = () => { animated = !animated; render(); };
 $('lang').onclick = () => { language = 1 - language; save(); translate(); };

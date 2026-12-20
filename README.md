@@ -15,7 +15,11 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 ![Model library and selection controls](assets/catalog-preview.webp)
 
-Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The default shortlist includes M2 and B1–B4. Choosing a model does not install it.
+Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 61 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for the 30 local assets. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
+
+![Outpost barn](assets/outpost-preview.webp)
+
+Visit the [barn](http://127.0.0.1:5173/?outpost=barn) or [wooden house](http://127.0.0.1:5173/?outpost=house). The **Enterable in game** filter lists tested entrances.
 
 Use [Enterable building](http://127.0.0.1:5173/secim.html?access=enterable) for models explicitly described as enterable by their creators. Separate filters cover modeled interiors, movable doors, interior scenes and unknown access. These labels describe the listings. In-game collision and entry still need testing.
 

@@ -110,3 +110,6 @@ dialog::backdrop { background:#070a09db; backdrop-filter:blur(6px) }
 .access.interior { background:#263924; color:var(--leaf) }
 .access.door { background:#3a3022; color:#ffd794 }
 .access.scene { background:#20313a; color:#a4d8eb }
+.access + .access { margin-left:5px }
+.access.active,.access.tested { background:#263924; color:var(--leaf) }
+.access.ready { color:#a4d8eb }

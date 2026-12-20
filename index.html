@@ -83,6 +83,9 @@
       </div>
     </div>
   </section>
-  <script type="module" src="/main.js"></script>
+  <script type="module">
+    if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
+    else import('./main.js');
+  </script>
 </body>
 </html>

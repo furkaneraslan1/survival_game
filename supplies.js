@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { fitModel, selectedUrl } from './selected-models.js';
 
 const urls = import.meta.glob('./assets/supplies/*.glb', { eager: true, query: '?url', import: 'default' });
 const palette = {
@@ -21,8 +23,8 @@ export function lootModel(assets, type, held = false) {
   mesh.scale.multiplyScalar(length);
   if (type === 'knife' || type === 'axe') {
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(type === 'axe' ? -.055 : .006, held ? 0 : mesh.scale.z / 2 + .008,
-      held ? length * .22 : length / 2);
+    const halfDepth = new THREE.Box3().setFromObject(mesh, true).getSize(new THREE.Vector3()).y / 2;
+    mesh.position.set(0, held ? 0 : halfDepth + .008, held ? length * .22 : length / 2);
   }
   return mesh;
 }
@@ -71,5 +73,26 @@ export async function loadSupplies() {
     model.castShadow = model.receiveShadow = true;
     return [name, model];
   }));
-  return Object.fromEntries(entries);
+  const assets = Object.fromEntries(entries);
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const upgrades = { axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9' };
+  await Promise.all(Object.entries(upgrades).map(async ([name, code]) => {
+    try {
+      const { scene } = await loader.loadAsync(selectedUrl(code));
+      const model = fitModel(scene);
+      if (name === 'axe' || name === 'knife') {
+        // Both blades must point along local +Y before the grip transform.
+        model.children[0].position.y -= new THREE.Box3().setFromObject(model, true).getCenter(new THREE.Vector3()).y / model.scale.y;
+        model.rotation.z = name === 'axe' ? Math.PI / 2 : -Math.PI / 2;
+        if (name === 'axe') model.rotateX(Math.PI / 2);
+        const pivot = new THREE.Group();
+        pivot.add(model);
+        model.position.y = .5;
+        assets[name] = pivot;
+      } else assets[name] = model;
+    } catch (error) {
+      console.warn('Using fallback for', code, error);
+    }
+  }));
+  return assets;
 }
