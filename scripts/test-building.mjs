@@ -410,7 +410,27 @@ async function scenario() {
     check(clipIs(player, name), 'Selected gait ' + name);
     checkStride(player, speed, name);
   }
-  check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7, 'AN01 and AN03 replace bundled gaits');
+  check(rig.model.getObjectByName('MeshyPortrait')?.isSkinnedMesh, 'Meshy survivor skin');
+  check(rig.clips.get('Walk').duration > 1.3 && Math.abs(rig.clips.get('Run').duration - 19 / 30) < .001,
+    'AN01 walk and Meshy running loop');
+  const quad = bicycles.find(bike => bike.quad);
+  if (quad.loadFrame) {
+    await quad.loadFrame();
+    quad.loadFrame = null;
+  }
+  stand(marshSpawn.x, elevation(marshSpawn.x, marshSpawn.z), marshSpawn.z);
+  check(nearbyBicycle() === quad && !quad.rider.visible, 'Empty Marshstalker near North City');
+  interact();
+  check(mounted?.bike === quad && quad.rider.visible, 'Mount Marshstalker');
+  keys.KeyW = true;
+  for (let i = 0; i < 10; i++) updateMountedBicycle(.05);
+  clearKeys();
+  check(quad.wheels.every(w => w.rotation.x > 0) && player.position.z < marshStop.z - 1, 'Drive both axles');
+  dismountBicycle();
+  check(mounted?.bike === quad, 'Prevent fast dismount');
+  for (let i = 0; i < 16; i++) updateMountedBicycle(.05);
+  dismountBicycle();
+  check(!mounted && !quad.rider.visible && !quad.speed, 'Park and restore survivor');
   stand(-22.5, .04, 250.62);
   interact();
   check(clipIs(player, 'Pickup') && !inventory.length, 'Reach before pickup');

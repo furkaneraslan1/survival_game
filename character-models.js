@@ -5,7 +5,7 @@ import motionUrl from './assets/selected-motions.json?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import survivorMotions from './assets/survivor-motions.glb?url';
-import survivorUrl from './unity/Assets/Characters/Survivor.glb?url';
+import survivorUrl from './assets/meshy-survivor.glb?url';
 import zombieUrl from './unity/Assets/Characters/Zombie.glb?url';
 import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
@@ -60,6 +60,11 @@ export async function loadCharacterKit(survivorOnly = false) {
     const clips = selected[key].map(data =>
       THREE.AnimationClip.parse({ ...data, uuid: THREE.MathUtils.generateUUID() }));
     kit[i].animations = [...clips, ...kit[i].animations.filter(old => !clips.some(c => c.name === old.name))];
+  }
+  const run = kit[0]?.animations.find(clip => clip.name === 'MeshyRun');
+  if (run) {
+    run.name = 'Run';
+    kit[0].animations = [run, ...kit[0].animations.filter(clip => clip.name !== 'Run')];
   }
   const authored = await survivorPack;
   if (kit[0] && authored) kit[0].animations.unshift(...authored.animations);

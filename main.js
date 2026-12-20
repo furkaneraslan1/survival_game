@@ -21,7 +21,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { items, createWorldMap, mapRegions } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
 import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, sampleCharacterPose, updateCharacterModel, updateInfectedDetail } from './character-models.js';
-import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
+import { bicycleClip, driveBicycle, loadBicycles, marshStop, parkBicycle } from './bicycles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
 import { createSupply, poseSupply } from './survivor-props.js';
@@ -1212,10 +1212,11 @@ const showBuild = document.querySelector('#show-build');
 const resumeButton = document.querySelector('#resume');
 const slots = document.querySelector('#inventory-slots');
 const useItem = document.querySelector('#use-item');
+const marshSpawn = { x: marshStop.x - 1.35, z: marshStop.z + 1.5, angle: -.29 };
 const devTools = import.meta.env.DEV ? createDevTools({
   player, limit: worldLimit, timber: updateWood, teleport: teleportPlayer,
   places: new Map([
-    [t(city.id), city], ['Hospital', { x: hospital.x, z: hospital.z + 6 }],
+    [t(city.id), city], ['Marshstalker', marshSpawn], ['Hospital', { x: hospital.x, z: hospital.z + 6 }],
     ['Police station', { x: precinct.x, z: precinct.z + 13 }],
     ['Bunker entrance', { x: bunkerRoom.x, z: bunkerRoom.z + 2 }],
     ...stations.map(stop => ['Metro ' + stop.code, { x: stop.x, z: stop.z + 10, angle: 0 }]),
@@ -1621,7 +1622,7 @@ function nearbyDoor() {
   return nearest;
 }
 function nearbyBicycle() {
-  return bicycles.find(bike => bike.root.position.distanceTo(player.position) < 2.3 &&
+  return bicycles.find(bike => (!bike.quad || bike.rider) && bike.root.position.distanceTo(player.position) < 2.3 &&
     clearMeleePath(player.position, bike.root.position));
 }
 function startBicycleClip(name, once) {
@@ -1641,7 +1642,8 @@ function dismountBicycle() {
         !clearMeleePath(bike.root.position, new THREE.Vector3(px, elevation(px, pz), pz))) continue;
     mounted.exit = new THREE.Vector3(px, elevation(px, pz), pz);
     bike.speed = 0;
-    startBicycleClip('Alight', true);
+    if (bike.quad) finishDismount();
+    else startBicycleClip('Alight', true);
     return;
   }
 }
@@ -1656,6 +1658,7 @@ function updateMountedBicycle(dt) {
   }
   player.position.copy(bike.root.position);
   player.rotation.set(-bike.root.rotation.x, bike.yaw, 0, 'YXZ');
+  if (bike.quad) return;
   bike.mixer.update(dt * rate);
   sampleCharacterPose(rig, dt * rate);
   mounted.elapsed += dt;
@@ -1664,14 +1667,16 @@ function updateMountedBicycle(dt) {
     startBicycleClip('Ride', false);
     bike.mixer.update(0);
     sampleCharacterPose(rig, 0);
-  } else {
-    player.position.copy(mounted.exit);
-    player.rotation.set(0, yaw, 0);
-    parkBicycle(bike, bike.root.position.x, bike.root.position.z, bike.yaw);
-    mounted = null;
-    updateWeapon();
-    playCharacterClip(player, 'Idle');
-  }
+  } else finishDismount();
+}
+function finishDismount() {
+  const { bike, exit } = mounted;
+  player.position.copy(exit);
+  player.rotation.set(0, yaw, 0);
+  parkBicycle(bike, bike.root.position.x, bike.root.position.z, bike.yaw);
+  mounted = null;
+  updateWeapon();
+  playCharacterClip(player, 'Idle');
 }
 function interact() {
   if (playerAction || airborne || doorMotion || meleeSwing !== null) return;
@@ -1714,7 +1719,11 @@ function interact() {
   yaw = bike.yaw;
   setBuildMode(null);
   updateWeapon();
-  startBicycleClip('Board', true);
+  if (bike.quad) {
+    mounted.phase = 'Ride';
+    bike.rider.visible = true;
+    player.position.copy(bike.root.position);
+  } else startBicycleClip('Board', true);
 }
 function removeGeometryGroup(group) {
   scene.remove(group);
@@ -2092,6 +2101,13 @@ let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
   const options = new URLSearchParams(location.search);
+  if (options.has('marshstalker')) {
+    const { x, z } = marshSpawn;
+    player.position.set(x, elevation(x, z), z);
+    player.rotation.y = yaw = marshSpawn.angle;
+    pitch = .16;
+    return;
+  }
   const visit = visits[options.get('region')];
   if (Array.isArray(visit)) {
     const [x, z, angle, tilt] = visit;
@@ -2613,6 +2629,11 @@ function bitePlayer() {
   clearKeys();
   document.exitPointerLock();
   setBuildMode(null);
+  if (mounted?.bike.quad) {
+    const { bike } = mounted;
+    parkBicycle(bike, player.position.x, player.position.z, bike.yaw);
+    mounted = null;
+  }
   screen = 'death';
   playCharacterClip(player, 'Death', true);
   deathTime = 1.7;
@@ -2748,7 +2769,7 @@ function update(timestamp) {
       interaction.textContent = '';
     } else if (mounted) {
       interaction.textContent = mounted.phase === 'Ride'
-        ? t('riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
+        ? t(mounted.bike.quad ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
     } else if (buildMode) {
       const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
@@ -2762,12 +2783,13 @@ function update(timestamp) {
       const tree = meleeTimings[equipped]?.axe && treeTarget(forward);
       const action = metroAction(player.position);
       const hatch = bunkerAction(player.position);
+      const vehicle = nearbyBicycle();
       interaction.textContent = hatch ? 'E · ' + t(hatch) : stationStair && !stationStair.ready ? t('metroWait')
         : action ? 'E · ' + t(action.key, action.other?.code)
         : chest ? 'E · ' + t(chest.built ? 'storage' : 'lootChest') + (chest.contents.length ? '' : ' · ' + t('empty'))
         : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
-        : nearbyBicycle() ? 'E · ' + t('mountBike') : tree ? t('treeProgress', tree.hits) : '';
+        : vehicle ? 'E · ' + t(vehicle.quad ? 'mountQuad' : 'mountBike') : tree ? t('treeProgress', tree.hits) : '';
     }
     populationTick -= dt;
     if (populationTick <= 0) {
@@ -2883,7 +2905,7 @@ function update(timestamp) {
     }
   }
   cameraRay.at(limit, camera.position);
-  player.visible = limit > .58;
+  player.visible = limit > .58 && !mounted?.bike.quad;
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
