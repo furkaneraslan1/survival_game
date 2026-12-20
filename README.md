@@ -17,6 +17,10 @@ Run `npm test` for terrain unit tests and the browser gameplay suite. Use `npm r
 
 ## Current world
 
+Open the [station studies](http://127.0.0.1:5173/?stations=PD11) to compare three police precincts (PD11–PD13) and three underground platforms (MT11–MT13). Use the arrow keys to switch designs and the camera buttons to inspect details. **Shortlist** saves choices locally and **Copy** copies their codes. These original Three.js studies are visual previews only. They do not replace any playable locations.
+
+![Station picker showing the Kingsway vault](assets/station-picker.webp)
+
 The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Salt Marsh](http://127.0.0.1:5173/?village=saltmarsh), [Fox Den](http://127.0.0.1:5173/?village=foxden) and [Sun Vale](http://127.0.0.1:5173/?village=sunvale). Press **M** for the full road network. Scroll over a point to zoom up to 16× and drag to pan. **Find me** centers the view on your position where the map boundaries allow. **Full map** resets the view.
 
 ![Zoomed world map near the creek](assets/map-zoom.webp)
