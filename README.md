@@ -113,15 +113,15 @@ Browse the [147 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current).
 | [Police reception](http://127.0.0.1:5173/?site=PD13) | [Restricted storage](http://127.0.0.1:5173/?site=PD13) |
 | ![East Block reception](assets/precinct-lobby.webp) | ![Restricted storage chest](assets/precinct-room.webp) |
 
-The player uses the project owner’s Winter Portrait model. The [motion library](http://127.0.0.1:5173/?survivor=Run) previews the six skinned parts on the existing survivor skeleton. The same character carries gear, cycles and drives the Marshstalker.
+The player uses the project owner’s Pinstripe model. The [motion library](http://127.0.0.1:5173/?survivor=Run) previews the ten skinned parts on the existing survivor skeleton. The right hand is mirrored from the complete left hand because the original pose conceals fingers inside a pocket. The same character carries gear, cycles and drives the Marshstalker.
 
-![Winter Portrait in idle, walking, running and stabbing poses](assets/winter-poses.webp)
+![Pinstripe in idle, walking, running and stabbing poses](assets/pinstripe-poses.webp)
 
 [Start beside the Marshstalker](http://127.0.0.1:5173/?marshstalker) on the north road out of North City. Press **E** to drive, **W** to accelerate, **A/D** to steer, **S** to brake and **R** to reverse. Slow down and press **E** to get off. A separate Drive pose aligns the character with the seat and handlebars.
 
-![Marshstalker on the north road](assets/winter-drive.webp)
+![Marshstalker on the north road](assets/pinstripe-drive.webp)
 
-The vehicle comes from the project owner’s Meshy export. To rebuild the player, keep the supplied `assets/Winter-Portrait.glb` locally and run `node scripts/bake-winter.mjs` with Node 24, @gltf-transform/core, functions and extensions v4, sharp and meshoptimizer on NODE_PATH. The script reuses the skeleton and clips from the checked-in `assets/meshy-survivor.glb`. Only the optimized `assets/winter-survivor.glb` is loaded for the player. Rebuild the vehicle separately with `node scripts/bake-meshy.mjs` and the original `assets/Meshy_AI_Marshstalker_20260501_character.glb`.
+The vehicle comes from the project owner’s Meshy export. To rebuild the player, keep the supplied `assets/Pinstripe.glb` locally and run `node scripts/bake-pinstripe.mjs` with Node 24, @gltf-transform/core, functions and extensions v4, sharp and meshoptimizer on NODE_PATH. The script reuses the skeleton and clips from the checked-in `assets/meshy-survivor.glb`. Only the optimized `assets/pinstripe-survivor.glb` is loaded for the player. Rebuild the vehicle separately with `node scripts/bake-meshy.mjs` and the original `assets/Meshy_AI_Marshstalker_20260501_character.glb`.
 
 The [Survivor motion library](http://127.0.0.1:5173/?survivor=Drink) plays 21 clips on the player rig. Drag the timeline to inspect a pose, switch to the rear view or slow playback to quarter speed. The viewer shows isolated clips. Gameplay adds terrain adjustments, tool alignment and bicycle synchronization.
 

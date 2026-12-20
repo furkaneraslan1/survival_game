@@ -6,7 +6,7 @@ import motionUrl from './assets/selected-motions.json?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import survivorMotions from './assets/survivor-motions.glb?url';
-import survivorUrl from './assets/winter-survivor.glb?url';
+import survivorUrl from './assets/pinstripe-survivor.glb?url';
 import zombieUrl from './unity/Assets/Characters/Zombie.glb?url';
 import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
