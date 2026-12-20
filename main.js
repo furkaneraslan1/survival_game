@@ -50,7 +50,8 @@ renderer.toneMappingExposure = 1.04;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc2d5eb, 0x68674e, 1.73));
+const daylight = new THREE.HemisphereLight(0xc2d5eb, 0x68674e, 1.73);
+scene.add(daylight);
 const sun = new THREE.DirectionalLight(0xffd4a0, 2.25);
 const sunOffset = new THREE.Vector3(-24, 20, 22);
 sun.position.copy(sunOffset);
@@ -1971,9 +1972,7 @@ function createPopulation() {
       guard(x + side * 8, z - 5);
     }
     const platform = z + platformOffset;
-    const posts = stop.code === 'M3'
-      ? [[0, -8], [0, -19], [0, -36], [0, -54]]
-      : [[-17, 0], [-7, 0], [7, 0], [17, 0], [12, -4], [-12, -4]];
+    const posts = [[1, -10], [-1, -15], [1, -23], [0, -39], [6, -14], [-6, -24]];
     for (const [dx, dz] of posts) {
       const floor = metroFloor(x + dx, platform + dz, platformY);
       if (floor !== null) guard(x + dx, platform + dz, floor);
@@ -2123,8 +2122,8 @@ function placePlayer() {
     pitch = .08;
     return;
   }
-  if (code === 'PS08' || code === 'PD02') {
-    player.position.set(precinct.x - .55, 0, precinct.z + 14);
+  if (code === precinct.code || code === 'PS08' || code === 'PD02') {
+    player.position.set(precinct.x, 0, precinct.z + 14);
     player.rotation.y = yaw = 0;
     pitch = .06;
     return;
@@ -2648,7 +2647,15 @@ const undergroundRoots = new Set([
 ]);
 
 // Keep simulation and streaming intact while excluding street geometry from both render passes.
+const platformFog = new THREE.FogExp2(0x142d33, .036);
 function renderUnderground() {
+  const metro = player.position.y < -7;
+  const surfaceFog = scene.fog;
+  if (metro) {
+    scene.fog = platformFog;
+    daylight.intensity = .93;
+    sun.visible = false;
+  }
   for (const root of scene.children) {
     if (root.visible && !root.isLight && root !== bunkerRoom.model && !undergroundRoots.has(root)) {
       root.visible = false;
@@ -2658,6 +2665,11 @@ function renderUnderground() {
   try {
     renderer.render(scene, camera);
   } finally {
+    if (metro) {
+      scene.fog = surfaceFog;
+      daylight.intensity = 1.73;
+      sun.visible = true;
+    }
     for (const root of surfaceObjects) root.visible = true;
     surfaceObjects.length = 0;
   }

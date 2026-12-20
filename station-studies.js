@@ -49,15 +49,29 @@ function surface(kind) {
   for (let i = 0; i < 260; i++) ctx.fillRect(512 * r(), 512 * r(), r() * 7, r() * 115);
   return texture(ctx);
 }
-export function buildStudy(index) {
+// Gameplay reuses the selected architecture without its gallery backdrop.
+export function stationTexture(kind) {
+  if (!maps.has(kind)) maps.set(kind, surface(kind));
+  return maps.get(kind);
+}
+
+export function stationModel(code) {
+  const index = studies.findIndex(([id]) => id === code);
+  const { scene } = buildStudy(index, true);
+  const model = new T.Group();
+  model.name = code;
+  model.add(...scene.children.filter(child => child.isMesh));
+  return model;
+}
+
+export function buildStudy(index, playable = false) {
   const scene = new T.Scene(), random = seed(index * 891 + 971);
   const metro = index >= 3, v = index % 3;
   const materials = new Map(), batches = new Map();
   function material(color, kind = 'stone') {
     const key = color + kind;
     if (!materials.has(key)) {
-      if (!maps.has(kind)) maps.set(kind, surface(kind));
-      const map = maps.get(kind);
+      const map = stationTexture(kind);
       materials.set(key, new T.MeshStandardMaterial({ color, map, bumpMap: map, bumpScale: .024, roughness: .86, side: T.DoubleSide }));
     }
     return materials.get(key);
@@ -101,6 +115,7 @@ export function buildStudy(index) {
     add(new T.PlaneGeometry(width, height), mat, x, y, z, 0, angle);
   }
   function light(x, y, z, color, power, distance = 10) {
+    if (playable) return;
     const lamp = new T.PointLight(color, power, distance);
     lamp.position.set(x, y, z);
     scene.add(lamp);
@@ -145,18 +160,20 @@ export function buildStudy(index) {
     Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: .1, far: 55 });
     sun.shadow.normalBias = .018;
     scene.add(sun);
-    box(0, -.17, 0, 150, .3, 150, material(v === 1 ? 0x64573b : 0x585954));
-    box(0, .01, 0, 23, .16, 16, floor);
-    for (let i = -6; i <= 6; i++) box(i * 3, -.002, 13, 1.52, .02, .095, stripe);
-    for (let i = 0; i < 75; i++) {
-      const x = random() * 66 - 33, z = -11 - random() * 21;
-      const h = 4 + random() * 13;
-      if (v !== 1 && i % 2) {
-        box(x, h / 2, z, 6, h, 6, iron);
-        for (let j = 2; j < h; j += 2) box(x, j, z + 3.01, 5, .78, .05, dark);
-      } else {
-        tube(x, h / 2, z, .14, h, wood);
-        for (let j = 0; j < 5; j++) add(new T.ConeGeometry((5 - j) * .49, 3.7, 9), material(0x30422c), x, h * .42 + j * h * .14, z);
+    if (!playable) {
+      box(0, -.17, 0, 150, .3, 150, material(v === 1 ? 0x64573b : 0x585954));
+      box(0, .01, 0, 23, .16, 16, floor);
+      for (let i = -6; i <= 6; i++) box(i * 3, -.002, 13, 1.52, .02, .095, stripe);
+      for (let i = 0; i < 75; i++) {
+        const x = random() * 66 - 33, z = -11 - random() * 21;
+        const h = 4 + random() * 13;
+        if (v !== 1 && i % 2) {
+          box(x, h / 2, z, 6, h, 6, iron);
+          for (let j = 2; j < h; j += 2) box(x, j, z + 3.01, 5, .78, .05, dark);
+        } else {
+          tube(x, h / 2, z, .14, h, wood);
+          for (let j = 0; j < 5; j++) add(new T.ConeGeometry((5 - j) * .49, 3.7, 9), material(0x30422c), x, h * .42 + j * h * .14, z);
+        }
       }
     }
     box(0, .18, 0, 16, .26, 10.4, stone);
@@ -300,7 +317,13 @@ export function buildStudy(index) {
     const edge = width + 4.6;
     // Close the tunnel ends and hang a damaged cable run over the platform.
     const black = new T.MeshBasicMaterial({ color: 0x080c0e, fog: false });
-    for (const side of [-1, 1]) box(0, 3, side * 27.8, 22, 10, .3, black);
+    box(0, 3, -27.8, 22, 10, .3, black);
+    if (playable) {
+      for (const side of [-1, 1]) box(side * 5.4, 3, 27.85, 7.4, 10, .3, wall);
+      box(0, 5.61, 27.85, 3.4, 5.25, .3, wall);
+      // The real exit opens into the shaft at the south end.
+      sign('EXIT   ↑', 0, 3.47, 27.66, 2.81, .69, tint, pi);
+    } else box(0, 3, 27.8, 22, 10, .3, black);
     for (let k = 0; k < 3; k++) {
       const cable = new T.CatmullRomCurve3([
         new T.Vector3(-3, 5, 6), new T.Vector3(-1, 3.59 + k * .14, 5.8),
@@ -365,7 +388,8 @@ export function buildStudy(index) {
       if (j % 2 === 0 && j !== -4) {
         for (const s of [-1, 1]) tube(s * 1.85, 4.19, z, .025, 2.83, iron);
         box(0, 3.06, z, 4.49, .86, .24, iron);
-        sign(j === 0 ? studies[index][1].toUpperCase() : '↑ EXIT      /      LINE  0' + (v + 1), 0, 3.07, z + .13, 4.35, .77, tint);
+        sign(j === 0 ? studies[index][1].toUpperCase() : playable ? '↓ EXIT      /      LINE  01' : '↑ EXIT      /      LINE  0' + (v + 1), 0, 3.07, z + .13, 4.35, .77, tint);
+        if (playable) sign('↑ EXIT     /     KINGSWAY', 0, 3.07, z - .13, 4.35, .77, tint, pi);
         box(0, 2.59, z, 3.65, .06, .21, glow);
         light(0, 2.42, z + .95, v === 1 ? 0xffac60 : 0xffe3ac, 22);
       } else {
@@ -397,12 +421,14 @@ export function buildStudy(index) {
         box(x, .23, z, .07, .18 + random() * .68, .035, green, random(), random(), random() - .5);
       }
     }
-    for (let i = 0; i < 22; i++) box(0, i * .18, -16 - i * .32, 3.38, .32, .35, floor);
-    for (const s of [-1, 1]) {
-      tube(s * 1.64, 2.96, -19.42, .048, 8.16, stripe, -1.057);
-      for (let i = 0; i < 6; i++) tube(s * 1.64, .62 + i * .72, -16 - i * 1.28, .032, 1.1, iron);
+    if (!playable) {
+      for (let i = 0; i < 22; i++) box(0, i * .18, -16 - i * .32, 3.38, .32, .35, floor);
+      for (const s of [-1, 1]) {
+        tube(s * 1.64, 2.96, -19.42, .048, 8.16, stripe, -1.057);
+        for (let i = 0; i < 6; i++) tube(s * 1.64, .62 + i * .72, -16 - i * 1.28, .032, 1.1, iron);
+      }
+      light(0, 4.61, -22, 0xffebc2, 80);
     }
-    light(0, 4.61, -22, 0xffebc2, 80);
     if (v === 1) {
       box(2.74, 1.68, -8.42, 4.65, 3.36, .34, wall);
       for (let i = 0; i < 22; i++) box(2.71, .08 + i * .121, -8.22, 3.51, .11, .19, iron);
@@ -416,7 +442,7 @@ export function buildStudy(index) {
   }
   for (const [mat, geometries] of batches) {
     const mesh = new T.Mesh(mergeGeometries(geometries), mat);
-    mesh.castShadow = mesh.receiveShadow = !mat.isMeshBasicMaterial;
+    mesh.castShadow = mesh.receiveShadow = !(metro && playable) && !mat.isMeshBasicMaterial;
     scene.add(mesh);
   }
   function dispose() {

@@ -41,10 +41,18 @@ const label = id => t(labels[id]);
 const category = { FBV: 'homes', MYSUG: 'below', ZK: 'people', D: 'nature', T: 'vehicle', WEL: 'loot', ICP: 'props' };
 const models = archive.models.filter(m => archive.project.includes(m.code) || m.code === 'Z2').map(m => ({
   ...place(m), group: Object.entries(category).find(([letters]) => letters.includes(m.code[0]))[1],
-  status: m.code === 'Z2' ? 'past' : m.status === 'ready' ? 'preview' : m.status,
+  status: ['Z2', 'M1', 'M2'].includes(m.code) ? 'past' : m.status === 'ready' ? 'preview' : m.status,
   image: './catalog/images/' + m.code + '.webp'
 }));
-for (const m of world.models.filter(m => selection.includes(m.code))) {
+// The external world archive also has a PD13 (burned cars). Prefer the built precinct here.
+const builtStations = [
+  { code: 'PD13', title: 'East Block Police', group: 'city', visit: 'site=PD13' },
+  { code: 'MT11', title: 'Kingsway Metro', group: 'below', visit: 'metro=1' },
+];
+for (const m of builtStations) {
+  models.push({ ...m, status: 'active', access: 'tested', image: './catalog/used/' + m.code + '.webp' });
+}
+for (const m of world.models.filter(m => selection.includes(m.code) && !builtStations.some(s => s.code === m.code))) {
   const group = m.texture ? 'texture' : m.group === 'PS' ? 'city' : m.group === 'PD' ? 'below' : 'loot';
   models.push({ ...m, group, image: m.cover });
 }

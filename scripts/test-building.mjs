@@ -190,23 +190,56 @@ async function scenario() {
   check(entry.open && entry.hinge.getObjectByName('Door') && !blocked(entry.front, entry.z, .35, .19), 'Door survives streaming');
   setDoor(entry, false);
   const px = precinct.x, pz = precinct.z;
-  stand(px - .55, 0, pz + 12);
+  stand(px, 0, pz + 12);
   await updateModels(player.position);
-  for (const code of ['PS08', 'PD02']) {
-    const wing = scene.getObjectByName(code);
-    check(wing?.children.length, 'Stream ' + code);
-    wing.updateWorldMatrix(true, true);
-    const ray = new THREE.Raycaster(new THREE.Vector3(px + (code === 'PS08' ? -.55 : 1.48), 1.46,
-      pz + (code === 'PS08' ? 12 : -4)), new THREE.Vector3(0, 0, -1), 0, 3);
-    check(!ray.intersectObject(wing, true).length, 'Visible doorway ' + code);
+  updateBlocks(player.position);
+  const station = scene.getObjectByName('PD13');
+  check(station?.children.length && !scene.getObjectByName('PS08') && !scene.getObjectByName('PD02'), 'Only PD13 on police lot');
+  station.updateWorldMatrix(true, true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(px, 1.46, pz + 8), new THREE.Vector3(0, 0, -1), 0, 5);
+  check(!ray.intersectObject(station, true).length, 'Clear PD13 entrance');
+  walkTo(px, pz + 3, 'Enter PD13');
+  check(insidePrecinct(player.position.x, player.position.z) && blocked(px + 7.84, pz, .35, .24), 'Solid precinct walls');
+  check(blocked(px, pz + 1.18, .35, .24) && blocked(px + 5, pz - .84, .35, .24), 'PD13 desk and restricted bars');
+  walkTo(px + 2, pz + 3, 'Walk around desk');
+  walkTo(px + 2, pz - 2.1, 'Pass through PD13');
+  walkTo(px + 5.45, pz - 2.1, 'Access restricted storage');
+  walkTo(px + 2, pz - 2.1, 'Leave storage');
+  walkTo(px + 2, pz + 3, 'Return to lobby');
+  walkTo(px, pz + 3, 'Align with exit');
+  walkTo(px, pz + 12, 'Leave PD13');
+  for (const stop of stations) {
+    const { x, z } = stop;
+    const az = z + platformOffset;
+    stand(x, .08, z + 6);
+    walkTo(x, az, 'Descend ' + stop.code);
+    showPlatform(player.position);
+    check(player.position.y === platformY && stop.platform.getObjectByName('MT11') &&
+      stations.filter(s => s.platform.visible).length === 1, 'One active MT11 at ' + stop.code);
+    for (const sign of [-1, 1]) {
+      const north = sign < 0 ? 12 : 48;
+      walkTo(x + 1, az - north, 'Follow platform');
+      walkTo(x + sign * 6.3, az - north, 'Step onto track');
+      check(player.position.y < platformY - 1, 'Below platform');
+      walkTo(x + sign * 6.3, az - (sign < 0 ? 17 : 43), 'Approach track locker');
+      check(nearbyLoot()?.mesh.position.y < platformY, 'Reach ' + stop.code + ' locker ' + sign);
+      walkTo(x + sign * 6.3, az - north, 'Return to track stairs');
+      walkTo(x + 1, az - north, 'Ascend track stairs');
+      check(player.position.y === platformY, 'Back on platform');
+      walkTo(x + 1, az - 6, 'Reach transfer');
+      walkTo(x + sign * 1.65, az - 6, 'Choose destination');
+      check(metroAction(player.position)?.other === stations.filter(s => s !== stop)[Number(sign > 0)], 'Direct transfer');
+      const destination = metroAction(player.position).other;
+      interact();
+      check(player.position.x === destination.x && player.position.z === destination.z + platformOffset &&
+        player.position.y === platformY && !blocked(player.position.x, player.position.z, .4, platformY), 'Arrive at ' + destination.code);
+      stand(x + sign * 1.65, platformY, az - 6);
+      walkTo(x + 1, az - 6, 'Return to aisle');
+    }
+    walkTo(x, az, 'Return to landing');
+    walkTo(x, z + 6, 'Climb to street');
+    check(!underground(player.position), 'Street level ' + stop.code);
   }
-  walkTo(px - .55, pz + 4, 'PS08 west entrance');
-  check(insidePrecinct(player.position.x, player.position.z) && blocked(px + 6.48, pz, .35, .12), 'Solid precinct walls');
-  walkTo(px + 1.48, pz - 4, 'Cross reception');
-  walkTo(px + 1.48, pz - 6.9, 'Enter PD02');
-  check(blocked(px + 3.5, pz - 6.7, .35, .12), 'Interrogation desk collision');
-  walkTo(px + 1.48, pz - 3, 'Leave PD02');
-  walkTo(px + 2.2, pz + 12, 'PS08 east exit');
   for (const id of Object.keys(fieldTools)) {
     const source = chests.find(c => c.contents.includes(id));
     check(source && !source.built, id + ' available in loot');
@@ -232,7 +265,7 @@ async function scenario() {
   }
   check(tree.hits === 3 && wood === 153, 'All axe variants fell a tree');
   reset();
-  stand(px, .12, pz + 3);
+  stand(px + 2.3, .24, pz + 3);
   const dummy = { mesh: person(true), hp: 6 };
   dummy.mesh.position.copy(player.position).addScaledVector(forward, 1.5);
   zombies.push(dummy);
@@ -504,7 +537,9 @@ async function scenario() {
     }
   }
   const picks = await fetch('/catalog/selection.json').then(r => r.json());
-  check(picks.length === 149 && new Set(picks).size === 149, 'Unique map selections');
+  check(picks.length === 147 && new Set(picks).size === 147, 'Unique map selections');
+  check(picks.includes('MT11') && picks.includes('PD13') && !picks.some(id => ['M1', 'M2', 'PS08', 'PD02'].includes(id)),
+    'Use selected station designs only');
   check(lootItems.some(item => item.type === 'axe' && item.variant && item.mesh.position.y < -7), 'KIT2 on metro shelf');
   check(assets.largePack !== assets.expeditionPack, 'KIT16 and E3 use different models');
   check(new Set(shelters.map(h => h.style)).size === 3, 'All selected forest huts');

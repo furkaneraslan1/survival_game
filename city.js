@@ -1,6 +1,6 @@
 import { streetSigns, streetTrees, decorateShop } from './city-details.js';
 import { plans } from './city-plans.mjs';
-import { precinct, addPrecinct, insidePrecinct } from './police.js';
+import { precinct, addPrecinct, insidePrecinct, precinctFloor } from './police.js';
 import { hospital } from './sites.js';
 import { stations, streetTop } from './metro.js';
 import * as THREE from 'three';
@@ -34,7 +34,7 @@ export async function addCity(scene, context) {
   }
   const asphalt = paving('RD09', 5);
   const concrete = paving('RD12', 4);
-  addPrecinct(district, context, concrete);
+  const showPrecinct = addPrecinct(district, context);
   const paint = surface('#c8c2a7');
   const metal = surface('#383f40');
   const glass = new THREE.MeshStandardMaterial({ color: 0x273639, roughness: .34 });
@@ -200,6 +200,11 @@ export async function addCity(scene, context) {
     part.castShadow = part.material === concrete || part.material === metal || part.material === glass;
   }
 
-  const cityFloorAt = (x, z, y) => insidePrecinct(x, z) ? .12 : homes.floorAt(x, z, y);
-  return { district, cityStart: homes.showcase, cityDoors: homes.doors, cityFloorAt, updateBlocks: homes.finish() };
+  const cityFloorAt = (x, z, y) => insidePrecinct(x, z) ? precinctFloor : homes.floorAt(x, z, y);
+  const showHomes = homes.finish();
+  function updateBlocks(position) {
+    showPrecinct(position);
+    return showHomes(position);
+  }
+  return { district, cityStart: homes.showcase, cityDoors: homes.doors, cityFloorAt, updateBlocks };
 }

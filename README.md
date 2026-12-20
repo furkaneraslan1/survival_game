@@ -17,7 +17,7 @@ Run `npm test` for terrain unit tests and the browser gameplay suite. Use `npm r
 
 ## Current world
 
-Open the [station studies](http://127.0.0.1:5173/?stations=PD11) to compare three police precincts (PD11–PD13) and three underground platforms (MT11–MT13). Use the arrow keys to switch designs and the camera buttons to inspect details. **Shortlist** saves choices locally and **Copy** copies their codes. These original Three.js studies are visual previews only. They do not replace any playable locations.
+Open the [station studies](http://127.0.0.1:5173/?stations=PD11) to compare three police precincts (PD11–PD13) and three underground platforms (MT11–MT13). Use the arrow keys to switch designs and the camera buttons to inspect details. **Shortlist** saves choices locally and **Copy** copies their codes. PD13 and MT11 are playable in North City. The other four designs are previews.
 
 ![Station picker showing the Kingsway vault](assets/station-picker.webp)
 
@@ -60,7 +60,7 @@ Follow the perimeter roads to [Cedar Vale](http://127.0.0.1:5173/?village=cedar)
 
 The [world and tools catalog](http://127.0.0.1:5173/secim.html?collection=world) marks integrated assets with an **In game** badge. Each card links to the creator and source. The [catalog manifest](public/catalog/world/index.json) lists individual licenses and credits for Sketchfab previews and [Poly Haven](https://polyhaven.com/license) CC0 color maps. Six selected surface maps and five inventory icons reuse the compressed WebP files.
 
-Visit the [police station](http://127.0.0.1:5173/?site=PS08) on the northeast side of North City. The blue **P** marks it on both maps. Enter through either front door, search both chests with **E** and find the interrogation room at the back. Use **Tab** to equip an item, **1** to cycle knives and machetes or **2** to cycle axes. All three new axes cut trees. Village chests rotate through the five tool variants.
+Visit the [police station](http://127.0.0.1:5173/?site=PD13) on the northeast side of North City. The blue **P** marks it on both maps. Enter PD13 through the central doorway. Search the chest on the left, then walk around the right end of the desk to reach the second chest behind the bars. Use **E** to open each chest. Use **Tab** to equip an item, **1** to cycle knives and machetes or **2** to cycle axes. All three new axes cut trees. Village chests rotate through the five tool variants.
 
 Preview the [original RW01 forest workshop](http://127.0.0.1:5173/?workshop&lang=en) or compare [realistic candidates](http://127.0.0.1:5173/binalar.html?view=real&lang=en). The preview controls the Door and Lid pivots. The downloadable GLB contains meshes and materials only. Import at meter scale and add colliders, search triggers and hinge controls before gameplay use. Regenerate with `node scripts/make-workshop.mjs` (Node 22+, network on first run). In the [playable forest workshop](http://127.0.0.1:5173/?site=RW01), press E to open the door and search the chest. Geometry streams near the site while interactions persist.
 
@@ -70,15 +70,15 @@ Explore the [building library](http://127.0.0.1:5173/binalar.html?lang=en) for p
 
 The library uses game captures and creator previews. [Candidate credits](public/catalog/buildings/assets.json) list each author, original page and license. Unity packages remain on the Asset Store under their publisher terms. Sketchfab candidates list CC BY or CC0 individually. Check attribution, collisions, material compatibility and frame time before integration. Download size is not a runtime memory estimate.
 
-Browse the [149 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
+Browse the [147 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
 
 | [North City](http://127.0.0.1:5173/?site=CT56) | [Blackwood farm](http://127.0.0.1:5173/?site=V7) |
 | --- | --- |
 | ![North City](assets/selection-city.webp) | ![V7 porch](assets/selection-v7.webp) |
 | [Hospital](http://127.0.0.1:5173/?site=clinic) | [Metro](http://127.0.0.1:5173/?metro=1) |
-| ![Hospital](assets/selection-clinic.webp) | ![Metro](assets/selection-metro.webp) |
-| [Police reception](http://127.0.0.1:5173/?site=PS08) | [Interrogation room](http://127.0.0.1:5173/?site=PD02) |
-| ![Reception with the tactical hatchet](assets/precinct-lobby.webp) | ![Interrogation room with the machete](assets/precinct-room.webp) |
+| ![Hospital](assets/selection-clinic.webp) | ![Kingsway](public/catalog/used/MT11.webp) |
+| [Police reception](http://127.0.0.1:5173/?site=PD13) | [Restricted storage](http://127.0.0.1:5173/?site=PD13) |
+| ![East Block reception](assets/precinct-lobby.webp) | ![Restricted storage chest](assets/precinct-room.webp) |
 
 The player uses the rider extracted from the supplied Marshstalker GLB. The on-foot version has a new skin binding, reconstructed trousers and [the AN03 running loop](http://127.0.0.1:5173/?survivor=Run). The existing rig still controls combat, tools, backpacks and cycling.
 
@@ -155,7 +155,7 @@ Open **In game** in the catalog and use **Visit in game** on a model to start in
 
 | Central station | City hospital | South farms | Bunker |
 | --- | --- | --- | --- |
-| ![M3 platform](assets/depot.webp) | ![Hospital entrance](assets/hospital.webp) | ![Farm](assets/farms.webp) | ![Underground](assets/bunker.webp) |
+| ![MT11 platform](public/catalog/used/MT11.webp) | ![Hospital entrance](assets/hospital.webp) | ![Farm](assets/farms.webp) | ![Underground](assets/bunker.webp) |
 
 - Descend the [M3 stairs](http://127.0.0.1:5173/?metro=3) in North City. Search the platform for supplies or use the blue signs to transfer. Approach the [mountain bike](http://127.0.0.1:5173/?site=bike) and press **E** to ride.
 - Look for the crowbar in the [city hospital](http://127.0.0.1:5173/?site=clinic) across the street from M3 and the bat in the [barn](http://127.0.0.1:5173/?site=farms). Select them with **Tab** or **3** and **4** for the bat and crowbar respectively.
@@ -164,7 +164,7 @@ Open **In game** in the catalog and use **Visit in game** on a model to start in
 
 ### Metro and shelters
 
-Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Walk down the main stairs to reach the platform. The three yellow stairways on the minimap connect it to a 114 m stretch of track. Search the raised maintenance lockers near the tracks. Take the green stairs back to street level or press **E** by the blue destination sign to travel to the other stop. M1 and M2 share the M2 model. The central stop M3 uses the selected M1 model and has water on the locker. Press **E** at the blue signs for direct transfers between all three stations. Only the stair openings and railings are visible at street level.
+Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Walk down the main stairs to reach the platform. All three stops use the MT11 Kingsway vault. Four pairs of yellow stairways connect the island platform to the two track beds. Search the raised lockers along both outer walls. Press **E** beneath either blue sign near the landing to travel to the named station. Follow the green exit signs to the surface. Only the stair openings and railings are visible at street level.
 
 | Descent | Platform access | Track level |
 | --- | --- | --- |
@@ -299,7 +299,7 @@ The browser and Unity use the same character models. The shared GLBs include an 
 
 ### Police station, tools and surfaces
 
-The following [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were scaled, reoriented and texture-compressed. PS08 uses the original reception wing with a custom exterior. PD02 has a relocated chair. The tools have hand-relative pivots. The [Poly Haven](https://polyhaven.com/license) surfaces use compressed 1K base colors.
+The following [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were scaled, reoriented and texture-compressed. PS08 and PD02 remain in the asset archive. The playable PD13 precinct and MT11 metro are original procedural designs. The tools have hand-relative pivots. The [Poly Haven](https://polyhaven.com/license) surfaces use compressed 1K base colors.
 
 - [PS08 · Police station interior](https://sketchfab.com/3d-models/none-52be46c5ce264aa3af6aa6c3505c22b2) by Ford mondeo (CC BY 4.0)
 - [PD02 · Interrogation Room](https://sketchfab.com/3d-models/none-2dd23f53a90f45088a4521bdfb150a7b) by Raystorms (CC BY 4.0)

@@ -1,79 +1,38 @@
-import * as THREE from 'three';
-import { selectedUrl } from './selected-models.js';
-import { streamModel } from './streaming.js';
+import { stationModel } from './station-studies.js';
 
-export const precinct = { x: 112, z: -318, width: 13.2, depth: 20.5, police: true, enterable: true, code: 'PS08' };
+export const precinct = { x: 112, z: -318, width: 16, depth: 10.4, police: true, enterable: true, code: 'PD13' };
+export const precinctFloor = .24;
 
 export function insidePrecinct(x, z) {
-  return Math.abs(x - precinct.x) < 6.5 && Math.abs(z - precinct.z) < 10.15;
+  return Math.abs(x - precinct.x) < precinct.width / 2 && Math.abs(z - precinct.z) < precinct.depth / 2;
 }
 
-export function addPrecinct(parent, { box, solidBounds, batchFurniture, mapBuildings, placeChest }, concrete) {
+export function addPrecinct(parent, { solidBounds, mapBuildings, placeChest }) {
   const { x, z } = precinct;
   mapBuildings.push(precinct);
-  const shell = new THREE.Group();
-  shell.position.set(x, .12, z);
+  const shell = stationModel(precinct.code);
+  shell.position.set(x, precinctFloor - .31, z);
   parent.add(shell);
-  const blue = new THREE.MeshStandardMaterial({ color: 0x1a3950 });
-  const plaster = new THREE.MeshStandardMaterial({ color: 0xbcb9aa });
-  const block = (cx, cz, w, d, h = 3.26, base = 0) =>
-    solidBounds(x + cx, .12 + base + h / 2, z + cz, w, h, d);
-  function wall(cx, cz, w, d, material = concrete) {
-    box(w, 3.28, d, material, cx, 1.64, cz, shell);
-    block(cx, cz, w, d);
-  }
-  // PS08 is an interior. Enclose the reception wing around its twin open doors.
-  box(13.2, .08, 20.4, concrete, 0, -.04, 0, shell);
-  for (const side of [-1, 1]) wall(side * 6.48, 0, .24, 20.4);
-  wall(0, -10.08, 13.2, .24);
-  wall(-4.05, 10.06, 5.1, .18);
-  wall(.84, 10.06, .72, .18, blue);
-  wall(4.95, 10.06, 3.3, .18);
-  box(13.6, .3, 20.9, blue, 0, 3.42, 0, shell);
-  block(0, 0, 13.6, 20.9, .3, 3.27);
-  box(13.45, .82, .38, blue, 0, 2.94, 10.22, shell);
-  block(0, 10.22, 13.45, .38, .82, 2.53);
+  const block = (dx, dz, w, d, h = 3.25, base = 0) =>
+    solidBounds(x + dx, precinctFloor + base + h / 2, z + dz, w, h, d);
   for (const side of [-1, 1]) {
-    block(.84 + side * 2.68, 10.27, .83, .65);
-    block(side * 5.88, 4.1, 1, 9.65, 1.34);
+    block(side * 7.84, 0, .32, 10);
+    block(side * 4.59, 5, 6.82, .32);
+    block(side * 1.19, 5.15, .115, .22);
+    block(side * 5, 9, 3.41, .56, .86, -.24);
+    block(side * 5.79, -4.43, 1.35, .61, 1.9);
   }
-  block(-4.79, -2.3, 1.59, .97, .59);
-  block(-3, -8.65, 6.55, 2.24, 1.21);
-  block(-.95, -6.61, 2.5, 1.82, .78);
-  // PD02 opens towards reception. Leave the centre aisle clear of the chairs.
-  for (const edge of [.57, 5.62]) block(edge, -7.15, .14, 4.45);
-  block(3.1, -9.36, 5.08, .14);
-  block(2.05, -8.57, 2.44, 1.36, 1.26);
-  block(3.55, -6.74, 2.45, 3.23, 1.18);
-  wall(3.97, -4.94, 3.31, .14, plaster);
-  box(5.1, .87, .14, plaster, 3.1, 2.83, -4.94, shell);
-  const ceiling = new THREE.MeshStandardMaterial({ color: 0x888b88, roughness: .9 });
-  const tube = new THREE.MeshBasicMaterial({ color: 0xfff9e4 });
-  box(13, .04, 20.1, ceiling, 0, 3.25, 0, shell);
-  for (const cz of [-3, 1, 5, 9]) {
-    box(2, .05, .29, tube, 0, 3.2, cz, shell);
-  }
-  batchFurniture(shell);
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 80;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#193951';
-  ctx.fillRect(0, 0, 512, 80);
-  ctx.fillStyle = '#f3f5ec';
-  ctx.font = 'bold 57px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText('POLICE', 256, 61);
-  const sign = new THREE.CanvasTexture(canvas);
-  sign.colorSpace = THREE.SRGBColorSpace;
-  box(4.86, .76, .04, new THREE.MeshBasicMaterial({ map: sign }), .84, 2.94, 10.43, shell);
-  for (const code of ['PS08', 'PD02']) {
-    streamModel(selectedUrl(code), x, z, 62, model => {
-      model.name = code;
-      shell.add(model);
-      return () => shell.remove(model);
-    });
-  }
-  placeChest(x - 5.5, z - 4.3, .12, ['KN01', 'bandage'], Math.PI / 2);
-  placeChest(x + 5.55, z - 2.5, .12, ['AX01', 'water'], -Math.PI / 2);
+  block(0, -5, 16, .35);
+  block(0, 0, 16.64, 10.6, .24, 3.25);
+  block(0, 5.68, 16.5, 1.45, 1.2, 2.63);
+  block(5, 5.58, 5.6, .13);
+  block(-1, 1.18, 5, .86, 1.24);
+  block(5.26, -.84, 4.86, .09);
+  block(-5.3, -2, 3.2, .65, 2.09);
+  block(5, -3.42, 3.16, 1.05, 1.72);
+  placeChest(x - 6.96, z + .35, precinctFloor, ['KN01', 'bandage'], Math.PI / 2);
+  placeChest(x + 6.95, z - 2.16, precinctFloor, ['AX01', 'water'], -Math.PI / 2);
+  return position => {
+    shell.visible = Math.abs(position.x - x) < 165 && Math.abs(position.z - z) < 165;
+  };
 }
