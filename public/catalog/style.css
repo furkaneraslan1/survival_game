@@ -99,3 +99,14 @@ dialog::backdrop { background:#070a09db; backdrop-filter:blur(6px) }
   #gallery { gap:14px }
 }
 .motion { position:absolute; bottom:10px; left:12px; font-size:12px; padding:4px 8px; border-radius:6px; background:#101614db; color:var(--leaf) }
+
+#access { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px }
+#access button { font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:20px }
+#access small { margin-left:7px; opacity:.8; font-size:12px }
+#access button[aria-pressed=true] { color:var(--leaf); border-color:#78964c; background:#26331f }
+#accessHint { margin:-4px 0 18px; border-left:2px solid var(--leaf); padding-left:12px }
+.access { display:inline-block; margin-top:12px; padding:3px 9px; border-radius:5px; font-size:12px; font-weight:600; color:var(--muted); background:#ffffff0a }
+.access.enterable { background:var(--leaf); color:var(--base) }
+.access.interior { background:#263924; color:var(--leaf) }
+.access.door { background:#3a3022; color:#ffd794 }
+.access.scene { background:#20313a; color:#a4d8eb }

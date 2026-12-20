@@ -75,7 +75,8 @@
       "faces": 484900,
       "likes": 370,
       "downloads": 3051,
-      "animations": 0
+      "animations": 0,
+      "access": "scene"
     },
     {
       "code": "M2",
@@ -86,7 +87,8 @@
       "faces": 1113198,
       "likes": 2149,
       "downloads": 31291,
-      "animations": 0
+      "animations": 0,
+      "access": "scene"
     },
     {
       "code": "M3",
@@ -97,7 +99,8 @@
       "faces": 892482,
       "likes": 730,
       "downloads": 5566,
-      "animations": 0
+      "animations": 0,
+      "access": "scene"
     },
     {
       "code": "B1",
@@ -108,7 +111,8 @@
       "faces": 2086,
       "likes": 327,
       "downloads": 5610,
-      "animations": 0
+      "animations": 0,
+      "access": "door"
     },
     {
       "code": "B2",
@@ -119,7 +123,8 @@
       "faces": 8776,
       "likes": 181,
       "downloads": 3900,
-      "animations": 0
+      "animations": 0,
+      "access": "door"
     },
     {
       "code": "B3",
@@ -130,7 +135,8 @@
       "faces": 7427,
       "likes": 76,
       "downloads": 1883,
-      "animations": 0
+      "animations": 0,
+      "access": "interior"
     },
     {
       "code": "B4",
@@ -141,7 +147,8 @@
       "faces": 36028,
       "likes": 60,
       "downloads": 738,
-      "animations": 0
+      "animations": 0,
+      "access": "door"
     },
     {
       "code": "B5",
@@ -152,7 +159,8 @@
       "faces": 471267,
       "likes": 389,
       "downloads": 4429,
-      "animations": 0
+      "animations": 0,
+      "access": "interior"
     },
     {
       "code": "B6",
@@ -163,7 +171,8 @@
       "faces": 44320,
       "likes": 138,
       "downloads": 1322,
-      "animations": 0
+      "animations": 0,
+      "access": "interior"
     },
     {
       "code": "K1",
@@ -451,7 +460,8 @@
       "likes": 1515,
       "downloads": 24574,
       "animations": 0,
-      "size": 137368760
+      "size": 137368760,
+      "access": "unknown"
     },
     {
       "code": "S2",
@@ -463,7 +473,8 @@
       "likes": 1916,
       "downloads": 29706,
       "animations": 0,
-      "size": 34312032
+      "size": 34312032,
+      "access": "unknown"
     },
     {
       "code": "S3",
@@ -475,7 +486,8 @@
       "likes": 4533,
       "downloads": 143721,
       "animations": 0,
-      "size": 14383396
+      "size": 14383396,
+      "access": "unknown"
     },
     {
       "code": "S4",
@@ -487,7 +499,8 @@
       "likes": 2811,
       "downloads": 44651,
       "animations": 0,
-      "size": 4159864
+      "size": 4159864,
+      "access": "interior"
     },
     {
       "code": "S5",
@@ -499,7 +512,8 @@
       "likes": 939,
       "downloads": 17884,
       "animations": 0,
-      "size": 10783668
+      "size": 10783668,
+      "access": "unknown"
     },
     {
       "code": "S6",
@@ -511,7 +525,8 @@
       "likes": 760,
       "downloads": 13007,
       "animations": 0,
-      "size": 95719368
+      "size": 95719368,
+      "access": "interior"
     },
     {
       "code": "S7",
@@ -523,7 +538,8 @@
       "likes": 389,
       "downloads": 4072,
       "animations": 0,
-      "size": 2084336
+      "size": 2084336,
+      "access": "unknown"
     },
     {
       "code": "S8",
@@ -535,7 +551,8 @@
       "likes": 328,
       "downloads": 1410,
       "animations": 0,
-      "size": 56144392
+      "size": 56144392,
+      "access": "unknown"
     },
     {
       "code": "S9",
@@ -547,7 +564,8 @@
       "likes": 1250,
       "downloads": 13846,
       "animations": 0,
-      "size": 3876840
+      "size": 3876840,
+      "access": "scene"
     },
     {
       "code": "S10",
@@ -559,7 +577,8 @@
       "likes": 1291,
       "downloads": 13544,
       "animations": 0,
-      "size": 55167252
+      "size": 55167252,
+      "access": "scene"
     },
     {
       "code": "S11",
@@ -571,7 +590,8 @@
       "likes": 296,
       "downloads": 2793,
       "animations": 0,
-      "size": 11162848
+      "size": 11162848,
+      "access": "unknown"
     },
     {
       "code": "S12",
@@ -583,7 +603,8 @@
       "likes": 687,
       "downloads": 6256,
       "animations": 0,
-      "size": 645924760
+      "size": 645924760,
+      "access": "unknown"
     },
     {
       "code": "V1",
@@ -595,7 +616,8 @@
       "likes": 2214,
       "downloads": 34878,
       "animations": 0,
-      "size": 12234672
+      "size": 12234672,
+      "access": "unknown"
     },
     {
       "code": "V2",
@@ -607,7 +629,8 @@
       "likes": 2001,
       "downloads": 31904,
       "animations": 0,
-      "size": 317106892
+      "size": 317106892,
+      "access": "enterable"
     },
     {
       "code": "V3",
@@ -619,7 +642,8 @@
       "likes": 683,
       "downloads": 9909,
       "animations": 0,
-      "size": 95735452
+      "size": 95735452,
+      "access": "unknown"
     },
     {
       "code": "V4",
@@ -631,7 +655,8 @@
       "likes": 771,
       "downloads": 5863,
       "animations": 0,
-      "size": 259049284
+      "size": 259049284,
+      "access": "unknown"
     },
     {
       "code": "V5",
@@ -643,7 +668,8 @@
       "likes": 593,
       "downloads": 3603,
       "animations": 0,
-      "size": 27128724
+      "size": 27128724,
+      "access": "unknown"
     },
     {
       "code": "V6",
@@ -655,7 +681,8 @@
       "likes": 394,
       "downloads": 3306,
       "animations": 0,
-      "size": 46378552
+      "size": 46378552,
+      "access": "unknown"
     },
     {
       "code": "V7",
@@ -667,7 +694,8 @@
       "likes": 494,
       "downloads": 5443,
       "animations": 0,
-      "size": 27024076
+      "size": 27024076,
+      "access": "unknown"
     },
     {
       "code": "V8",
@@ -679,7 +707,8 @@
       "likes": 307,
       "downloads": 5579,
       "animations": 0,
-      "size": 33135276
+      "size": 33135276,
+      "access": "unknown"
     },
     {
       "code": "V9",
@@ -691,7 +720,8 @@
       "likes": 349,
       "downloads": 5518,
       "animations": 0,
-      "size": 1523200
+      "size": 1523200,
+      "access": "unknown"
     },
     {
       "code": "Y1",
@@ -703,7 +733,8 @@
       "likes": 467,
       "downloads": 3800,
       "animations": 1,
-      "size": 79434544
+      "size": 79434544,
+      "access": "scene"
     },
     {
       "code": "Y2",
@@ -787,7 +818,8 @@
       "likes": 1542,
       "downloads": 12363,
       "animations": 0,
-      "size": 4909188
+      "size": 4909188,
+      "access": "scene"
     },
     {
       "code": "Y9",
@@ -811,7 +843,8 @@
       "likes": 363,
       "downloads": 4048,
       "animations": 0,
-      "size": 3531956
+      "size": 3531956,
+      "access": "scene"
     },
     {
       "code": "D1",

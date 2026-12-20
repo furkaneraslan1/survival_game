@@ -2,7 +2,21 @@ const $ = id => document.getElementById(id);
 const { models, categories } = await fetch('./catalog/models.json').then(response => response.json());
 const defaults = ['M2', 'B1', 'B2', 'B3', 'B4'];
 const storageKey = 'last-watch.catalog.v1';
+const accessKeys = ['', 'enterable', 'interior', 'door', 'scene', 'unknown'];
+const params = new URL(location.href);
+let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
+  enterable: ['Girilebilir bina', 'Enterable building'],
+  interior: ['İç mekân var', 'Has interior'],
+  door: ['Kapı hareketlendirilebilir', 'Separate or movable door'],
+  scene: ['İç mekân sahnesi', 'Interior scene'],
+  unknown: ['Giriş belirsiz', 'Access unknown'],
+  enterableHint: ['Yapımcı binaya girilebildiğini belirtiyor.', 'The creator describes this building as enterable.'],
+  interiorHint: ['Yapımcı iç mekânı belirtmiş. Dışarıdan giriş doğrulanmadı.', 'The creator describes an interior. Access from outside is unconfirmed.'],
+  doorHint: ['Kapı ayrı bir parça veya hareketlendirilebilir. İç mekân doğrulanmadı.', 'The door is separate or can be animated. An interior is unconfirmed.'],
+  sceneHint: ['İstasyon, sığınak veya koridor gibi bir iç alan. Sokaktan bağlantı doğrulanmadı.', 'An interior such as a station, bunker or hallway. Street access is unconfirmed.'],
+  unknownHint: ['Model açıklamasında giriş hakkında yeterli bilgi yok.', 'The listing gives too little information about entry.'],
+  untested: ['Oyunda geçiş ve çarpışma testleri henüz yapılmadı.', 'Passage and collisions have not been tested in game.'],
   brand: ['SON NÖBET', 'LAST WATCH'], library: ['Model arşivi', 'Model library'],
   mine: ['Seçimlerim', 'My picks'], play: ['Oyuna dön ↗', 'Back to game ↗'],
   all: ['Tüm modeller', 'All models'], categories: ['Kategoriler', 'Categories'],
@@ -24,7 +38,7 @@ const dictionary = {
   invalid: ['Model açılmadı. Bağlantıyı, erişimi ve lisansı kontrol et.', 'Cannot add model. Check the link, access and license.'],
   open: ['Kaynağı aç ↗', 'Open source ↗'], note: ['Seçim notu (isteğe bağlı)', 'Selection note (optional)'],
   heavy: ['Yüksek detay. Tarayıcı için sadeleştirme gerekebilir.', 'High detail. May need simplification for the browser.'],
-  info: ['Kaynak modelin değerleri. İç mekân, iskelet ve oyun uyumu henüz doğrulanmadı.', 'Source model statistics. Interiors, rigging and gameplay compatibility are unverified.'],
+  info: ['Kaynak modelin değerleri. İskelet ve oyun uyumu henüz doğrulanmadı.', 'Source model statistics. Rigging and gameplay compatibility are unverified.'],
 };
 categories.X = dictionary.own;
 let state = {};
@@ -121,6 +135,7 @@ function card(m) {
   const title = button(m.title, () => detail(m));
   title.title = m.title;
   body.append(title, link(m.url, m.author + ' · Sketchfab ↗', 'byline'), stats(m));
+  if (m.access) body.append(el('span', 'access ' + m.access, text(m.access)));
   item.append(cover, button('', () => pick(m), 'pick'), body);
   updateCard(item, m);
   return item;
@@ -132,11 +147,34 @@ function tray() {
   $('counter').textContent = picks.length;
   $('download').disabled = $('copy').disabled = !picks.length;
 }
+function setAccess(key) {
+  access = key;
+  if (key) params.searchParams.set('access', key);
+  else params.searchParams.delete('access');
+  history.replaceState(null, '', params);
+}
+function renderAccess(list) {
+  const buttons = accessKeys.map(key => {
+    const count = list.filter(m => (!category || category === m.code[0]) && (!key || key === m.access)).length;
+    const btn = button(text(key || 'all'), () => {
+      setAccess(key);
+      render();
+    });
+    btn.append(el('small', '', count));
+    btn.setAttribute('aria-pressed', key === access);
+    return btn;
+  });
+  $('access').replaceChildren(...buttons);
+  $('accessHint').hidden = !access;
+  $('accessHint').textContent = access ? text(access + 'Hint') + ' ' + text('untested') : '';
+}
 function render() {
   const pool = [...byCode.values()].filter(m => !mine || selected.has(m.code));
   const query = fold($('query').value.trim());
   let list = pool.filter(m => (!animated || m.animations) &&
     fold([m.code, m.title, m.tag, m.author, ...categories[m.code[0]]].join(' ')).includes(query));
+  renderAccess(list);
+  if (access) list = list.filter(m => m.access === access);
   const tabs = [];
   for (const k of ['', ...Object.keys(categories)]) {
     const count = k ? list.filter(m => m.code[0] === k).length : list.length;
@@ -155,7 +193,7 @@ function render() {
   $('categories').scrollLeft = scroll;
   if (category) list = list.filter(m => m.code[0] === category);
   if (sort !== 'order') list.sort((a,b) => sort === 'light' ? a.faces - b.faces : b[sort] - a[sort]);
-  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : 'all');
+  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || 'all');
   $('count').textContent = list.length;
   $('gallery').replaceChildren(...list.map(card));
   $('empty').hidden = !!list.length;
@@ -216,6 +254,8 @@ function detail(m) {
     el('p', '', number(m.faces) + ' ' + text('triangles') + '   ·   ' + text('clips') + ' ' + m.animations +
       (m.size ? '   ·   GLB ' + (m.size / 1048576).toFixed(1) + ' MB' : '')),
     el('p', '', text('info') + (m.faces > 100000 ? ' ' + text('heavy') : '')), note, actions);
+  if (m.access) note.before(el('strong', 'access ' + m.access, text(m.access)),
+    el('p', '', text(m.access + 'Hint') + ' ' + text('untested')));
   show(viewer, panel);
 }
 function changePage(selection) {
@@ -225,7 +265,11 @@ function changePage(selection) {
   render();
   window.scrollTo(0, 0);
 }
-$('library').onclick = $('reset').onclick = () => changePage(false);
+$('library').onclick = () => changePage(false);
+$('reset').onclick = () => {
+  setAccess('');
+  changePage(false);
+};
 $('selection').onclick = $('view').onclick = () => changePage(true);
 $('query').oninput = () => { render(); window.scrollTo(0, 0); };
 $('sort').onchange = e => { sort = e.target.value; render(); };
