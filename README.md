@@ -30,6 +30,12 @@ Each run starts at a random point along a road. The seven outlying settlements e
 
 Follow the southeast dirt track to the abandoned farm. You can enter the barn through its open doors and search the worktable. The farm has its own marker on the field map.
 
+## Optional survivor animations
+
+Download [Human Basic Motions FREE by Kevin Iglesias](https://assetstore.unity.com/packages/3d/animations/human-basic-motions-free-154271) in Unity Package Manager. After `npm ci`, run `python scripts/prepare-motions.py` with Python 3. Pass the downloaded `.unitypackage` path as an argument for a custom cache location. Restart Vite after conversion.
+
+The converter retargets idle, walk, run, jump, fall and landing poses to the survivor. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
+
 ## Optional local infected model
 
 Download [FREE Zombie Male AAB by SP Studio New Punch](https://assetstore.unity.com/packages/3d/characters/humanoids/free-zombie-male-aab-336744) through Unity Package Manager using your own account. With Python 3, Pillow and the npm dependencies installed, run `python scripts/prepare-infected.py`. Outside the default Windows cache, pass the path to the downloaded `.unitypackage` as the first argument.

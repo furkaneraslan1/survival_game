@@ -824,6 +824,7 @@ function jump() {
   vitals.stamina -= 12;
   launchHeight = player.position.y;
   verticalSpeed = 7.15;
+  playCharacterClip(player, 'Jump', true);
   airborne = true;
   landing = 0;
 }
@@ -1908,7 +1909,7 @@ function update(timestamp) {
       if (meleeSwing !== null || buildMode) player.rotation.y = yaw;
       else if (speed > .15) turnPlayer(Math.atan2(-dx, -dz), dt, 17);
       const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.7), .48, 1.38);
-      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence)) {
+      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing)) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
       if (onSteps && !airborne) liftFeet(player, pilot.stairs.treadHeight);

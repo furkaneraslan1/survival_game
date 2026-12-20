@@ -45,6 +45,7 @@ const clipNames = {
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
   walk: 'Walk', zombieshamble: 'Walk',
   run: 'Run', stab: 'Stab', slash: 'Slash', death: 'Death',
+  jump: 'Jump', fall: 'Fall', land: 'Land',
   ride: 'Ride', board: 'Board', alight: 'Alight',
   idleattack: 'Idle_Attack', zombieattack: 'Idle_Attack',
 };
@@ -68,6 +69,16 @@ export async function loadCharacterKit() {
       return null;
     }
   }));
+  const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
+  const load = motions['./assets/local/motions.json'];
+  if (kit[0] && load) {
+    try {
+      const clips = (await load()).map(data => THREE.AnimationClip.parse(data));
+      kit[0].animations.unshift(...clips);
+    } catch (error) {
+      console.warn('Using bundled survivor animations', error);
+    }
+  }
   return kit;
 }
 
@@ -169,10 +180,17 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
   rig.oneShot = once;
 }
 
-export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1) {
+export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0) {
   const rig = actor.userData.characterRig;
   if (!rig) return false;
-  if (!rig.oneShot || !rig.active?.isRunning()) {
+  const flight = (airborne || landing > 0) && rig.clips.has('Jump');
+  if (flight && (!rig.oneShot || rig.name === 'Jump' || rig.name === 'Land' || !rig.active.isRunning())) {
+    if (airborne) {
+      if (rig.name !== 'Jump' || !rig.active.isRunning()) playCharacterClip(actor, 'Fall');
+    } else if (rig.name !== 'Land') {
+      playCharacterClip(actor, 'Land', true, rig.clips.get('Land').duration / .24);
+    }
+  } else if (!rig.oneShot || !rig.active?.isRunning()) {
     const sprint = running && rig.clips.has('Run');
     playCharacterClip(actor, moving ? (sprint ? 'Run' : 'Walk') : 'Idle');
     if (moving) rig.active.setEffectiveTimeScale(cadence * (running && !sprint ? 1.65 : 1));
@@ -274,6 +292,12 @@ export function poseMovement(actor, dt, speed, velocity, airborne, verticalSpeed
   const lateral = velocity.x * Math.cos(actor.rotation.y) - velocity.z * Math.sin(actor.rotation.y);
   rig.bank = THREE.MathUtils.damp(rig.bank, THREE.MathUtils.clamp(lateral * .07, -.19, .19), 9, dt);
   rig.lift = THREE.MathUtils.damp(rig.lift, airborne ? 1 : 0, 17, dt);
+  if (rig.clips.has('Jump')) {
+    rig.suit.position.y = rig.restHeight ?? 0;
+    rig.suit.rotation.z = rig.bank;
+    rig.head?.rotateZ(-.5 * rig.bank);
+    return;
+  }
   const compress = Math.sin(Math.PI * landing / .24);
   const stride = rig.name === 'Walk' || rig.name === 'Run' ? Math.min(1, speed / 2) : 0;
   const cycle = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
