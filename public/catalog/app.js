@@ -21,6 +21,7 @@ const dictionary = {
   world: ['Yeni dünya ve aletler', 'World & tools'],
   worldHelp: ['Karakol, iç mekân, ekipman ve zemin seç. Test edilen girişler kartlarda işaretli. Kartlara not ekleyebilir, seçimlerini “Kodları kopyala” ile paylaşabilirsin.', 'Pick a station, interiors, gear and terrain. Look for the verified entrance badge. Add notes and share your picks with Copy codes.'],
   texture: ['Zemin dokusu · 1K renk önizlemesi', 'Surface texture · 1K color preview'],
+  buildings: ['Girilebilir yapılar ↗', 'Enterable buildings ↗'],
   animationsPage: ['Animasyonlar ↗', 'Animations ↗'],
   used: ['Kullanılan modeller ↗', 'Used assets ↗'],
   entrance: ['Yalnızca giriş', 'Entrance only'],

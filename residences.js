@@ -43,8 +43,9 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
       transform: new THREE.Matrix4().makeScale(scale, scale, scale).setPosition(origin, ground, front) };
     cells.set(keyAt(x, z), block);
     buildings.push(block);
-    mapBuildings.push({ x, z, width: scale * (width + (levels > 1 ? 2.75 : 0)), depth: scale * (depth + 1.5),
-      enterable: true, residence: true, code: 'CT' + String(lot).padStart(2, '0') });
+    const marker = { x, z, width: scale * (width + (levels > 1 ? 2.75 : 0)), depth: scale * (depth + 1.5),
+      enterable: true, residence: true, code: 'CT' + String(lot).padStart(2, '0') };
+    mapBuildings.push(marker);
     function solid(left, right, back, near, base, height) {
       solidBounds(origin + (left + right) * scale / 2, base + height / 2, front + (back + near) * scale / 2,
         (right - left) * scale, height, (near - back) * scale);
@@ -101,6 +102,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
         const entry = { front: origin + entryX * scale, z: hinge.position.z,
           base, door, hinge, open: false, swing: 1, native: true, doorBounds: addCollider(door) };
         doors.push(entry);
+        if (!unit && !level) marker.entrance = [entry.front, entry.z + 2.6];
         if (demo && unit === 0 && level === 0) showcase = entry;
         const at = furnish('table', u + span - 1.08, base, -1.72, 1.48, .88, .84);
         const index = (buildings.length * 5 + unit * 3 + level * 4) % goods.length;

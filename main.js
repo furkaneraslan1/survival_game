@@ -2014,6 +2014,12 @@ const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has
 function placePlayer() {
   const options = new URLSearchParams(location.search);
   const code = options.get('site');
+  if (code === 'UNI5') {
+    player.position.set(farmSite.x, elevation(farmSite.x, farmSite.z - 5), farmSite.z - 5);
+    player.rotation.y = yaw = Math.PI;
+    pitch = .08;
+    return;
+  }
   if (code === 'PS08' || code === 'PD02') {
     player.position.set(precinct.x - .55, 0, precinct.z + 14);
     player.rotation.y = yaw = 0;
@@ -2022,7 +2028,7 @@ function placePlayer() {
   }
   const parcel = code && mapBuildings.find(b =>
     b.code === code && (b.residence || code === 'ST5' || code === 'ST6'));
-  const site = farmVisits[code] ?? tours[code] ?? (parcel && [parcel.x, parcel.z + 11]);
+  const site = farmVisits[code] ?? tours[code] ?? parcel?.entrance ?? (parcel && [parcel.x, parcel.z + 11]);
   if (Array.isArray(site)) {
     player.position.set(site[0], elevation(site[0], site[1]), site[1]);
     player.rotation.y = yaw = site[2] ?? 0;

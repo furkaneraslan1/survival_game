@@ -21,6 +21,10 @@ The [world and tools catalog](http://127.0.0.1:5173/secim.html?collection=world)
 
 Visit the [police station](http://127.0.0.1:5173/?site=PS08) on the northeast side of North City. The blue **P** marks it on both maps. Enter through either front door, search both chests with **E** and find the interrogation room at the back. Use **Tab** to equip an item, **1** to cycle knives and machetes or **2** to cycle axes. All three new axes cut trees. Village chests rotate through the five tool variants.
 
+Explore the [building library](http://127.0.0.1:5173/binalar.html?lang=en) for playable visits, interior photos, Unity and Sketchfab candidates, and four interior layouts. The 62 locations and variants include rooms and stairs. CT codes identify facades sharing eight floor plans. Use the interaction filter to distinguish scripts, movable components and clips. Picks are saved locally and can be exported as JSON.
+
+The library uses game captures and creator previews. [Candidate credits](public/catalog/buildings/assets.json) list each author, original page and license. Unity packages remain on the Asset Store under their publisher terms. Sketchfab candidates list CC BY or CC0 individually. Check attribution, collisions, material compatibility and frame time before integration. Download size is not a runtime memory estimate.
+
 Browse the [149 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
 
 | [North City](http://127.0.0.1:5173/?site=CT56) | [Blackwood farm](http://127.0.0.1:5173/?site=V7) |

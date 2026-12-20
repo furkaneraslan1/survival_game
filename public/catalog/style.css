@@ -114,7 +114,7 @@ dialog::backdrop { background:#070a09db; backdrop-filter:blur(6px) }
 .access.active,.access.tested { background:#263924; color:var(--leaf) }
 .access.ready { color:#a4d8eb }
 
-#world-link:not([hidden]), #collection { display:block; color:var(--leaf); margin:0 10px 18px; font-weight:700 }
+#buildings-link, #world-link:not([hidden]), #collection { display:block; color:var(--leaf); margin:0 10px 18px; font-weight:700 }
 #world-link::after, #collection::after { content:' ↗' }
 #farm-help { margin:0 0 18px; max-width:84ch }
 .suggestion { margin-top:12px; font-size:14px; color:#e2e6d9 }

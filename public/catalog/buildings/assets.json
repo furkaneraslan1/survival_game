@@ -1,0 +1,753 @@
+[
+  {
+    "code": "UN01",
+    "group": "city",
+    "entry": "inside",
+    "motion": "parts",
+    "source": "Unity",
+    "title": "Free Open Building",
+    "author": "Dr.Bean",
+    "size": 16411472,
+    "version": "2021.3.12",
+    "pipeline": [
+      "standard",
+      "hd",
+      "lightweight",
+      "custom"
+    ],
+    "rating": "4",
+    "reviews": "38",
+    "url": "https://assetstore.unity.com/packages/3d/environments/free-open-building-112907",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/43fe611c-2e07-4dc0-897c-af5d9d4853a1_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/37b59c8e-49ae-41c9-9c43-1e5ba53a3fcf_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/9f2348ce-084e-4f72-a1bd-989dd5559a5c_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/ae3f95cd-a68d-4d3c-9d77-30609cc574c9_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/14649c40-2754-40e2-8d27-337efe2614c9_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "3 kat, 6 daire, 18 oda. LOD ve iki malzeme var. Altı kapının açılmasını ve çarpışmasını test et.",
+      "3 floors, 6 flats and 18 rooms. LOD and two materials. Test all six door swings and collisions."
+    ]
+  },
+  {
+    "code": "UN02",
+    "group": "rural",
+    "entry": "inside",
+    "motion": "script",
+    "source": "Unity",
+    "title": "Furnished Cabin",
+    "author": "Johnny Kasapi",
+    "size": 202111200,
+    "version": "2020.3.21",
+    "pipeline": [],
+    "rating": "5",
+    "reviews": "45",
+    "url": "https://assetstore.unity.com/packages/3d/environments/urban/furnished-cabin-71426",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/803e6c2f-69e6-451b-9ab6-c5a2db681378_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/de8969eb-50d9-4086-9834-41ac3a77fc21_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/446ae928-a3b6-4886-ad65-7b8f3e967b47_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/1373e01b-31f5-4107-a2ca-aca360526546_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/a235fb4e-8d10-4f6e-ae11-54da1823a2f1_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "Mobilyalı ve boş sürüm, kapı ve çekmece betikleri, çarpışma hacimleri. 12 malzemeyi uzaktaki kulübelerde azalt.",
+      "Furnished and empty versions with door and drawer scripts and colliders. Reduce the 12 materials on distant cabins."
+    ]
+  },
+  {
+    "code": "UN03",
+    "group": "rural",
+    "entry": "inside",
+    "motion": "static",
+    "source": "Unity",
+    "title": "Medieval Village - Modular Stylized Poly Pack - Demo",
+    "author": "Nicrom",
+    "size": 4583296,
+    "version": "2021.3.33",
+    "pipeline": [
+      "standard",
+      "hd",
+      "lightweight",
+      "custom"
+    ],
+    "rating": null,
+    "reviews": null,
+    "url": "https://assetstore.unity.com/packages/3d/environments/fantasy/medieval-village-modular-stylized-poly-pack-demo-274109",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/078600e9-caeb-4e4f-8ca0-5e1feb4ef25f_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/62f25ea4-d6d0-427d-962a-8c5743b2e8b2_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/c4fb32ed-eaa3-47ae-b028-f87202a6517a_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/830dcdf1-8725-4468-9fd3-305e279e30fb_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/216b60ee-f830-4a6b-9e05-3d6c4a4f6972_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "İç mekânlı evler, 110 model, basit çarpışma ve LOD. Köyde taş ve ahşap parçaları kullan. Orta Çağ süslerini ayır.",
+      "Interiors, 110 models, simple collisions and LODs. Use the timber and stone parts without medieval decorations."
+    ]
+  },
+  {
+    "code": "UN04",
+    "group": "city",
+    "entry": "kit",
+    "motion": "parts",
+    "source": "Unity",
+    "title": "CITYBUILDER - FREE - Modular Low Poly City Kit",
+    "author": "ForgeWorks",
+    "size": 1753504,
+    "version": "6000.4.2",
+    "pipeline": [
+      "lightweight",
+      "hd",
+      "standard"
+    ],
+    "rating": null,
+    "reviews": null,
+    "url": "https://assetstore.unity.com/packages/3d/environments/urban/citybuilder-free-modular-low-poly-city-kit-414228",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/060ab7eb-0630-46d6-b812-42a84b814efd_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/401d9b05-e1c3-4c46-adc2-621ee77d2164_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/1b2ca6be-2828-4869-8620-2778b85d2ad4_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/175c1a2e-1414-4a21-9f3f-485f5e5ebb72_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/1fc6172d-9dac-4208-b033-2f5e2f9cfbbb_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "50 parça, çift yüzlü duvarlar ve dönebilen kapılar. Tek 1K atlas ve üç malzeme. İçini UN07 ile döşe.",
+      "50 pieces with double-sided walls and swinging doors. One 1K atlas and three materials. Furnish with UN07."
+    ]
+  },
+  {
+    "code": "UN05",
+    "group": "rural",
+    "entry": "kit",
+    "motion": "static",
+    "source": "Unity",
+    "title": "Modular House Pack 1",
+    "author": "Icarous",
+    "size": 475994128,
+    "version": "2021.3.8",
+    "pipeline": [
+      "standard"
+    ],
+    "rating": "4",
+    "reviews": "12",
+    "url": "https://assetstore.unity.com/packages/3d/environments/urban/modular-house-pack-1-236466",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/fff3aad9-0241-43c0-90de-10a095dc89f6_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/aacba129-b762-4b51-a862-7dc10237974d_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/e9283d80-3072-47b3-98f0-97f53108d889_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/a6941d1c-5bc2-456f-a02a-1ca211d7178a_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/4b2ea1a5-a824-4023-9cd3-7a8ae65e7d2c_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "2,5 m modüller, kat ve çatı merdivenleri, sekiz örnek ev. Büyük paketten yalnız gerekli parçaları aktar.",
+      "2.5 m modules, floor and attic stairs, eight example houses. Import only the parts you need."
+    ]
+  },
+  {
+    "code": "UN06",
+    "group": "city",
+    "entry": "kit",
+    "motion": "static",
+    "source": "Unity",
+    "title": "Modular Abandoned Slaughterhouse: Lite",
+    "author": "Mila Shalabai",
+    "size": 97213456,
+    "version": "2017.2.0",
+    "pipeline": [],
+    "rating": "4",
+    "reviews": "58",
+    "url": "https://assetstore.unity.com/packages/3d/environments/urban/modular-abandoned-slaughterhouse-lite-58082",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/c3db56a6-a76f-4c1b-b386-680461dc7731_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/97750913-6115-47fa-bdb0-632c92855ca4_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/1bc5e48d-ffed-4ba3-8126-12f72541d3be_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/4ba7727e-9b66-48f4-980f-089e1c464e2b_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "İç ve dış duvarlar, iki lamba ve 512–1024 px dokular. Eski sürümün Standard malzemelerini kontrol et.",
+      "Interior and exterior walls, two lamps, 512–1024 px textures. Check legacy Standard materials."
+    ]
+  },
+  {
+    "code": "UN07",
+    "group": "rooms",
+    "entry": "inside",
+    "motion": "static",
+    "source": "Unity",
+    "title": "DOLLHOUSE - FREE - Modular Low Poly Interiors: Furniture & Room Kit",
+    "author": "ForgeWorks",
+    "size": 10809520,
+    "version": "6000.4.2",
+    "pipeline": [
+      "lightweight",
+      "hd",
+      "standard"
+    ],
+    "rating": null,
+    "reviews": null,
+    "url": "https://assetstore.unity.com/packages/3d/props/interior/dollhouse-free-modular-low-poly-interiors-furniture-room-kit-411314",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/5f85a026-342f-4400-ad10-0e7680b58d41_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/19b8bbae-8399-4e28-ae3e-09ea5a311f17_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/bb59eb76-53e9-4285-885c-11ccd7af6459_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/6a399209-6401-4a0f-bc50-38e91795f5f7_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/ade80a39-62fe-41af-a1a7-c157e27205ac_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "300 model, 13 döşenmiş oda ve gezilebilir üç daire planı. Üç malzemeli atlası koru. Dolap hareketleri doğrulanmadı.",
+      "300 models, 13 furnished rooms and three walkable apartment layouts. Preserve the three-material palette. Cabinet motion unconfirmed."
+    ]
+  },
+  {
+    "code": "UN08",
+    "group": "rooms",
+    "entry": "kit",
+    "motion": "parts",
+    "source": "Unity",
+    "title": "3D Low-Poly | Modular Household Starter Pack",
+    "author": "JeffamazedDev",
+    "size": 3519392,
+    "version": "6000.3.15",
+    "pipeline": [
+      "lightweight"
+    ],
+    "rating": null,
+    "reviews": null,
+    "url": "https://assetstore.unity.com/packages/3d/props/3d-low-poly-modular-household-starter-pack-390864",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/95f97ed8-fc27-4c6b-9d18-ed24b34b57ac_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/8ed39b07-4934-4ec6-aedc-8037515ee082_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/2dee90e5-7bfe-43eb-b94c-bdaf306cc8f4_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/c8293f51-7448-42b0-a56d-f06701a9e8cb_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/922dae19-362a-4ef7-a89b-0707b78ea910_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "Ayrı parçalar ve ayarlı dönme merkezleri. Üç atlas ve basit çarpışma seçenekleri. Bu projede malzeme dönüşümü gerekebilir.",
+      "Separate moving parts and prepared pivots. Three atlases and simple collider options. Materials may need conversion."
+    ]
+  },
+  {
+    "code": "UN09",
+    "group": "props",
+    "entry": "prop",
+    "motion": "script",
+    "source": "Unity",
+    "title": "Free Wood Door Pack",
+    "author": "Biostart",
+    "size": 104127904,
+    "version": "2021.3.32",
+    "pipeline": [
+      "hd",
+      "standard",
+      "lightweight"
+    ],
+    "rating": "5",
+    "reviews": "8",
+    "url": "https://assetstore.unity.com/packages/3d/props/interior/free-wood-door-pack-280509",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/88c0ee85-bcf4-4532-8d47-3024f657ce20_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/45cdf45f-d1f3-437d-b743-8803a1e31847_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/63c9e9b6-520b-4d6b-8558-ff57889dc10a_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "15 kapı, 105 renkli prefab ve açma betiği. Kapı kanadına ayrı çarpışma ekle. 2K dokuları yakın planda kullan.",
+      "15 doors, 105 prefab variants and a toggle script. Add a leaf collider. Reserve 2K textures for close-ups."
+    ]
+  },
+  {
+    "code": "UN10",
+    "group": "props",
+    "entry": "prop",
+    "motion": "parts",
+    "source": "Unity",
+    "title": "Old Wooden Cabinet",
+    "author": "Tatiana Gladkaya",
+    "size": 18776352,
+    "version": "6000.0.72",
+    "pipeline": [
+      "lightweight"
+    ],
+    "rating": "5",
+    "reviews": "18",
+    "url": "https://assetstore.unity.com/packages/3d/props/furniture/old-wooden-cabinet-106249",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/d4719abf-2fc1-4864-afe3-ac382a7dc1d8_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/ce26ccf3-a179-45cc-a250-c27b93f061a7_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/9c4379d9-be78-4c36-abad-f8e0cec0cfe1_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "Kapak ve çekmeceler bağımsız. Evlerde tek çekmeceyi ganimet alanı yap. URP malzemelerini kontrol et.",
+      "Independent doors and drawers. Use one drawer as a loot container per home. Check URP materials."
+    ]
+  },
+  {
+    "code": "UN11",
+    "group": "rooms",
+    "entry": "prop",
+    "motion": "static",
+    "source": "Unity",
+    "title": "Raw Wooden Furniture Free",
+    "author": "AmbiMesh",
+    "size": 9685760,
+    "version": "2018.4.28",
+    "pipeline": [],
+    "rating": "5",
+    "reviews": "12",
+    "url": "https://assetstore.unity.com/packages/3d/props/furniture/raw-wooden-furniture-free-166329",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/848b8555-cd5a-4b76-bad1-a7d6db1266a2_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/bcbf94dd-9442-49fb-961e-d4fd437efa8f_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/7a6176e3-de7f-4fb2-9e01-c99dd3b2ce37_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/55b3457b-ac76-489d-be01-fed1bb33111d_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "Altı ahşap mobilya. 180 üçgenlik masayı mutfakta tekrarla. Açılabilen çekmece için GL18 ekle.",
+      "Six wooden pieces. Reuse the 180-triangle table in kitchens. Pair with GL18 for moving drawers."
+    ]
+  },
+  {
+    "code": "UN12",
+    "group": "rooms",
+    "entry": "prop",
+    "motion": "static",
+    "source": "Unity",
+    "title": "House Interior - Free",
+    "author": "nappin",
+    "size": 76623568,
+    "version": "2021.3.45",
+    "pipeline": [
+      "standard",
+      "hd",
+      "lightweight",
+      "custom"
+    ],
+    "rating": "5",
+    "reviews": "13",
+    "url": "https://assetstore.unity.com/packages/3d/props/interior/house-interior-free-258782",
+    "images": [
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/3920015e-52ae-4f84-a8a2-0494240e1f68_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/3c3f3f15-586f-44f6-9636-690be9032b13_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/1a0c06c7-5fa0-45fc-9b71-a5954993b395_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/7aafd8be-1dfb-4069-af56-eb874ecfad46_scaled.jpg",
+      "https://assetstorev1-prd-cdn.unity3d.com/package-screenshot/0f33a41a-7fb5-44bc-964e-465d7f54fb09_scaled.jpg"
+    ],
+    "license": "Unity Asset Store",
+    "note": [
+      "Masa, sandalye, yatak ve koltuk. Farklı daire planları için takım halinde kullan. Etkileşim ayrıca kurulmalı.",
+      "Desks, chairs, beds and sofas. Mix sets across flats. Add interaction logic separately."
+    ]
+  },
+  {
+    "code": "GL01",
+    "group": "city",
+    "entry": "inside",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Game Ready City Building - Enter able with UVs",
+    "author": "OmegaRedZA",
+    "size": 42086008,
+    "faces": 4212,
+    "texture": 4096,
+    "likes": 67,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-a7b7c3f33f6a46d38d738aaa277bcced",
+    "license": "CC BY 4.0",
+    "note": [
+      "Yapımcı içeri girildiğini belirtiyor. İki UV kanalı var. Unity için 4K dokuları küçült ve giriş genişliğini ölç.",
+      "Creator reports entry and two UV channels. Reduce 4K maps and measure entrance clearance in Unity."
+    ]
+  },
+  {
+    "code": "GL02",
+    "group": "city",
+    "entry": "inside",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Enterable Panel House",
+    "author": "C01L3D",
+    "size": 46340244,
+    "faces": 18527,
+    "texture": 2048,
+    "likes": 376,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-22a08dc43c1c4888ad8d33b7d2e69e81",
+    "license": "CC BY 4.0",
+    "note": [
+      "Panel apartman. Yapımcı kapı ve eşyanın ayrıca eklenmesini istiyor. UN09 ve UN07 ile eşleştir.",
+      "Walkable panel block. The creator leaves doors and furnishings to the developer. Pair UN09 with UN07."
+    ]
+  },
+  {
+    "code": "GL03",
+    "group": "city",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Lowpoly Gas Station",
+    "author": "AspectStudios",
+    "size": 3814368,
+    "faces": 31370,
+    "texture": 1024,
+    "likes": 219,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-02a11319cb744999adddd7236a46bf8e",
+    "license": "CC BY 4.0",
+    "note": [
+      "Benzinlikte basit iç mekân var. Kasaya ulaşımı ve cam çarpışmasını doğrula. Rafları GL13 ile çeşitlendir.",
+      "Gas station with a simple interior. Check counter access and glass collision. Vary shelves with GL13."
+    ]
+  },
+  {
+    "code": "GL04",
+    "group": "city",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Warehouse",
+    "author": "vikista",
+    "size": 27260192,
+    "faces": 6197,
+    "texture": 4096,
+    "likes": 9,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-2f77f1aa11b0499aa1ac73dc3fa2bea2",
+    "license": "CC BY 4.0",
+    "note": [
+      "İçi boş depo, 4K dokular. Giriş boyutunu doğrula, 1K atlasla dene. Raflar arasında bisiklet geçişi bırak.",
+      "Empty warehouse with 4K maps. Verify entry and try a 1K atlas. Leave bicycle clearance between shelves."
+    ]
+  },
+  {
+    "code": "GL05",
+    "group": "rural",
+    "entry": "inside",
+    "motion": "parts",
+    "source": "Sketchfab",
+    "title": "Stylized Wood House With Interior",
+    "author": "Pedro de Santi",
+    "size": 16851036,
+    "faces": 9660,
+    "texture": 1024,
+    "likes": 90,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-54a354947aad4696a45a408f3438fe6b",
+    "license": "CC BY 4.0",
+    "note": [
+      "Üç kat, açılabilir pencere ve kapılar. Tek tek tahta parçalarını birleştirirken kanatları bağımsız tut.",
+      "Three floors with movable windows and doors. Merge fixed planks without merging hinged parts."
+    ]
+  },
+  {
+    "code": "GL06",
+    "group": "rural",
+    "entry": "kit",
+    "motion": "parts",
+    "source": "Sketchfab",
+    "title": "Modular Kit (Horror House)V2 Update",
+    "author": "Pieter Ferreira",
+    "size": 7440616,
+    "faces": 10587,
+    "texture": 2048,
+    "likes": 336,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-95ff4d6976954485bc1b2add71eecdeb",
+    "license": "CC BY 4.0",
+    "note": [
+      "62 parçalı korku evi kiti, tek malzeme, hareketli kapı ve pencere. Örnek yarım evden tam plan oluştur.",
+      "62-piece horror kit, one material and movable doors and windows. Complete the supplied half-house."
+    ]
+  },
+  {
+    "code": "GL07",
+    "group": "rural",
+    "entry": "inside",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Medieval Medium House Interior",
+    "author": "AnyRPG",
+    "size": 3272168,
+    "faces": 10433,
+    "texture": 1024,
+    "likes": 33,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-31967bf593d441958631bd41f8429e95",
+    "license": "CC BY 4.0",
+    "note": [
+      "Gezilebilir modüler ev, kat ve merdivenler. Ahşap kısmı koru, basamakları tek eğimli çarpışmayla dene.",
+      "Walkable modular house with floors and stairs. Retain the timber parts and test a ramp collider on stairs."
+    ]
+  },
+  {
+    "code": "GL08",
+    "group": "rural",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "House with interior",
+    "author": "vikista",
+    "size": 9424796,
+    "faces": 8162,
+    "texture": 1024,
+    "likes": 145,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-91fdc865f0c84c1ca1273be9a7e36c46",
+    "license": "CC BY 4.0",
+    "note": [
+      "İç mekânlı kır evi. Kapı boşluğu ve kamera mesafesini doğrula. Girişe GL17 ekle.",
+      "House with interior. Verify the opening and camera distance. Add GL17 at the entrance."
+    ]
+  },
+  {
+    "code": "GL09",
+    "group": "rural",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Realistic House (With Interior)",
+    "author": "Blender Studio™",
+    "size": 26092208,
+    "faces": 77500,
+    "texture": 2048,
+    "likes": 78,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-c57c2019e5c84e1a8cd0c37c5b87b7ec",
+    "license": "CC BY 4.0",
+    "note": [
+      "Tam iç plan. Yüksek geometri maliyeti nedeniyle tek özel konutta dene. Uzak görünüm için LOD üret.",
+      "Full interior layout. Trial it as one landmark house because of its geometry cost. Build a distant LOD."
+    ]
+  },
+  {
+    "code": "GL10",
+    "group": "rural",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Modern house with interior",
+    "author": "vikista",
+    "size": 14962340,
+    "faces": 3920,
+    "texture": 4096,
+    "likes": 50,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-1f1a5eb3dfc54ae9bc72cffabea4802e",
+    "license": "CC BY 4.0",
+    "note": [
+      "Modern ev, düşük geometri ve büyük dokular. Mutfak ile salonu ayrı yükle ve 4K haritaları küçült.",
+      "Modern house with light geometry and large textures. Stream kitchen and lounge separately and reduce the 4K maps."
+    ]
+  },
+  {
+    "code": "GL11",
+    "group": "rural",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "House With Interior (Lowpoly)",
+    "author": "ANTISEMITIC",
+    "size": 4023564,
+    "faces": 599,
+    "texture": 2048,
+    "likes": 19,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-8caa69718e4943b1aa957795f77fdd52",
+    "license": "CC BY 4.0",
+    "note": [
+      "Döşenmiş açık plan. Mobilya ve duvarların ayrı seçilebildiğini doğrula.",
+      "Furnished open plan. Verify separate furniture and wall meshes."
+    ]
+  },
+  {
+    "code": "GL12",
+    "group": "rooms",
+    "entry": "kit",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "[Free] Modular Interior Walls",
+    "author": "SimplePolygon",
+    "size": 65176,
+    "faces": 742,
+    "texture": 0,
+    "likes": 46,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-6cab5ac3a6f44ae6b26eb07596b85c6a",
+    "license": "CC BY 4.0",
+    "note": [
+      "Kapı ve pencere açıklıklı modüler duvarlar. Önce oda planını kur, sonra kapıyı UN09 ile eşleştir.",
+      "Modular walls with door and window openings. Block out the rooms before adding UN09."
+    ]
+  },
+  {
+    "code": "GL13",
+    "group": "rooms",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "[FREE] Simple Storefront Interior Pack",
+    "author": "99.Miles",
+    "size": 3181920,
+    "faces": 4777,
+    "texture": 2048,
+    "likes": 1604,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-348da01c195d46eca29e478e98aab16c",
+    "license": "CC BY 4.0",
+    "note": [
+      "Tek 2K dokulu mağaza içleri. Vitrin arkasındaki derinliği kontrol et. Geçişe uygun olmayanları dekor olarak ayır.",
+      "Storefront interiors on one 2K map. Check depth behind each window. Reserve shallow units for set dressing."
+    ]
+  },
+  {
+    "code": "GL14",
+    "group": "rooms",
+    "entry": "room",
+    "motion": "static",
+    "source": "Sketchfab",
+    "title": "Barn Indoors",
+    "author": "JuanCarlo115",
+    "size": 397580,
+    "faces": 7440,
+    "texture": 0,
+    "likes": 4,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-7f1a6277a73d480683fcfd32e69252fe",
+    "license": "CC BY 4.0",
+    "note": [
+      "Ahır içi. Dış kabuk ve kapıyı ayrıca kur. Bir yanda çalışma tezgâhı, diğer yanda depolama kullan.",
+      "Barn interior. Add an exterior shell and door. Put work space on one side and storage on the other."
+    ]
+  },
+  {
+    "code": "GL15",
+    "group": "props",
+    "entry": "prop",
+    "motion": "clip",
+    "source": "Sketchfab",
+    "title": "Old Doors, Low poly, Animated",
+    "author": "Fred Beckhusen",
+    "size": 962228,
+    "faces": 4638,
+    "texture": 512,
+    "likes": 159,
+    "animations": 1,
+    "url": "https://sketchfab.com/3d-models/none-33b360aa6f76445c99b66300ee12e04f",
+    "license": "CC BY 4.0",
+    "note": [
+      "Üç eski kapı, tek animasyon kaydı. Her kanadın bağımsız hareketini ve kapanırken çarpışmasını dene.",
+      "Three old doors with one animation clip. Test independent leaves and closing collision."
+    ]
+  },
+  {
+    "code": "GL16",
+    "group": "props",
+    "entry": "prop",
+    "motion": "clip",
+    "source": "Sketchfab",
+    "title": "lowpoly animated doors (Blender file)",
+    "author": "n-malmberg",
+    "size": 8681948,
+    "faces": 696,
+    "texture": 2048,
+    "likes": 21,
+    "animations": 1,
+    "url": "https://sketchfab.com/3d-models/none-58a65be7345348ada5f7f02374fdbefb",
+    "license": "CC BY 4.0",
+    "note": [
+      "Düşük üçgenli hareketli kapı. Klip yönünü, menteşeyi ve tersine oynatmayı kontrol et.",
+      "Animated low-poly door. Check playback direction, pivot and reverse playback."
+    ]
+  },
+  {
+    "code": "GL17",
+    "group": "props",
+    "entry": "prop",
+    "motion": "parts",
+    "source": "Sketchfab",
+    "title": "Cabinet_old",
+    "author": "Shintokin",
+    "size": 14776344,
+    "faces": 5483,
+    "texture": 2048,
+    "likes": 191,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-72547b6168e446c4b779eaf4442e11d4",
+    "license": "CC BY 4.0",
+    "note": [
+      "Eski dolapta ayrı kapaklar ve çekmeceler var. Bir çekmeceyi kilitli, diğerini aranabilir yap.",
+      "Old cabinet with separate doors and drawers. Lock one drawer and make another searchable."
+    ]
+  },
+  {
+    "code": "GL18",
+    "group": "props",
+    "entry": "prop",
+    "motion": "parts",
+    "source": "Sketchfab",
+    "title": "Drawer Cabinet",
+    "author": "Esther3D",
+    "size": 1998092,
+    "faces": 1087,
+    "texture": 1024,
+    "likes": 3,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-db0d1a1cf4914cd29e9bc75827cf29ad",
+    "license": "CC BY 4.0",
+    "note": [
+      "Üç açılabilir çekmece. Yalnız açık çekmecenin içeriğini göster. Küçük evler için uygun.",
+      "Three movable drawers. Reveal contents only while open. Suitable for compact houses."
+    ]
+  },
+  {
+    "code": "GL19",
+    "group": "props",
+    "entry": "prop",
+    "motion": "parts",
+    "source": "Sketchfab",
+    "title": "Living Room Cabinet",
+    "author": "puzzling.cg",
+    "size": 230740,
+    "faces": 6552,
+    "texture": 0,
+    "likes": 9,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-14cbdba9e147406c9eb0913f5f49412c",
+    "license": "CC BY 4.0",
+    "note": [
+      "Kapaklı salon dolabı. UV ve doku yok. Düz renkli ortak malzemeyle kullan.",
+      "Living room cabinet with movable doors. No UVs or textures. Use shared flat colors."
+    ]
+  },
+  {
+    "code": "GL20",
+    "group": "props",
+    "entry": "prop",
+    "motion": "parts",
+    "source": "Sketchfab",
+    "title": "Antique wooden desk",
+    "author": "Lorenzo Drago",
+    "size": 44940208,
+    "faces": 3698,
+    "texture": 4096,
+    "likes": 588,
+    "animations": 0,
+    "url": "https://sketchfab.com/3d-models/none-67cc4558a0e74bb6be61a1af1eb13b66",
+    "license": "CC BY 4.0",
+    "note": [
+      "Yan çekmeceleri açılabilen masa. Sorgu odası için 4K dokuları küçült ve çekmece hareketini sınırla.",
+      "Desk with movable side drawers. Reduce 4K maps and constrain drawer travel for an interview room."
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import { place } from './buildings/places.js';
 const $ = id => document.getElementById(id);
 const [archive, parts, selection, motions, world] = await Promise.all(['models', 'parts', 'selection', 'motions/clips', 'world/index'].map(name =>
   fetch('./catalog/' + name + '.json').then(response => response.json())));
@@ -17,6 +18,7 @@ const statuses = {
   backup: ['Yedek', 'Fallback'], local: ['Yerel paket', 'Local pack']
 };
 const labels = {
+  buildings: ['Girilebilir yapılar ↗', 'Enterable buildings ↗'],
   animationsPage: ['Animasyonlar ↗', 'Animations ↗'],
   brand: ['SON NÖBET', 'LAST WATCH'], library: ['Koleksiyon', 'Collection'], mine: ['Seçtiklerim', 'My picks'],
   archive: ['Tüm adaylar', 'All candidates'], play: ['Oyna', 'Play'], shelters: ['Barınaklar', 'Shelters'],
@@ -38,7 +40,7 @@ const t = value => Array.isArray(value) ? value[lang] : value;
 const label = id => t(labels[id]);
 const category = { FBV: 'homes', MYSUG: 'below', ZK: 'people', D: 'nature', T: 'vehicle', WEL: 'loot', ICP: 'props' };
 const models = archive.models.filter(m => archive.project.includes(m.code) || m.code === 'Z2').map(m => ({
-  ...m, group: Object.entries(category).find(([letters]) => letters.includes(m.code[0]))[1],
+  ...place(m), group: Object.entries(category).find(([letters]) => letters.includes(m.code[0]))[1],
   status: m.code === 'Z2' ? 'past' : m.status === 'ready' ? 'preview' : m.status,
   image: './catalog/images/' + m.code + '.webp'
 }));
@@ -46,7 +48,7 @@ for (const m of world.models.filter(m => selection.includes(m.code))) {
   const group = m.texture ? 'texture' : m.group === 'PS' ? 'city' : m.group === 'PD' ? 'below' : 'loot';
   models.push({ ...m, group, image: m.cover });
 }
-for (const entry of parts) models.push({ ...entry, image: './catalog/used/' + entry.code + '.webp' });
+for (const entry of parts) models.push({ ...place(entry), image: './catalog/used/' + entry.code + '.webp' });
 for (const m of motions.filter(m => selection.includes(m.code))) {
   models.push({ code: m.code, title: m.title, group: 'people', status: 'active', motion: true,
     image: './catalog/motions/' + m.code + '-still.webp' });

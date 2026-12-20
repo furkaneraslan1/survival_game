@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23c7ea83'/%3E%3Cpath fill='%23141916' d='M7 31 14 20h-3l8-13 8 13h-3l8 11h-11v6h-4v-6Z'/%3E%3C/svg%3E">
+  <title>Son Nöbet · Yapı kütüphanesi</title>
+  <link rel="stylesheet" href="./catalog/style.css">
+  <link rel="stylesheet" href="./catalog/buildings/library.css">
+  <script type="module" src="./catalog/buildings/library.js"></script>
+</head>
+<body>
+  <header>
+    <a href="./" class="brand">SON NÖBET</a>
+    <nav><button id="library" data-i="library"></button><button id="selection"><span data-i="mine"></span> <b id="counter"></b></button></nav>
+    <button id="lang">EN</button><a class="play" href="./" data-i="play"></a>
+  </header>
+  <main>
+    <aside>
+      <h2 data-i="filter"></h2><div id="categories"></div>
+      <div class="links"><a href="./secim.html" data-i="archive"></a><a href="./koleksiyon.html?group=current" data-i="map"></a></div>
+    </aside>
+    <section>
+      <div class="title"><h1 id="heading"></h1><span id="count"></span></div>
+      <p id="help"></p>
+      <div id="access"></div>
+      <div class="controls">
+        <label class="search"><input type="search" id="query"></label>
+        <select id="interaction"></select><select id="sort"></select>
+        <button id="reset" data-i="reset"></button>
+      </div>
+      <div id="gallery"></div>
+      <p id="empty" hidden data-i="empty"></p>
+      <p class="info" data-i="credit"></p>
+    </section>
+  </main>
+  <footer>
+    <div id="stack"></div><button id="view"></button>
+    <button id="download" data-i="download"></button><button id="copy" class="primary" data-i="copy"></button>
+  </footer>
+  <dialog id="dialog"><button id="close">×</button><div id="content"></div></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

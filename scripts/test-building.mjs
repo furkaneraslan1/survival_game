@@ -151,6 +151,20 @@ async function scenario() {
     for (let i = 0; i < count; i++) moveOnGround(p, step);
     check(Math.hypot(p.x-x, p.z-z)<.02 && !airborne, label + ' at ' + p.toArray());
   };
+  for (const h of shelters) {
+    stand(h.x, 0, h.z + 9);
+    walkTo(h.x, h.z + 6.5, 'Hut ' + h.style);
+  }
+  for (const shop of mapBuildings.filter(b => ['ST5', 'ST6'].includes(b.code))) {
+    stand(shop.x, 0, shop.z + 7);
+    walkTo(shop.x, shop.z + 5, shop.code);
+  }
+  setDoor(pilot.door, true);
+  stand(pilot.x, 0, pilot.z + 9);
+  walkTo(pilot.x, pilot.z + 7, 'ST7');
+  setDoor(pilot.door, false);
+  stand(farmSite.x, 0, farmSite.z - 3);
+  walkTo(farmSite.x, farmSite.z + 3, 'UNI5');
   const px = precinct.x, pz = precinct.z;
   stand(px - .55, 0, pz + 12);
   await updateModels(player.position);
@@ -386,6 +400,11 @@ async function scenario() {
   const selected = picks.filter(code => code.startsWith('CT'));
   check(facades.size === selected.length && selected.every(code => facades.has(code)), 'Exact city frontage selection');
   check(mapBuildings.filter(b => b.residence).length === 48 && mapBuildings.includes(precinct), 'Residential blocks and precinct allocated');
+  for (const block of mapBuildings.filter(b => b.residence)) {
+    const [x, z] = block.entrance;
+    stand(x, 0, z);
+    walkTo(x, z - 1.6, 'Approach ' + block.code);
+  }
   for (const door of cityDoors) {
     const { front, z, base } = door;
     const coords = [front, z, base].join(', ');
@@ -515,6 +534,38 @@ try {
   assert.equal(await page.locator('#gallery article').count(), 13);
   await page.locator('#SO01 .cover').click();
   assert.match(await page.locator('#content').innerText(), /Poly Haven.*CC0/);
+  assert.deepEqual(errors, []);
+  await page.keyboard.press('Escape');
+  await page.locator('#buildings-link').click();
+  await page.locator('#CT07').waitFor();
+  const cards = page.locator('#gallery article');
+  assert.equal(await cards.count(), 62);
+  assert.equal(await page.locator('#gallery a[href^="./?"]').count(), 62);
+  await page.selectOption('#interaction', 'photo');
+  await page.reload();
+  await page.locator('#CT07').waitFor();
+  assert.equal(await cards.count(), 25);
+  await page.click('#CT07 .cover');
+  assert.equal(await page.locator('.thumbs img').count(), 2);
+  await page.click('#close');
+  for (const [type, count] of [['unity', 12], ['glb', 20], ['archive', 11], ['live', 62]]) {
+    await page.goto(new URL('/binalar.html?view=' + type, page.url()).href);
+    await cards.first().waitFor();
+    assert.equal(await cards.count(), count);
+    await page.locator('#gallery img').evaluateAll(images => Promise.all(images.map(img => {
+      img.loading = 'eager';
+      return img.decode();
+    })));
+  }
+  await page.fill('#query', 'UNI5');
+  assert.equal(await cards.count(), 1);
+  await page.click('#categories button:nth-child(4)');
+  await page.click('#ID01 .pick');
+  await page.reload();
+  await page.click('#view');
+  assert.equal(await cards.count(), 3);
+  await page.click('#lang');
+  assert.equal(await page.locator('#heading').innerText(), 'My picks');
   assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {
