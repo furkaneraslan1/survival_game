@@ -1,3 +1,4 @@
+import { drawCreek } from './creek.js';
 import { stations, stationAt, central, centralLength, platformOffset, trackHalf, railStairs } from './metro.js';
 import { clearings, roads } from './landscape.js';
 import { bunker, inBunker } from './sites.js';
@@ -90,6 +91,7 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
         ctx.arc(tree.x, tree.z, radius, 0, Math.PI * 2);
       }
       ctx.fill();
+      if (x > -80 && x < 120 && z > 50 && z < 450) drawCreek(ctx);
       ctx.strokeStyle = '#a09979';
       for (const { path, width } of routes) {
         ctx.lineWidth = width;

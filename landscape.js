@@ -1,3 +1,4 @@
+import { addCreek, creekDepth, creekWidth, creekX } from './creek.js';
 import { stations } from './metro.js';
 import { nearSites, northGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
@@ -151,6 +152,8 @@ export const ruinLots = [
 export const marketSquare = { x: 18, z: -4, width: 16, depth: 13 };
 
 export function elevation(x, z) {
+  const depth = creekDepth(x, z);
+  if (depth) return -depth;
   const main = THREE.MathUtils.smoothstep(Math.abs(x - roadCenter(z)), 28, 85);
   const district = THREE.MathUtils.smoothstep(Math.abs(x - districtCenter(Math.sign(x), z)), 27, 65);
   let grade = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - city.halfWidth, Math.abs(z - city.z) - city.halfDepth), 10, 56);
@@ -208,6 +211,7 @@ export function surface(color, detail = 'grain', repeat = 1) {
 }
 
 export function addLandscape(scene, assets, templates) {
+  let updateCreek;
   const grass = templates ? new THREE.MeshStandardMaterial({ roughness: .95 }) : surface('#939871', 'soil', 36);
   grass.vertexColors = true;
   let roadSurface;
@@ -230,6 +234,7 @@ export function addLandscape(scene, assets, templates) {
     litter.wrapS = litter.wrapT = THREE.RepeatWrapping;
     litter.colorSpace = THREE.SRGBColorSpace;
     litter.anisotropy = 4;
+    updateCreek = addCreek(scene, grass.normalMap);
     const roadNormal = grass.normalMap.clone();
     roadNormal.repeat.set(1, 1);
     roadSurface = new THREE.MeshStandardMaterial({
@@ -259,7 +264,9 @@ export function addLandscape(scene, assets, templates) {
   // Shared edge coordinates and slope normals prevent seams between culled tiles.
   const terrain = new Map();
   function terrainTile(row, col) {
-    const land = new THREE.PlaneGeometry(150, 150, 60, 60).rotateX(-Math.PI / 2);
+    // Refine only the three tiles along the creek. Keep stair cuts on the original grid.
+    const steps = col === 0 && row >= 0 && row <= 2 ? 120 : 60;
+    const land = new THREE.PlaneGeometry(150, 150, steps, steps).rotateX(-Math.PI / 2);
     land.translate((col + .5) * 150, 0, (row + .5) * 150);
     const { position, normal } = land.attributes;
     const colors = [];
@@ -271,6 +278,7 @@ export function addLandscape(scene, assets, templates) {
       const patch = .5 + .23 * Math.sin(x * .053 + z * .071) + .21 * Math.cos(z * .115 - x * .085);
       const dry = THREE.MathUtils.smoothstep(Math.sin(x * .035 - z * .067), .05, .93);
       shade.copy(meadow).lerp(scrub, patch).lerp(dryGrass, dry * .75);
+      shade.multiplyScalar(1 - .78 * THREE.MathUtils.smoothstep(-position.getY(i), 0, .26));
       colors.push(shade.r, shade.g, shade.b);
     }
     // Remove complete grid cells only where actual descending stairs replace the soil.
@@ -280,7 +288,7 @@ export function addLandscape(scene, assets, templates) {
       const indices = [];
       for (let i = 0; i < land.index.count; i += 6) {
         const a = land.index.getX(i);
-        const cx = position.getX(a) + 1.25, cz = position.getZ(a) + 1.25;
+        const cx = position.getX(a) + 75 / steps, cz = position.getZ(a) + 75 / steps;
         if (stairwell(cx, cz) || entrances.some(s => Math.abs(cx - s.x) < 3 && cz > s.z - 3.25 && cz < s.z + 6.25)) continue;
         for (let j = 0; j < 6; j++) indices.push(land.index.getX(i + j));
       }
@@ -408,12 +416,13 @@ export function addLandscape(scene, assets, templates) {
     } while (nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || nearHomes(x, z) || insideFarm(x, z, 3) || !roadClearance(x, z, 4) || treesNear(x, z, 3.2).length);
     const y = elevation(x, z);
     const size = .66 + random() * .62;
+    const patch = Math.sin(x / 21) * Math.cos(z / 17);
+    const kind = random() < (z > 140 ? .35 : .56) + patch * .32 ? 2 : i % 2;
+    if (y < -.015 || Math.hypot(x - (creekX(237) - 6.5), z - 237) < 1.5) continue;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
     if (!treeCells.has(cell)) treeCells.set(cell, []);
     const tree = { x, y, z, size, hits: 0 };
     treeCells.get(cell).push(tree);
-    const patch = Math.sin(x / 21) * Math.cos(z / 17);
-    const kind = random() < (z > 140 ? .35 : .56) + patch * .32 ? 2 : i % 2;
     const region = (Math.floor(x / 80) * 100 + Math.floor(z / 80)) * 3 + kind;
     tree.kind = kind;
     tree.species = kind === 2 ? 2 + (i % 3) : kind;
@@ -470,7 +479,7 @@ export function addLandscape(scene, assets, templates) {
         } else {
           x = (random() - .5) * 2 * worldLimit;
         }
-      } while (nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
+      } while (creekDepth(x, z) > .07 || nearSites(x, z) || nearOutpost(x, z) || nearShelter(x, z) || inClearing(x, z) || insideFarm(x, z) || insideLot(x, z) || (!grass && nearHomes(x, z)) || !roadClearance(x, z, .85));
       const size = .28 + random() * .85;
       transform.position.set(x, elevation(x, z) - .04, z);
       transform.rotation.set(0, random() * Math.PI, 0);
@@ -480,6 +489,25 @@ export function addLandscape(scene, assets, templates) {
       const key = Math.floor(x / 72) + ':' + Math.floor(z / 72);
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push({ matrix: transform.matrix.clone(), shade: .7 + random() * .3 });
+    }
+    // Batch shoreline clusters into the same visibility cells as the forest.
+    if (grass || name === 'Rocks') {
+      for (let i = 0; i < 106; i++) {
+        const center = 144 + random() * 211;
+        const side = random() < .5 ? -1 : 1;
+        for (let j = 0; j < (grass ? 8 : 4); j++) {
+          const z = center + random() * 3;
+          const x = creekX(z) + side * (creekWidth(z) + random() * 1.65 - (grass ? .12 : 1.05));
+          const size = .2 + random() * (grass ? .67 : .36);
+          transform.position.set(x, elevation(x, z) - .06, z);
+          transform.rotation.y = random() * Math.PI;
+          transform.scale.set(size, size * (grass ? 1.7 : .56), size * .74);
+          transform.updateMatrix();
+          const key = '0:' + Math.floor(z / 72);
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key).push({ matrix: transform.matrix.clone(), shade: (grass ? .68 : .18) + random() * .23 });
+        }
+      }
     }
     for (const [key, instances] of cells) {
       const mesh = new THREE.InstancedMesh(geometry, material, instances.length);
@@ -611,7 +639,7 @@ export function addLandscape(scene, assets, templates) {
       if (tree) mesh.castShadow = distanceSq < (55 + mesh.boundingSphere.radius) ** 2;
     }
   }
-  return { trees, treesNear, cutTree, advanceFelling, clearPlot, resetTrees, updateDetail };
+  return { updateCreek, trees, treesNear, cutTree, advanceFelling, clearPlot, resetTrees, updateDetail };
 }
 
 function addFieldRows(scene) {

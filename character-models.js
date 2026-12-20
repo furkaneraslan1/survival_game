@@ -167,7 +167,7 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
   const gait = ['Walk', 'Run', 'Sprint'].includes(name);
   const previousGait = ['Walk', 'Run', 'Sprint'].includes(rig.name);
   const phase = gait && previousGait ? rig.active.time / rig.active.getClip().duration : 0;
-  const blend = gait && previousGait ? .19 : once ? .075 : .14;
+  const blend = gait && previousGait ? .16 : once || rig.name === 'Land' ? .075 : .14;
   if (!cycling && rig.active !== action) rig.active?.fadeOut(blend);
   action.reset().setEffectiveWeight(1).setEffectiveTimeScale(speed);
   action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
@@ -183,12 +183,15 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
 export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0, speed = 0) {
   const rig = actor.userData.characterRig;
   if (!rig) return false;
-  const flight = (airborne || landing > 0) && rig.clips.has('Jump');
+  // Blend back to the stride early when landing at speed.
+  const recover = speed > 2 && landing > 0 && landing < .13;
+  const flight = (airborne || (landing > 0 && !recover)) && rig.clips.has('Jump');
+  if (recover && rig.name === 'Land') rig.oneShot = false;
   if (flight && (!rig.oneShot || rig.name === 'Jump' || rig.name === 'Land' || !rig.active.isRunning())) {
     if (airborne) {
       if (rig.name !== 'Jump' || !rig.active.isRunning()) playCharacterClip(actor, 'Fall');
     } else if (rig.name !== 'Land') {
-      playCharacterClip(actor, 'Land', true, rig.clips.get('Land').duration / .24);
+      playCharacterClip(actor, 'Land', true, rig.clips.get('Land').duration / (speed > 2 ? .16 : .24));
     }
   } else if (moving && speed && rig.clips.has('Sprint') && (!rig.oneShot || !rig.active.isRunning())) {
     // Measured stance speeds of the retargeted clips in metres per second.
@@ -301,7 +304,45 @@ export function poseMovement(actor, dt, speed, velocity, airborne, verticalSpeed
   const lateral = velocity.x * Math.cos(actor.rotation.y) - velocity.z * Math.sin(actor.rotation.y);
   rig.bank = THREE.MathUtils.damp(rig.bank, THREE.MathUtils.clamp(lateral * .07, -.19, .19), 9, dt);
   rig.lift = THREE.MathUtils.damp(rig.lift, airborne ? 1 : 0, 17, dt);
+  const running = rig.name === 'Run' || rig.name === 'Sprint';
+  const drive = running ? THREE.MathUtils.smoothstep(speed, 2, 6.2) : 0;
+  rig.drive = THREE.MathUtils.damp(rig.drive ?? 0, drive, 12, dt);
+  const cycle = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
+  if (rig.drive > .001) {
+    // Counter-rotate the chest and head as weight passes from foot to foot.
+    const twist = Math.sin(cycle) * rig.drive;
+    rig.spine.rotateX(.15 * rig.drive);
+    rig.spine.rotateY(.105 * twist);
+    rig.head?.rotateX(-.09 * rig.drive);
+    rig.head?.rotateY(-.07 * twist);
+    if (running) {
+      rig.left.upperArm?.rotateX(.16 * twist);
+      rig.upperArm?.rotateX(-.16 * twist);
+    }
+  }
   if (rig.clips.has('Jump')) {
+    // Tuck on ascent, then extend before contact. Running jumps lead with one knee.
+    const tuck = rig.lift * THREE.MathUtils.smoothstep(verticalSpeed, -5, 1);
+    const reach = THREE.MathUtils.smoothstep(speed, 1, 5);
+    if (tuck > .001 && (rig.name === 'Jump' || rig.name === 'Fall')) {
+      rig.spine.rotateX(.16 * tuck);
+      rig.head?.rotateX(-.11 * tuck);
+      for (let i = 0; i < 2; i++) {
+        const { hip, knee, ankle } = rig.legs[i];
+        if (!hip || !knee || !ankle) continue;
+        const side = i ? 1 : -1;
+        footGoal.set(side * .16, .44 - side * reach * .09, .12 + side * reach * .35);
+        actor.localToWorld(footGoal);
+        pole.set(0, 0, -1).applyQuaternion(actor.quaternion);
+        solveLimb(hip, knee, ankle, footGoal, tuck * .76);
+        const arm = i ? rig : rig.left;
+        if (!arm.upperArm || !arm.forearm || !arm.hand) continue;
+        desiredHand.set(side * (.52 - .24 * reach), 1.25 + side * .19 * reach, -.17 - side * .36 * reach);
+        actor.localToWorld(desiredHand);
+        pole.set(side * .38, -.75, 1).applyQuaternion(actor.quaternion);
+        solveLimb(arm.upperArm, arm.forearm, arm.hand, desiredHand, tuck * .89);
+      }
+    }
     rig.suit.position.y = rig.restHeight ?? 0;
     rig.suit.rotation.z = rig.bank;
     rig.head?.rotateZ(-.5 * rig.bank);
@@ -309,7 +350,6 @@ export function poseMovement(actor, dt, speed, velocity, airborne, verticalSpeed
   }
   const compress = Math.sin(Math.PI * landing / .24);
   const stride = rig.name === 'Walk' || rig.name === 'Run' ? Math.min(1, speed / 2) : 0;
-  const cycle = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
   rig.suit.rotation.z = rig.bank + Math.sin(cycle) * .023 * stride;
   rig.suit.position.y = (rig.restHeight ?? 0) - compress * .14;
   rig.spine.rotateX(.12 * rig.lift + .27 * compress + stride * speed * .012);

@@ -1,3 +1,4 @@
+import { drawCreek } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { t } from './language.js';
 
@@ -65,6 +66,7 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
     ctx.lineTo(size - margin, line);
     ctx.stroke();
   }
+  drawCreek(ctx, toMap);
   ctx.lineCap = 'round';
   for (const { points, width } of roads) {
     ctx.beginPath();

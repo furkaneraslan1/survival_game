@@ -54,7 +54,11 @@ The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) 
 
 ## Gameplay
 
-![Blackwood forest in the browser](assets/blackwood-preview.webp)
+[Start beside Blackwood Creek](http://127.0.0.1:5173/?creek) east of the southern road. The blue line on the map and minimap follows the channel. You can wade across, but deeper water slows you down.
+
+| Blackwood forest | Creek bank |
+| --- | --- |
+| ![Blackwood forest in the browser](assets/blackwood-preview.webp) | ![Blackwood Creek](assets/creek.webp) |
 
 | Forest shelter | Underground storeroom |
 | --- | --- |

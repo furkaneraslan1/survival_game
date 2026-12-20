@@ -1,3 +1,4 @@
+import { creekDepth, creekX, waterLevel } from './creek.js';
 import { addMetro, metroAction, metroFloor, metroStair, platformOffset, platformY, showPlatform, stations, underground } from './metro.js';
 import { addLookout, siteInfected } from './site-characters.js';
 import { addSites, bunker as bunkerRoom, bunkerAction, inBunker, insideSites, loadingHeight, tours, useBunker } from './sites.js';
@@ -863,7 +864,8 @@ function jump() {
   vitals.stamina -= 12;
   launchHeight = player.position.y;
   verticalSpeed = 7.15;
-  playCharacterClip(player, 'Jump', true);
+  const takeoff = player.userData.characterRig?.clips.get('Jump');
+  if (takeoff) playCharacterClip(player, 'Jump', true, takeoff.duration / (verticalSpeed / 20));
   airborne = true;
   landing = 0;
 }
@@ -1463,7 +1465,7 @@ function buildSite(type) {
   let issue = '';
   if (inBunker(cx, cz, player.position.y) || underground(player.position) || structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
-      (!level && terrain - Math.min(...heights) > .4) || level >= maxLevels || airborne ||
+      (!level && (terrain - Math.min(...heights) > .4 || heights.some(y => y < waterLevel))) || level >= maxLevels || airborne ||
       (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1)) || (Math.abs(offsetX) < 1.5 && Math.abs(offsetZ) < 1.5))) ||
       (type === 'floor' && (structures.has(tileKey('stairs', column, row, level - 1)) ||
@@ -1656,6 +1658,13 @@ function placePlayer() {
     player.rotation.y = yaw = 0;
     pitch = .18;
     if (!infectedDemo) updateWood(150);
+    return;
+  }
+  if (options.has('creek')) {
+    const x = creekX(237) - 6.5;
+    player.position.set(x, elevation(x, 237), 237);
+    player.rotation.y = yaw = -.75;
+    pitch = .25;
     return;
   }
   if (new URLSearchParams(location.search).has('forest')) {
@@ -2044,7 +2053,9 @@ function update(timestamp) {
     } else if (doorMotion) {
       advanceDoor(dt);
     } else {
-      const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace;
+      const depth = creekDepth(player.position.x, player.position.z);
+      const wading = depth && !airborne ? THREE.MathUtils.smoothstep(waterLevel - player.position.y, 0, .52) : 0;
+      const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace * (1 - .53 * wading);
       const beforeX = player.position.x, beforeZ = player.position.z;
       movement.normalize().multiplyScalar(targetSpeed);
       velocity.lerp(movement, 1 - Math.exp(-(airborne ? 4 : moving ? 11 : 18) * dt));
@@ -2269,6 +2280,7 @@ function update(timestamp) {
       bike.loadFrame = null;
     }
   }
+  forest.updateCreek?.(animationTime, player.position);
   if (!undergroundOnly) forest.updateDetail(camera.position, camera, view);
   sun.target.position.copy(player.position);
   sun.position.copy(player.position).add(sunOffset);
