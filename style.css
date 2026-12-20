@@ -226,6 +226,29 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
 .storage-columns h3 span:last-child { color: #cee79f; font-variant-numeric: tabular-nums; }
 .storage-list { display: grid; gap: 6px; max-height: 46vh; overflow-y: auto; color: #a2af98; }
 .storage-list button { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; }
+.item-image {
+  width: 54px;
+  height: 54px;
+  padding: 3px;
+  border-radius: 5px;
+  background: radial-gradient(circle at 45% 38%, #74816c, #273226);
+  flex: none;
+}
+.storage-list strong { flex: 1; overflow-wrap: anywhere; }
+#pack-name { display: flex; gap: 8px; align-items: center; }
+#pack-name img { width: 38px; height: 38px; }
+#inventory-slots .item-slot:enabled {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 9px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+#inventory-slots img { grid-row: 1 / 3; }
+#inventory-slots strong { align-self: end; }
+@media (max-width: 650px) {
+  #inventory-slots .item-slot:enabled { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  #inventory-slots img { grid-row: auto; }
+}
 .storage-list button:hover { background: #435634; border-color: #c3df82; }
 .storage-list small { color: #cee79f; white-space: nowrap; }
 #chest-message { margin: 16px 0 0; color: #e8bd83; font-size: 14px; }

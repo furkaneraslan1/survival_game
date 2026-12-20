@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 
 // Appended to the served module in this browser only. Exercise the game's real
 // placement, movement and collision code without shipping test controls.
-function scenario() {
+async function scenario() {
   population.length = 0;
   const results = [];
   function check(condition, description) {
@@ -135,8 +135,18 @@ function scenario() {
     const { x, y, z } = mesh.position;
     return y - walkingHeight(x, z, y) > .35;
   }), 'All exposed loot is raised above the walking surface');
+  for (const type of Object.keys(items)) {
+    const image = itemImage(type);
+    await image.decode();
+    check(image.naturalWidth > 0, 'Load image for ' + type);
+  }
   for (const chest of chests) {
     const p = chest.group.position;
+    const inside = (x, z, half) => Math.abs(p.x - x) < half && Math.abs(p.z - z) < half;
+    check(houses.some(h => h.layout === 'cottage' && inside(h.x, h.z, 4)) ||
+      ruinLots.some(([x, z]) => inside(x, z, 3)) ||
+      [[-16, 222], [-21, 251], [-22, 323], [23, 375]].some(([x, z]) => inside(x, z, 3)),
+      'Only houses and ruins contain generated chests at ' + p.toArray());
     let reachable = false;
     for (let i = 0; i < 16 && !reachable; i++) {
       const a = i * Math.PI / 8;
@@ -157,14 +167,20 @@ function scenario() {
   stand(-19.1, 0, 248.45, Math.PI);
   check(!blocked(-19.1, 248.45, .35, 0) && !nearbyChest(), 'Cabin wall blocks chest access');
   const originalCount = chests.length;
-  stand(-8.35, 0, -254, Math.PI / 2);
-  const clinic = interactionTarget().chest;
-  check(clinic?.contents.includes('crowbar'), 'Reach the hospital supply chest');
-  activeChest = clinic;
-  transferItem(true, 0);
-  check(equipped === 'crowbar' && inventory.length === 1, 'Withdraw and equip weapon');
+  stand(29.35, 0, 12.8);
+  const ruin = interactionTarget().chest;
+  check(ruin?.contents.includes('axe'), 'Reach the ruined house chest');
+  activeChest = ruin;
+  renderChest();
+  const axe = document.querySelector('#chest-items img');
+  check(axe?.src === itemImage('axe').src, 'Show weapon in chest');
+  axe.click();
+  check(equipped === 'axe' && inventory.length === 1, 'Withdraw and equip weapon');
+  check(document.querySelector('#pack-items img')?.src === axe.src, 'Show withdrawn weapon in pack');
+  renderInventory();
+  check(slots.querySelector('img')?.src === axe.src, 'Show weapon in Tab inventory');
   closeChest();
-  check(!clinic.contents.includes('crowbar'), 'Closing does not respawn supplies');
+  check(!ruin.contents.includes('axe'), 'Closing does not respawn supplies');
   stand(10.5, 0, 235.5, -Math.PI / 2);
   reject('storage');
   place('floor');
@@ -176,7 +192,7 @@ function scenario() {
   check(nearbyChest() === chest, 'Reach player storage');
   activeChest = chest;
   transferItem(false, 0);
-  check(!equipped && !inventory.length && chest.contents[0] === 'crowbar', 'Store and unequip');
+  check(!equipped && !inventory.length && chest.contents[0] === 'axe', 'Store and unequip');
   closeChest();
   check(!undoBuild() && wood === 142 && chests.includes(chest), 'Protect nonempty storage');
   activeChest = chest;
@@ -192,7 +208,7 @@ function scenario() {
   closeChest();
   check(undoBuild() && wood === 148 && chests.length === originalCount, 'Undo empty chest and refund wood');
   reset();
-  check(clinic.contents.includes('crowbar') && !inventory.length, 'New game restores supplies');
+  check(ruin.contents.includes('axe') && !inventory.length, 'New game restores supplies');
   return results;
 }
 

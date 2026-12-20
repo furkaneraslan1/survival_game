@@ -359,10 +359,10 @@ function house({ x, z, side, lane, loot: contents, layout, district, homeId }) {
     addTable(decor, tableX, tableZ, 0, 1.92);
     addCabinet(decor, x + side * 3.4, z + 2.63, 0);
     addCollider(kitPart('Prop_Crate', shell, x - side * 3.12, .12, z - 2.94, 0, .73, .62, .73));
-    placeChest(x - side * 1.9, z - 2.94, .12, ['salvage', homeId % 2 ? 'bandage' : 'water']);
     box(2.4, .055, .8, style, x - side * 2.08, .15, z + 1.64, decor);
   } else {
     addTable(decor, tableX, tableZ, 0);
+    placeChest(x - side * 2.6, z - 2.94, .12, ['salvage', homeId % 2 ? 'bandage' : 'water']);
     addBed(decor, x + side * 2.55, z - 2.45, 0, style);
     addCabinet(decor, x + side * 3.43, z + 2.14, 0);
     box(3.2, .035, 2.55, style, x - side * .25, .14, z + .34, decor);
@@ -419,9 +419,8 @@ function ruinedHouse(x, z, type, roofIntact) {
       2.4 + Math.sin(i * 2) * .66, .15 + i * .015, -1.25 + i * .46, group);
     board.rotation.y = i * .78;
   }
-  addCollider(kitPart('Prop_Crate', group, -1.65, .11, -1.56, .08, .98, .62, .82));
   batchVillageParts(group);
-  if (type) placeLoot(type, x - 1.65, z - 1.56, group.position.y + .8);
+  placeChest(x - 1.65, z - 1.56, group.position.y + .11, [type, 'salvage', 'water']);
   mapBuildings.push({ x, z, width: 7.3, depth: 6.2, enterable: true, ruin: true });
 }
 for (const lot of ruinLots) ruinedHouse(...lot);
@@ -548,7 +547,7 @@ function addAbandonedFarm() {
 }
 addAbandonedFarm();
 const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = await addCity(scene, {
-  box, house, batchFurniture, solidBounds, mapBuildings, placeChest, placeLoot, furnitureWood, assets, batchVillageParts,
+  box, house, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
   addCollider, multiDraw: !exportingVillage && renderer.extensions.has('WEBGL_multi_draw'),
 });
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
@@ -557,9 +556,9 @@ const updateShelters = exportingVillage ? () => false : addShelters(scene, {
   box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
   furnitureWood, shingles, tileRoof, clue,
 });
-if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeChest, placeLoot, batchFurniture });
+if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture });
 const updateSites = exportingVillage ? null : addSites(scene, { solidBounds, mapBuildings, placeChest, placeLoot, box, masonry, floorboards, batchFurniture });
-if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeChest, placeLoot });
+if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
 if (exportingVillage) {
@@ -1169,11 +1168,22 @@ function selectSlot(index) {
   renderInventory();
   slots.children[index]?.focus();
 }
+const itemImages = import.meta.glob('./assets/items/*.webp', { eager: true, query: '?url', import: 'default' });
+function itemImage(type) {
+  const image = document.createElement('img');
+  image.className = 'item-image';
+  image.src = itemImages['./assets/items/' + type + '.webp'];
+  image.alt = '';
+  image.draggable = false;
+  return image;
+}
 function renderInventory() {
   document.getElementById('inventory-vitals').textContent = meters.map(({ id }) =>
     t(id) + ' ' + Math.ceil(vitals[id]) + '%').join(' · ');
   document.querySelector('#slot-count').textContent = inventory.length + ' / ' + capacity();
-  document.querySelector('#pack-name').textContent = backpack ? t(backpack) : t('bagNone');
+  const packName = document.querySelector('#pack-name');
+  packName.textContent = backpack ? t(backpack) : t('bagNone');
+  if (backpack) packName.prepend(itemImage(backpack));
   slots.replaceChildren();
   for (let index = 0; index < capacity(); index++) {
     const type = inventory[index];
@@ -1186,6 +1196,7 @@ function renderInventory() {
     button.setAttribute('aria-pressed', String(Boolean(type && index === selectedSlot)));
     label.textContent = type ? t(type) : t('empty');
     detail.textContent = type ? (type === equipped ? t('held') : t(items[type].type)) : '';
+    if (type) button.append(itemImage(type));
     button.append(label, detail);
     button.addEventListener('click', () => selectSlot(index));
     slots.append(button);
@@ -1394,7 +1405,7 @@ function renderChest(message = '') {
       const action = document.createElement('small');
       label.textContent = t(type) + (id === 'pack' && type === equipped ? ' · ' + t('held') : '');
       action.textContent = id === 'pack' ? t('storeItem') : items[type].capacity ? t('wearItem') : t('takeItem');
-      button.append(label, action);
+      button.append(itemImage(type), label, action);
       button.addEventListener('click', () => renderChest(transferItem(id === 'chest', index)));
       container.append(button);
     });
@@ -1960,6 +1971,13 @@ function placePlayer() {
     player.position.set(town.x, 0, town.z + 21);
     player.rotation.y = yaw = 0;
     pitch = .08;
+    return;
+  }
+  if (import.meta.env.DEV && options.has('ruin')) {
+    const [x, z] = ruinLots[1];
+    player.position.set(x - 1.65, elevation(x, z), z - .2);
+    player.rotation.y = yaw = 0;
+    pitch = .22;
     return;
   }
   if (import.meta.env.DEV && options.has('creek') && options.has('build')) {

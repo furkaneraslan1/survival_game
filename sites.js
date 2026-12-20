@@ -180,8 +180,6 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   placeLoot('food', 25, 489.1, .89);
   prop('I1', 16.1, 437, 2.1, .045, Math.PI / 2);
   wall(16.1, 437, 1, 2.1, .94);
-  placeChest(-19.5, 465.1, .05, ['water', 'salvage']);
-  placeChest(24.4, 516, .05, ['bandage', 'food']);
   batchFurniture(rooms);
   // North approach.
   prop('P9', -58, -440, 115, .052, 0, 170, model => { model.scale.y *= .025; });
@@ -229,7 +227,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   prop('L3', hx - 7.45, hz, .65, .93);
   placeLoot('medkit', hx - 6.5, hz, .94, 'L1', .38);
   placeLoot('bandage', hx - 7, hz + .24, .94, 'L4', .34);
-  placeChest(hx + 6.5, hz - .83, .1, ['crowbar', 'bandage', 'water']);
+  placeLoot('crowbar', hx - 7, hz - .29, .96);
 
   // South farms and forest stores.
   prop('D2', 36, 217, 27, -.18, .3, 95);
@@ -255,15 +253,15 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   marker(-10.3, 466, 6.4, 3.1, true);
   prop('C11', -8.8, 468, 2.9, 0, Math.PI, 112);
   wall(-8.8, 467.89, 2.9, .64, 2.1);
-  placeChest(-7.92, 466, 2.1, ['smallPack'], -Math.PI / 2);
   prop('I10', -12, 468, 2.2);
   wall(-12, 468, 2.2, .69, 1.2);
-  placeChest(-19, 495.4, .05, ['bat', 'salvage', 'medkit']);
+  prop('I3', -19, 495.4, 1.95, .045);
+  wall(-19, 495.4, 1.95, .95, .83);
+  placeLoot('bat', -19, 495.4, .89);
   placeChest(-14.6, 221.1, .04, ['axe', 'bandage']);
   placeChest(-19.1, 249.94, .04, ['food', 'water', 'knife']);
   placeChest(-23, 321, .06, ['water', 'smallPack']);
   placeChest(24.3, 373.5, .05, ['bandage', 'food']);
-  placeChest(15.4, 440.9, .05, ['smallPack', 'water']);
   prop('I3', 16, 468, 1.95);
   wall(16, 468, 1.95, .95, .8);
   placeLoot('food', 16, 468, .84, 'L10', .87);
@@ -281,7 +279,6 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   });
   footprint('Y1', -22, 364, bunker.y);
   solidBounds(-22, bunker.y + 3.3, 364, 8, .2, 14);
-  placeChest(-22, 361, bunker.y + .06, ['medkit', 'largePack']);
   return position => {
     rooms.visible = Math.abs(position.x) < 140 && Math.abs(position.z - 465) < 135;
     dock.visible = Math.abs(position.x + 10) < 112 && Math.abs(position.z - 466) < 112;

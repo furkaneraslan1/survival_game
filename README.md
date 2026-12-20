@@ -40,7 +40,7 @@ Open **In game** in the catalog and use **Visit in game** on a model to start in
 
 ### Metro and shelters
 
-Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Walk down the main stairs to reach the platform. The three yellow stairways on the minimap connect it to a 114 m stretch of track. Search the platform and tunnels for nine pickups per station. Take the green stairs back to street level or press **E** by the blue destination sign to travel to the other stop. M1 and M2 share the M2 model. The central stop M3 uses the selected M1 model and has four pickups. Press **E** at the blue signs for direct transfers between all three stations. Only the stair openings and railings are visible at street level.
+Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Walk down the main stairs to reach the platform. The three yellow stairways on the minimap connect it to a 114 m stretch of track. Search the raised maintenance lockers near the tracks. Take the green stairs back to street level or press **E** by the blue destination sign to travel to the other stop. M1 and M2 share the M2 model. The central stop M3 uses the selected M1 model and has water on the locker. Press **E** at the blue signs for direct transfers between all three stations. Only the stair openings and railings are visible at street level.
 
 | Descent | Platform access | Track level |
 | --- | --- | --- |
@@ -76,9 +76,11 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 | --- | --- |
 | ![Building pieces](assets/build-menu.webp) | ![Construction shortcuts](assets/build-shortcuts.webp) |
 
-| Hospital chest | Player-built storage |
+| Ruined house chest | Player-built storage |
 | --- | --- |
-| ![Moving items in the hospital](assets/chest-transfer.webp) | ![Storage chest over the creek](assets/built-storage.webp) |
+| ![Moving items in a ruined house](assets/chest-transfer.webp) | ![Storage chest over the creek](assets/built-storage.webp) |
+
+![Inventory with item thumbnails](assets/inventory-items.webp)
 
 | Forest shelter | Underground storeroom |
 | --- | --- |
@@ -94,7 +96,7 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - Find water, milk, soda, apples, bread, and chocolate on tables and shop counters. Select a supply in **Tab** to see its effects, use it, or store it in a chest. Canned food also restores 45 food.
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
 - Search intact houses and doorless ruins for supplies. Cut down a tree with three axe strikes to receive 3 wood automatically.
-- Search furniture and chests instead of the ground. Face a chest in the [hospital](http://127.0.0.1:5173/?site=clinic), [log cabin](http://127.0.0.1:5173/?site=B2), workshops or metro and press **E**. Click an item on either side to transfer it. Close with **E** or **Esc**. Contents last until the run ends.
+- Search furniture and chests instead of the ground. Only homes, including [cabins](http://127.0.0.1:5173/?site=B2), and [ruins](http://127.0.0.1:5173/?ruin) contain pre-placed chests. Face one and press **E**. The chest and **Tab** inventory use matching thumbnails rendered from the game models. Click an item on either side to transfer it. Close with **E** or **Esc**. Contents last until the run ends.
 - Open **B** and select **Storage chest** or press **9** while building. Each chest costs 6 wood and holds 12 items. Place one on dry ground or on a floor over water. Empty it before undoing placement.
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. While building, use **1–9** to switch pieces. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
 - Press **Z** while building or use **Undo** in the build menu within six metres of the last piece to recover its wood. Undoing a window restores the original wall. Keep stair entrances and landings clear. If the tile ahead has no roof supports, the roof preview snaps to the supported room you are standing in.
