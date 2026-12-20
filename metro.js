@@ -62,6 +62,12 @@ function sign(label, color) {
 // Open only the rear wall where the staircase joins the imported platform.
 // Material copies keep each cut local to its own station.
 function openPassage(model, x, z) {
+  model.updateWorldMatrix(true, true);
+  const doorway = new THREE.Box3(
+    new THREE.Vector3(x - 1.68, platformY + .03, z + .98),
+    new THREE.Vector3(x + 1.68, Infinity, Infinity)
+  );
+  const bounds = new THREE.Box3();
   const planes = [
     new THREE.Plane(new THREE.Vector3(1, 0, 0), -x - 1.68),
     new THREE.Plane(new THREE.Vector3(-1, 0, 0), x - 1.68),
@@ -79,7 +85,11 @@ function openPassage(model, x, z) {
     return copies.get(material);
   }
   model.traverse(node => {
-    if (node.isMesh) node.material = Array.isArray(node.material) ? node.material.map(cut) : cut(node.material);
+    if (!node.isMesh) return;
+    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+    bounds.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
+    if (!bounds.intersectsBox(doorway)) return;
+    node.material = Array.isArray(node.material) ? node.material.map(cut) : cut(node.material);
   });
   return () => copies.forEach(copy => copy.dispose());
 }
@@ -121,11 +131,22 @@ export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, bat
     }
     box(3.44, .2, 2.6, stone, 0, platformY - .1, -11.29, entry);
     box(3.44, .16, 10, stone, 0, -.1, -7, entry);
-    for (let j = 0; j < 6; j++) {
-      box(2.8, .07, .24, lamp, 0, j > 1 ? -.2 : 3.15, 3 - j * 2.8, entry);
+    for (let j = 0; j < 2; j++) {
+      box(2.8, .07, .24, lamp, 0, 3.15, 3 - j * 2.8, entry);
     }
     // A solid ceiling below the pavement prevents a camera looking through the street.
     solidBounds(x, -.03, z - 7, 3.4, .16, 10);
+    // Close the shaft above the doorway. The imported wall is cut up to the roof.
+    piece(0, -4.5, -12.42, 3.44, 9, .22, stone);
+    piece(0, -1.05, -2.06, 3.44, 2.1, .18, steel);
+    box(3.43, .23, 10.35, steel, 0, -5.09, -6, entry).rotation.x = -.675;
+    for (let j = 0; j < 10; j++) {
+      const dz = -2.4 - j * .8;
+      const ceiling = (dz - streetTop) * .8 + 3.65;
+      solidBounds(x, ceiling + .4, z + dz, 3.44, .8, .81);
+      if (j % 3 === 0) box(2.5, .06, .15, lamp, 0, ceiling - .18, dz, entry).rotation.x = -.675;
+    }
+    piece(0, -8.45, -11.25, 3.44, 1.1, 2.6, steel);
     batchFurniture(entry);
     stop.entry = entry;
 
@@ -161,11 +182,21 @@ export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, bat
     }
     solidBounds(x, platformY + 2.94, az, 52, .22, 2.95);
     solidBounds(x, platformY + 1, az - 6, 115, 5, .3);
+    // Back the single-sided platform lip and track bed when seen from below.
+    box(52, 1.22, .18, steel, 0, -.64, -1.46, platform);
+    box(114, 1.22, .18, steel, 0, -.64, -5.98, platform);
+    box(114, .16, 4.55, steel, 0, -railDrop - .15, -3.74, platform);
+    for (const side of [-1, 1]) {
+      box(31, 4.9, .16, steel, side * 41.5, 1, -1.61, platform);
+      solidBounds(x + side * 41.5, platformY + 2.98, az - 3.75, 31, .16, 4.5);
+    }
+    solidBounds(x, platformY + 2.98, az - 3.75, 52, .16, 4.5);
+    solidBounds(x, platformY + 2.4, az + 1, 2.9, .52, .08);
     for (const dx of railStairs) {
       for (let j = 0; j < 7; j++) {
         const height = railDrop * (7 - j) / 7;
         box(2.3, height, .31, steel, dx, -railDrop + height / 2, -edge - .15 - j * .3, platform);
-        box(2.3, .025, .05, yellow, dx, height - railDrop, -edge - .28 - j * .3, platform);
+        box(2.3, .025, .05, yellow, dx, height - railDrop + .006, -edge - .286 - j * .3, platform);
       }
       if (dx !== 0) {
         box(1.3, .38, .06, up, dx, 2.06, -edge + .14, platform).rotation.y = Math.PI;
@@ -192,12 +223,14 @@ export function addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, bat
       const model = fitModel(source, 110 * 1.65);
       model.rotation.y = Math.PI;
       model.position.set(-10 * 1.65, -.88 * 1.65, (3.25 - 7.504) * 1.65);
-      const dispose = openPassage(model, x, az);
       platform.add(model);
+      const dispose = openPassage(model, x, az);
+      stop.model = model;
       stop.ready = true;
       return () => {
         platform.remove(model);
         dispose();
+        stop.model = null;
         stop.ready = false;
       };
     });
@@ -216,6 +249,9 @@ export function showPlatform(position) {
   for (const stop of stations) {
     if (!stop.platform) continue;
     stop.entry.visible = Math.hypot(position.x - stop.x, position.z - stop.z) < 150;
-    stop.platform.visible = position.y < -3 && Math.abs(position.x - stop.x) < 65;
+    const nearEntry = Math.abs(position.x - stop.x) < 6 && Math.abs(position.z - stop.z) < 14;
+    stop.platform.visible = nearEntry || (position.y < -7 && Math.abs(position.x - stop.x) < 65);
+    // From street level the stairs only need the dark backing, not the train interior.
+    if (stop.model) stop.model.visible = position.y < -2.5;
   }
 }

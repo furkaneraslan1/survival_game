@@ -3,10 +3,11 @@ const { models, categories, project: defaults } = await fetch('./catalog/models.
 const storageKey = 'last-watch.catalog.v1';
 const accessKeys = ['', 'tested', 'enterable', 'interior', 'door', 'scene', 'unknown'];
 const params = new URL(location.href);
-const statuses = ['', 'project', 'active', 'ready', 'pending'];
+const statuses = ['', 'project', 'active', 'ready', 'pending', 'unpicked'];
 let status = statuses.slice(2).find(k => k === params.searchParams.get('project')) ?? (params.searchParams.has('project') ? 'project' : '');
 let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
+  unpicked: ['Se?mediklerim', 'Not picked'],
   project: ['Proje seçimi', 'Project picks'], status: ['Model durumu', 'Model status'],
   active: ['Oyunda', 'In game'], ready: ['Yerel önizleme', 'Local preview'],
   pending: ['Dosya bekleniyor', 'Awaiting file'],
@@ -62,7 +63,8 @@ const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const extra = Array.isArray(state.extra) ? state.extra : [];
 const byCode = new Map([...models, ...extra].map(m => [m.code, m]));
 const selected = new Set((Array.isArray(state.codes) ? state.codes : defaults).filter(c => byCode.has(c)));
-let category = '', mine = false, animated = false, sort = 'order', timer;
+let category = Object.keys(categories).find(key => key === params.searchParams.get('category')) || '';
+let mine = false, animated = false, sort = 'order', timer;
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify({ codes: [...selected], extra, language, notes })); }
   catch { notify(text('local')); }
@@ -101,7 +103,7 @@ function pick(m) {
   if (selected.has(m.code)) selected.delete(m.code);
   else selected.add(m.code);
   save();
-  if (mine) render();
+  if (mine || status === 'unpicked') render();
   else {
     const card = $(m.code);
     if (card) updateCard(card, m);
@@ -178,11 +180,13 @@ function renderAccess(list) {
   $('accessHint').textContent = access ? text(access + 'Hint') + (access === 'tested' ? '' : ' ' + text('untested')) : '';
 }
 function render() {
-  const pool = status ? defaults.map(c => byCode.get(c)) : [...byCode.values()];
+  const unpicked = status === 'unpicked';
+  const pool = unpicked ? [...byCode.values()].filter(m => !selected.has(m.code))
+    : status ? defaults.map(c => byCode.get(c)) : [...byCode.values()];
   $('status').value = status;
   const query = fold($('query').value.trim());
   let list = pool.filter(m => (!mine || selected.has(m.code)) &&
-    (!status || status === 'project' || status === m.status) && (!animated || m.animations) &&
+    (!status || unpicked || status === 'project' || status === m.status) && (!animated || m.animations) &&
     fold([m.code, m.title, m.tag, m.author, ...categories[m.code[0]]].join(' ')).includes(query));
   renderAccess(list);
   if (access) list = list.filter(m => m.access === access);
@@ -192,6 +196,9 @@ function render() {
     if (k === 'X' && !extra.length) continue;
     const btn = button(k ? categories[k][language] : text('all'), () => {
       category = k;
+      if (k) params.searchParams.set('category', k);
+      else params.searchParams.delete('category');
+      history.replaceState(null, '', params);
       render();
       window.scrollTo(0, 0);
     });
@@ -223,6 +230,7 @@ function translate() {
   $('status').setAttribute('aria-label', text('status'));
   $('status').replaceChildren(...statuses.map(key => {
     const count = key === 'project' ? defaults.length : models.filter(m => m.status === key).length;
+    if (key === 'unpicked') return new Option(text(key), key);
     return new Option(key ? text(key) + ' (' + count + ')' : text('status'), key);
   }));
   $('sort').setAttribute('aria-label', text('sort'));
@@ -277,7 +285,8 @@ function detail(m) {
 }
 function changePage(selection) {
   status = '';
-  if (params.searchParams.has('project')) {
+  if (params.searchParams.has('project') || params.searchParams.has('category')) {
+    params.searchParams.delete('category');
     params.searchParams.delete('project');
     history.replaceState(null, '', params);
   }

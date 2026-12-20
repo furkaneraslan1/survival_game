@@ -17,6 +17,8 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 
 Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 61 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for all 61 local assets. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
 
+Browse [metro stations](http://127.0.0.1:5173/secim.html?category=M), [underground and rail models](http://127.0.0.1:5173/secim.html?category=Y) or [models you haven?t picked](http://127.0.0.1:5173/secim.html?project=unpicked). Check the source license before approving any new asset.
+
 ![Outpost barn](assets/outpost-preview.webp)
 
 Visit the [forest cabin](http://127.0.0.1:5173/?outpost=cabin), [barn](http://127.0.0.1:5173/?outpost=barn) or [wooden house](http://127.0.0.1:5173/?outpost=house). The **Enterable in game** filter lists tested entrances.
@@ -25,9 +27,9 @@ Visit the [forest cabin](http://127.0.0.1:5173/?outpost=cabin), [barn](http://12
 
 Visit [M1](http://127.0.0.1:5173/?metro=1) in the northwest or [M2](http://127.0.0.1:5173/?metro=2) in the southeast. Walk down the main stairs to reach the platform. The three yellow stairways on the minimap connect it to a 114 m stretch of track. Search the platform and tunnels for nine pickups per station. Take the green stairs back to street level or press **E** by the blue destination sign to travel to the other stop. Both stops stream the same M2 model. Transfers are instant.
 
-| Platform access | Track level |
-| --- | --- |
-| ![Metro stairs](assets/metro-preview.webp) | ![Metro tracks](assets/metro-tracks.webp) |
+| Descent | Platform access | Track level |
+| --- | --- | --- |
+| ![Metro stairs](assets/metro-stairs.webp) | ![Metro exit](assets/metro-preview.webp) | ![Metro tracks](assets/metro-tracks.webp) |
 
 Use [Shelter selection](http://127.0.0.1:5173/?barinak) to pair any of the three wooden houses with an infirmary, a storeroom or a solid floor. **Save and visit** stores all three layouts in this browser and starts a new game at the selected site.
 

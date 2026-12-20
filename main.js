@@ -1773,10 +1773,12 @@ function clearMeleePath(from, to) {
 
 const obstacleHit = new THREE.Vector3();
 const lootRay = new THREE.Ray();
-function obstacleDistance(ray) {
+const cameraBounds = new THREE.Box3();
+function obstacleDistance(ray, padding = 0) {
   let distance = Infinity;
   for (const wall of nearbyWalls(ray.origin.x, ray.origin.z)) {
-    if (ray.intersectBox(wall, obstacleHit)) distance = Math.min(distance, ray.origin.distanceTo(obstacleHit));
+    const bounds = padding ? cameraBounds.copy(wall).expandByScalar(padding) : wall;
+    if (ray.intersectBox(bounds, obstacleHit)) distance = Math.min(distance, ray.origin.distanceTo(obstacleHit));
   }
   return distance;
 }
@@ -1942,6 +1944,27 @@ const clock = new THREE.Timer();
 let shoulderBlend = 0, cameraBoom = 4.65;
 const drawMinimap = createMinimap(document.querySelector('#minimap'), forest, mapBuildings, bicycles);
 const cameraRay = new THREE.Ray();
+const surfaceObjects = [];
+const metroRoots = new Set([player, sky, ...stations.flatMap(s => [s.entry, s.platform])]);
+for (const item of lootItems) {
+  if (item.mesh.position.y < -7) metroRoots.add(item.mesh);
+}
+
+// Keep simulation and streaming intact while excluding street geometry from both render passes.
+function renderMetro() {
+  for (const root of scene.children) {
+    if (root.visible && !root.isLight && !metroRoots.has(root)) {
+      root.visible = false;
+      surfaceObjects.push(root);
+    }
+  }
+  try {
+    renderer.render(scene, camera);
+  } finally {
+    for (const root of surfaceObjects) root.visible = true;
+    surfaceObjects.length = 0;
+  }
+}
 const lookDirection = new THREE.Vector3();
 const groundProbe = new THREE.Vector3();
 const cameraAim = new THREE.Vector3();
@@ -2122,6 +2145,7 @@ function update(timestamp) {
   const sheltered = updateShelters(player.position);
   const inMetro = underground(player.position);
   const onPlatform = player.position.y < -7;
+  const metroOnly = onPlatform || (inMetro && player.position.y < -2.4 && lookDirection.z < -.55);
   showPlatform(player.position);
   const inHome = inMetro || insideOutpost(pivot.x, pivot.z) || below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
@@ -2132,21 +2156,21 @@ function update(timestamp) {
   cameraRay.direction.subVectors(camera.position, pivot);
   const cameraLength = cameraRay.direction.length();
   cameraRay.direction.divideScalar(cameraLength);
-  const safe = Math.max(.06, Math.min(cameraLength, obstacleDistance(cameraRay) - .22));
+  const safe = Math.max(.06, Math.min(cameraLength, obstacleDistance(cameraRay, inMetro ? .12 : 0) - .22));
   cameraBoom = Math.min(safe, THREE.MathUtils.damp(cameraBoom, safe, 11, dt));
-  const limit = cameraBoom;
-  player.visible = limit > .58;
-  cameraRay.at(limit, camera.position);
+  let limit = cameraBoom;
   const cameraFloor = (x, z) => metroFloor(x, z, player.position.y) ??
     (onPlatform ? player.position.y : shelterFloor(x, z, player.position.y) ?? elevation(x, z));
-  for (let distance = .3; distance < limit; distance += .22) {
-    cameraRay.at(distance, groundProbe);
+  const stride = inMetro ? .09 : .22;
+  for (let distance = stride; distance < limit + stride; distance += stride) {
+    cameraRay.at(Math.min(distance, limit), groundProbe);
     if (groundProbe.y < cameraFloor(groundProbe.x, groundProbe.z) + .26) {
-      cameraRay.at(Math.max(.06, distance - .22), camera.position);
+      limit = Math.max(.06, distance - stride);
       break;
     }
   }
-  camera.position.y = Math.max(camera.position.y, cameraFloor(camera.position.x, camera.position.z) + .26);
+  cameraRay.at(limit, camera.position);
+  player.visible = limit > .58;
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
@@ -2188,11 +2212,12 @@ function update(timestamp) {
     mesh.visible = !inMetro && (mesh.position.distanceToSquared(player.position) < 12 ** 2 || view.intersectsSphere(actorBounds));
   }
   for (const bike of bicycles) bike.root.visible = bike.root.position.distanceToSquared(camera.position) < 100 ** 2;
-  forest.updateDetail(camera.position, camera, view);
+  if (!metroOnly) forest.updateDetail(camera.position, camera, view);
   sun.target.position.copy(player.position);
   sun.position.copy(player.position).add(sunOffset);
   if (playing) drawMinimap(player.position, yaw, below, animationTime);
-  renderer.render(scene, camera);
+  if (metroOnly) renderMetro();
+  else renderer.render(scene, camera);
 }
 window.addEventListener('resize', () => {
   needsRender = true;
