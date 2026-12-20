@@ -110,7 +110,8 @@
     </div>
   </section>
   <script type="module">
-    if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
+    if (new URLSearchParams(location.search).has('workshop')) import('./workshop.js');
+    else if (new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
     else if (new URLSearchParams(location.search).has('model')) import('./model-preview.js');
     else import('./main.js');
   </script>

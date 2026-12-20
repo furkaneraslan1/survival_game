@@ -1,7 +1,7 @@
 import { place } from './places.js';
 
-const [archive, world, parts, assets] = await Promise.all(
-  ['models', 'world/index', 'parts', 'buildings/assets'].map(name =>
+const [archive, world, parts, assets, realistic] = await Promise.all(
+  ['models', 'world/index', 'parts', 'buildings/assets', 'buildings/real'].map(name =>
     fetch('./catalog/' + name + '.json').then(response => response.json()))
 );
 const plans = { 0:6, 3:8, 4:5, 5:4, 6:2, 7:1, 8:7, 9:6, 11:7, 12:4, 13:2, 14:8,
@@ -27,6 +27,18 @@ export const models = [
 ].map(place).filter(m => ['tested','interior','enterable'].includes(m.access)).map(describe);
 for (const m of assets) {
   models.push({ ...m, cover:local(m.code), view:m.source === 'Unity' ? 'unity' : 'glb' });
+}
+
+models.push({
+  code:'RW01', view:'real', group:'rural', entry:'room', motion:'demo',
+  title:['Orman atölyesi','Forest workshop'], author:'Son Nöbet · Poly Haven',
+  cover:local('RW01'), interior:local('RW01-in'), size:2972268, faces:1992, texture:1024,
+  workshop:true,
+  note:['Özgün model. 6 × 4 m oda, 1,2 m giriş. Önizlemede kapıyı ve sandığı aç. GLB bağımsız menteşeler içerir. Oyun betikleri ve çarpışma ayrıca kurulmalı.',
+    'Original model. A 6 × 4 m room with a 1.2 m entrance. Try the door and chest in the preview. GLB includes independent pivots. Add gameplay scripts and colliders on import.']
+});
+for (const m of realistic) {
+  models.push({ ...m, view:'real', cover:'./catalog/buildings/' + m.code + '.jpg' });
 }
 
 const concepts = [

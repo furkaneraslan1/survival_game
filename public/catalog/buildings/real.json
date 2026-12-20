@@ -1,0 +1,173 @@
+[
+  {
+    "code": "RE01",
+    "group": "rural",
+    "entry": "pending",
+    "motion": "parts",
+    "title": "Worn Shed PBR Game-Ready",
+    "source": "Sketchfab",
+    "author": "donnichols",
+    "url": "https://sketchfab.com/3d-models/none-be6edd62e55a4f9a99da940fc164a5b9",
+    "license": "CC BY 4.0",
+    "size": 42813704,
+    "texture": 2048,
+    "faces": 2086,
+    "likes": 328,
+    "note": [
+      "Kapı ayrı. İç duvarları ve geçişi kontrol et. 1K sac dokusu dene.",
+      "Separate door. Check the inner walls and clearance. Try a 1K sheet metal map."
+    ]
+  },
+  {
+    "code": "RE02",
+    "group": "city",
+    "entry": "room",
+    "motion": "static",
+    "title": "Abandoned Soviet Garages Pack Game-Ready",
+    "source": "Sketchfab",
+    "author": "olegolegperepelica",
+    "url": "https://sketchfab.com/3d-models/none-fcf453872c2d4cfbad12197d072fbfc4",
+    "license": "CC BY 4.0",
+    "size": 153369096,
+    "texture": 4096,
+    "faces": 9780,
+    "likes": 355,
+    "note": [
+      "Dört garajın üçü açık ve içi modellenmiş. Kapalı olanı çıkar. 4K dokuları küçült.",
+      "Three of four garages have open interiors. Skip the sealed one and downsize 4K maps."
+    ]
+  },
+  {
+    "code": "RE03",
+    "group": "props",
+    "entry": "prop",
+    "motion": "parts",
+    "title": "Locker Dirty - Low Poly - [FREE]",
+    "source": "Sketchfab",
+    "author": "Jesus Fernandez Garcia",
+    "url": "https://sketchfab.com/3d-models/none-a408b310d12d434eaccadc5d63d315b5",
+    "license": "CC BY 4.0",
+    "size": 26917464,
+    "texture": 2048,
+    "faces": 452,
+    "likes": 69,
+    "note": [
+      "Kapak ayrı. Dönüş merkezini kenara taşı ve E ile aranabilir yap.",
+      "Separate door. Move its pivot to the edge and bind search to E."
+    ]
+  },
+  {
+    "code": "RE04",
+    "group": "rooms",
+    "entry": "kit",
+    "motion": "static",
+    "title": "The Bathroom (Free)",
+    "source": "Sketchfab",
+    "author": "Evan",
+    "url": "https://sketchfab.com/3d-models/none-d5e5035dda434b8d9beaa7271f1c85fc",
+    "license": "CC BY 4.0",
+    "size": 168747712,
+    "texture": 4096,
+    "faces": 62140,
+    "likes": 4759,
+    "note": [
+      "39 parça ve 11 PBR malzeme. Küvet, lavabo ve duvarları seçerek kullan.",
+      "39 pieces and 11 PBR materials. Pick just the tub, sink and walls."
+    ]
+  },
+  {
+    "code": "RE05",
+    "group": "city",
+    "entry": "room",
+    "motion": "static",
+    "title": "Abandoned Warehouse",
+    "source": "Sketchfab",
+    "author": "Arsen Ismailov",
+    "url": "https://sketchfab.com/3d-models/none-698a34300af34095ac6593f348585daa",
+    "license": "CC BY 4.0",
+    "size": 161343416,
+    "texture": 4096,
+    "faces": 198181,
+    "likes": 1329,
+    "note": [
+      "İç ve dış mekân var. Yüksek üçgen sayısı nedeniyle bölümlere ayır ve LOD üret.",
+      "Exterior and interior. Split this dense model into sections and generate LODs."
+    ]
+  },
+  {
+    "code": "RE06",
+    "group": "city",
+    "entry": "room",
+    "motion": "static",
+    "title": "Brick Building #free",
+    "source": "Sketchfab",
+    "author": "Abandoned Scans",
+    "url": "https://sketchfab.com/3d-models/none-e48dc73afd864eac9b5a5c73a7ee74ff",
+    "license": "CC BY 4.0",
+    "size": 60318244,
+    "texture": 8192,
+    "faces": 50000,
+    "likes": 375,
+    "note": [
+      "İç mekânlı gerçek yapı taraması. Zemin ve kapı çevresini basit çarpışma hacimleriyle yeniden kur.",
+      "Scanned interior. Rebuild the floor and doorway with simple colliders."
+    ]
+  },
+  {
+    "code": "RE07",
+    "group": "rooms",
+    "entry": "kit",
+    "motion": "static",
+    "title": "Abandoned Soviet office room",
+    "source": "Sketchfab",
+    "author": "Coozy",
+    "url": "https://sketchfab.com/3d-models/none-5a3b00c6a8914e58a6a94ef1b66961b0",
+    "license": "CC BY 4.0",
+    "size": 351404296,
+    "texture": 4096,
+    "faces": 3570,
+    "likes": 317,
+    "note": [
+      "Modüler ofis. Çok büyük dokuları küçültüp hastane personel katında kullan.",
+      "Modular office. Reduce oversized textures for a hospital staff room."
+    ]
+  },
+  {
+    "code": "RE08",
+    "group": "rural",
+    "entry": "room",
+    "motion": "static",
+    "title": "Old Abandoned House with minor interior",
+    "source": "Sketchfab",
+    "author": "David Falke",
+    "url": "https://sketchfab.com/3d-models/none-393574fbcab4422cae9549f7d5af70b5",
+    "license": "CC BY 4.0",
+    "size": 1576108,
+    "texture": 0,
+    "faces": 17938,
+    "likes": 93,
+    "note": [
+      "Kısmi iç mekân. Erişilemeyen odaları ve duvar kalınlığını incele.",
+      "Partial interior. Check for inaccessible rooms and verify wall thickness."
+    ]
+  },
+  {
+    "code": "RE09",
+    "group": "props",
+    "entry": "prop",
+    "motion": "static",
+    "title": "Rusty Steel Door Lock",
+    "source": "Sketchfab",
+    "author": "Incg5764",
+    "url": "https://sketchfab.com/3d-models/none-a36ce37e97c843a78a48b08adbf322e8",
+    "license": "CC BY 4.0",
+    "size": 13898148,
+    "texture": 2048,
+    "faces": 3092,
+    "likes": 167,
+    "note": [
+      "Ahır sürgüsü. Kayan parçayı ayırıp kilit durumuyla ilişkilendir.",
+      "Barn bolt. Separate its slider and link it to the lock state."
+    ]
+  }
+]

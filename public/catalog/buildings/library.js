@@ -5,6 +5,12 @@ const params = new URLSearchParams(location.search);
 let en = params.get('lang') === 'en';
 const t = value => Array.isArray(value) ? value[Number(en)] : value;
 const labels = {
+  real:['Gerçekçi yapılar','Realistic assets'],
+  realHelp:['RW01 özgün prototipimiz. RE modelleri ücretsiz adaylar. İç mekân etiketi yürüyüş testini garanti etmez. Seçtiklerin henüz haritaya eklenmedi.',
+    'RW01 is our original prototype. RE entries are free candidates. Visible interiors do not guarantee walkability. Picks are not placed in the game.'],
+  workshop:['3D incele ↗','Explore 3D ↗'],
+  demo:['Etkileşimli önizleme','Interactive preview'],
+  pending:['Giriş belirsiz','Entry unknown'],
   library:['Yapılar','Buildings'], mine:['Seçtiklerim','My picks'], play:['Oyna','Play'],
   filter:['Kütüphane','Library'], archive:['Arşiv','Archive'], map:['Haritadaki modeller','Map assets'],
   live:['Oyunda gez','Visit in game'], unity:['Unity paketleri','Unity packages'], glb:['Sketchfab','Sketchfab'],
@@ -34,7 +40,7 @@ const labels = {
   savedHelp:['Seçimler bu tarayıcıda saklanır. Kodları kopyalayıp paylaşabilirsin.','Picks stay in this browser. Copy the codes to share them.']
 };
 const label = key => t(labels[key]);
-const views = ['live','unity','glb','design','archive'];
+const views = ['live','unity','glb','design','real','archive'];
 const groups = ['all','city','rural','rooms','props'];
 let view = [...views, 'saved'].includes(params.get('view')) ? params.get('view') : 'live';
 let group = groups.includes(params.get('group')) ? params.get('group') : 'all';
@@ -64,8 +70,8 @@ function image(src, title) {
   return img;
 }
 function link(m) {
-  const a = node('a', label(m.visit ? 'visit' : 'source'));
-  a.href = m.visit ? './?' + m.visit : m.url;
+  const a = node('a', label(m.workshop ? 'workshop' : m.visit ? 'visit' : 'source'));
+  a.href = m.workshop ? './?workshop&lang=' + (en ? 'en' : 'tr') : m.visit ? './?' + m.visit : m.url;
   a.target = '_blank';
   a.rel = 'noopener';
   return a;
@@ -99,6 +105,7 @@ function facts(m) {
     m.faces && m.faces.toLocaleString(en ? 'en-US' : 'tr-TR') + (en ? ' triangles' : ' üçgen'),
     m.texture && m.texture + ' px',
     m.pipeline?.map(k => pipelines[k] || k).join(' / '),
+    m.likes && m.view === 'real' && '♥ ' + m.likes,
     m.rating && '★ ' + m.rating + ' (' + m.reviews + ')'
   ].filter(Boolean).join(' · ');
 }
@@ -129,7 +136,7 @@ function detail(m) {
   if (m.items) {
     for (const c of m.items) actions.append(button(c, () => detail(find(c))));
   } else {
-    if (m.visit || m.url) actions.append(link(m));
+    if (m.visit || m.url || m.workshop) actions.append(link(m));
     if (m.visit && m.url) actions.append(link({ url:m.url }));
     if (m.url?.startsWith('https://sketchfab.com/')) actions.append(button('3D', () => {
       const frame = node('iframe');
@@ -165,7 +172,7 @@ function card(m) {
     node('span', label(m.motion), 'access ' + (['script','door','loot','hatch'].includes(m.motion) ? 'door' : '')));
   body.append(tags, node('p', description(m)));
   const meta = node('div', facts(m), 'meta');
-  if (m.visit || m.url) meta.append(link(m));
+  if (m.visit || m.url || m.workshop) meta.append(link(m));
   body.append(meta);
   el.append(cover, pick, body);
   return el;

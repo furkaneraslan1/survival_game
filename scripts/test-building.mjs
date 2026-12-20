@@ -548,7 +548,7 @@ try {
   await page.click('#CT07 .cover');
   assert.equal(await page.locator('.thumbs img').count(), 2);
   await page.click('#close');
-  for (const [type, count] of [['unity', 12], ['glb', 20], ['archive', 11], ['live', 62]]) {
+  for (const [type, count] of [['unity', 12], ['glb', 20], ['real', 10], ['archive', 11], ['live', 62]]) {
     await page.goto(new URL('/binalar.html?view=' + type, page.url()).href);
     await cards.first().waitFor();
     assert.equal(await cards.count(), count);
@@ -566,6 +566,19 @@ try {
   assert.equal(await cards.count(), 3);
   await page.click('#lang');
   assert.equal(await page.locator('#heading').innerText(), 'My picks');
+  assert.deepEqual(errors, []);
+  await page.goto(new URL('/binalar.html?view=real&lang=en', page.url()).href);
+  const workshop = await page.locator('#RW01 .meta a').getAttribute('href');
+  await page.goto(new URL(workshop, page.url()).href);
+  for (const id of ['Door', 'Lid']) {
+    const button = page.locator('#' + id);
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+  }
+  await page.click('#outside');
+  await page.click('#inside');
   assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {
