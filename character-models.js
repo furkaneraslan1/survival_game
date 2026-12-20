@@ -7,7 +7,7 @@ import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
 const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
-  idle: 'Idle', zombieidle: 'Idle',
+  hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
   walk: 'Walk', zombieshamble: 'Walk',
   run: 'Run', stab: 'Stab', slash: 'Slash', death: 'Death',
   ride: 'Ride', board: 'Board', alight: 'Alight',
@@ -25,7 +25,7 @@ const modelDimensions = new WeakMap();
 
 export async function loadCharacterKit() {
   const loader = new GLTFLoader();
-  return Promise.all([survivorUrl, zombieUrl, zombieMedicUrl].map(async url => {
+  const kit = await Promise.all([survivorUrl, zombieUrl, zombieMedicUrl].map(async url => {
     try {
       return await loader.loadAsync(url);
     } catch (error) {
@@ -33,6 +33,18 @@ export async function loadCharacterKit() {
       return null;
     }
   }));
+  // These three exports share a skeleton. Preserve each infected model's hip height.
+  const run = kit[0]?.animations.find(clip => clip.name === 'Run');
+  if (run) for (const infected of kit.slice(1)) {
+    if (!infected) continue;
+    const clip = run.clone();
+    clip.tracks = clip.tracks.filter(track => !track.name.endsWith('.morphTargetInfluences'));
+    const hips = clip.tracks.find(track => track.name === 'Hips.position');
+    const offset = infected.scene.getObjectByName('Hips').position.y - kit[0].scene.getObjectByName('Hips').position.y;
+    if (hips) for (let i = 1; i < hips.values.length; i += 3) hips.values[i] += offset;
+    infected.animations.push(clip);
+  }
+  return kit;
 }
 
 export function addCharacterModel(actor, gltf, zombie) {
@@ -77,6 +89,10 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name && !clips.has(name)) clips.set(name, clip);
   }
   const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false };
+  rig.spine = model.getObjectByName('Spine');
+  rig.head = model.getObjectByName('Head');
+  rig.suit = suit;
+  rig.bank = rig.lift = 0;
   actor.userData.characterRig = rig;
   playCharacterClip(actor, 'Idle');
   mixer.update(.12);
@@ -96,6 +112,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     const scale = THREE.MathUtils.clamp(height, 1.7, 1.93) / height;
     suit.scale.setScalar(scale);
     suit.position.y = -bottom * scale;
+    rig.restHeight = suit.position.y;
   }
 }
 
@@ -106,6 +123,10 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
   const action = rig.mixer.clipAction(clip);
   // Vehicle and rider must sample the same pose even when pedalling stops.
   const cycling = ['Ride', 'Board', 'Alight'].includes(name);
+  if (cycling || name === 'Death') {
+    rig.suit.position.y = rig.restHeight ?? 0;
+    rig.suit.rotation.z = 0;
+  }
   if (cycling) rig.mixer.stopAllAction();
   const gait = ['Walk', 'Run'].includes(name);
   const previousGait = ['Walk', 'Run'].includes(rig.name);
@@ -132,6 +153,13 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     if (moving) rig.active.setEffectiveTimeScale(cadence * (running && !sprint ? 1.65 : 1));
   }
   rig.mixer.update(dt);
+  if (rig.kind && !rig.oneShot) {
+    const phase = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
+    const sway = rig.kind === 'brute' ? .13 : rig.kind === 'ambusher' ? .09 : .04;
+    rig.suit.rotation.z = sway * Math.sin(phase);
+    rig.spine?.rotateX(rig.kind === 'ambusher' ? .43 : rig.kind === 'runner' ? .24 : .08);
+    rig.head?.rotateZ(rig.kind === 'howler' ? -.32 : .09 * Math.cos(phase));
+  }
   return true;
 }
 
@@ -210,5 +238,41 @@ export function liftFeet(actor, treadHeight) {
     solveLimb(hip, knee, ankle, footGoal, 1);
     ankle.parent.getWorldQuaternion(parentRotation).invert();
     ankle.quaternion.copy(parentRotation.multiply(ankleRotation));
+  }
+}
+
+
+// Layer weight transfer and a two-leg jump over the imported walk/run cycle.
+export function poseMovement(actor, dt, speed, velocity, airborne, verticalSpeed, landing) {
+  const rig = actor.userData.characterRig;
+  if (!rig?.spine) return;
+  const lateral = velocity.x * Math.cos(actor.rotation.y) - velocity.z * Math.sin(actor.rotation.y);
+  rig.bank = THREE.MathUtils.damp(rig.bank, THREE.MathUtils.clamp(lateral * .07, -.19, .19), 9, dt);
+  rig.lift = THREE.MathUtils.damp(rig.lift, airborne ? 1 : 0, 17, dt);
+  const compress = Math.sin(Math.PI * landing / .24);
+  const stride = rig.name === 'Walk' || rig.name === 'Run' ? Math.min(1, speed / 2) : 0;
+  const cycle = rig.active.time / rig.active.getClip().duration * Math.PI * 2;
+  rig.suit.rotation.z = rig.bank + Math.sin(cycle) * .023 * stride;
+  rig.suit.position.y = (rig.restHeight ?? 0) - compress * .14;
+  rig.spine.rotateX(.12 * rig.lift + .27 * compress + stride * speed * .012);
+  rig.spine.rotateY(.052 * stride * Math.sin(cycle));
+  rig.head?.rotateZ(-.5 * rig.bank);
+  if (rig.lift < .01 && !landing) return;
+  const tuck = THREE.MathUtils.smoothstep(verticalSpeed, -6, 2);
+  for (let i = 0; i < 2; i++) {
+    const { hip, knee, ankle } = rig.legs[i];
+    if (!hip || !knee || !ankle) continue;
+    const lead = i === 0;
+    footGoal.set(lead ? -.14 : .14, .11 + rig.lift * (.11 + tuck * (lead ? .36 : .16)),
+      (lead ? -.23 : .27) * rig.lift);
+    actor.localToWorld(footGoal);
+    pole.set(0, 0, -1).applyQuaternion(actor.quaternion);
+    solveLimb(hip, knee, ankle, footGoal, Math.max(rig.lift, compress));
+    const arm = lead ? rig.left : rig;
+    if (!arm.upperArm || !arm.hand) continue;
+    desiredHand.set(lead ? -.52 : .52, 1.08 + tuck * .23, lead ? .28 : -.48);
+    actor.localToWorld(desiredHand);
+    aimJoint(arm.upperArm, arm.forearm, desiredHand, rig.lift * .8);
+    aimJoint(arm.forearm, arm.hand, desiredHand, rig.lift * .6);
   }
 }

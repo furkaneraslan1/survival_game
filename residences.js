@@ -13,6 +13,9 @@ const designs = [
   { name: 'OlderDuplexRental', span: 5, units: 2, depth: 7, partition: 3.8, passages: [2.52, 3.68], dividers: [3.1] },
   { name: 'ThreeStoreyApartment', span: 4, units: 2, levels: 3, depth: 6, partition: 3.8, passages: [2.68], dividers: [2.1] },
   { name: 'ApartmentBlock', span: 4, units: 3, levels: 3, depth: 7, partition: 4.8, passages: [2.68], dividers: [2.1] },
+  { name: 'TinySingleRoom', span: 3.5, depth: 5, partition: 3, passages: [2.28], dividers: [] },
+  { name: 'BudgetHouse', span: 5, depth: 6, partition: 2.8, passages: [2.22, 3.38], dividers: [2.8] },
+  { name: 'BoardingHouse', span: 10, depth: 10, entry: 5 },
 ];
 const scale = 1.24;
 const ground = .1;
@@ -65,33 +68,50 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
       solid(0, width, -depth, .2 - depth, base, floorHeight);
       solid(0, width, -depth, 0, base + floorHeight - .17, .17);
       for (let unit = 0; unit < units; unit++) {
-        const u = unit * span;
-        solid(u, u + .48, -.2, .04, base, floorHeight);
-        solid(u + 1.52, u + span, -.2, .04, base, floorHeight);
-        solid(u + .48, u + 1.52, -.2, .04, base + 2.2 * scale, .8 * scale);
+        const u = unit * span, entryX = u + (plan.entry ?? 1);
+        solid(u, entryX - .52, -.2, .04, base, floorHeight);
+        solid(entryX + .52, u + span, -.2, .04, base, floorHeight);
+        solid(entryX - .52, entryX + .52, -.2, .04, base + 2.2 * scale, .8 * scale);
         solid(u, u + (unit ? .06 : .2), -depth, 0, base, floorHeight);
         if (unit === units - 1) solid(width - .2, width, -depth, 0, base, floorHeight);
-        let start = 0;
-        for (const passage of passages) {
-          solid(u + start, u + passage - .46, -partition - .06, -partition + .06, base, floorHeight);
-          start = passage + .46;
+        if (plan.name === 'BoardingHouse') {
+          for (const side of [4, 6]) {
+            let start = 0;
+            for (const gap of side === 4 ? [1.11, 4.51] : [1.11, 4.51, 8.06]) {
+              solid(side - .06, side + .06, .46 - gap, -start, base, floorHeight);
+              start = gap + .46;
+            }
+            solid(side - .06, side + .06, -depth, -start, base, floorHeight);
+            for (const split of side === 4 ? [3.6] : [3.6, 7]) {
+              solid(side === 4 ? 0 : 6, side === 4 ? 4 : 10, -split - .06, .06 - split, base, floorHeight);
+            }
+          }
+          for (const [px, pz] of [[1,-1.5], [1,-5], [9,-5], [9,-8.5]]) {
+            furnish('bedDouble', px, base, pz, 1.5, .72, 2.2);
+          }
+        } else {
+          let start = 0;
+          for (const passage of passages) {
+            solid(u + start, u + passage - .46, -partition - .06, -partition + .06, base, floorHeight);
+            start = passage + .46;
+          }
+          solid(u + start, u + span, -partition - .06, -partition + .06, base, floorHeight);
+          for (const dx of dividers) solid(u + dx - .06, u + dx + .06, -depth, -partition, base, floorHeight);
         }
-        solid(u + start, u + span, -partition - .06, -partition + .06, base, floorHeight);
-        for (const dx of dividers) solid(u + dx - .06, u + dx + .06, -depth, -partition, base, floorHeight);
 
         const hinge = new THREE.Group();
-        hinge.position.set(origin + (u + .506) * scale, base + .045 * scale, front + .04 * scale);
+        hinge.position.set(origin + (entryX - .494) * scale, base + .045 * scale, front + .04 * scale);
         hinge.scale.setScalar(scale);
         const door = leaf.clone();
         hinge.add(door);
-        const entry = { front: origin + (u + 1) * scale, z: hinge.position.z,
+        const entry = { front: origin + entryX * scale, z: hinge.position.z,
           base, door, hinge, open: false, swing: 1, native: true, doorBounds: addCollider(door) };
         doors.push(entry);
         if (demo && unit === 0 && level === 0) showcase = entry;
         const at = furnish('table', u + span - 1.08, base, -1.72, 1.48, .88, .84);
         const index = (buildings.length * 5 + unit * 3 + level * 4) % goods.length;
         placeLoot(demo && unit === 0 && level < 2 ? (level ? 'largePack' : 'smallPack') : goods[index], at.x, at.z, base + .89);
-        if (span >= 6) furnish('loungeSofa', u + span - 1.75, base, -partition + 1, 2.43, .98, .92);
+        if (partition && span >= 6) furnish('loungeSofa', u + span - 1.75, base, -partition + 1, 2.43, .98, .92);
         if (depth - partition >= 2.7) furnish('bedDouble', u + .98, base, -depth + 1.43, 1.54, .72, 2.25);
       }
       if (levels > 1) {
@@ -126,7 +146,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
     return ground + (flight + half) * floorHeight;
   }
 
-  // All six buildings, their lower-detail variants and the doors share a single
+  // All buildings, their lower-detail variants and the doors share a single
   // texture. Batch by geometry on browsers without multi-draw and for export.
   function finish() {
     const groups = [];

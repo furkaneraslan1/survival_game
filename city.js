@@ -58,6 +58,15 @@ export async function addCity(scene, context) {
     placeLoot(supplies[index], x, z - 2, 1.05);
     mapBuildings.push({ x, z, width: 16, depth: 12, enterable: true });
   }
+  // Mix boarding houses and duplexes downtown, smaller lots along the outskirts.
+  const blocks = [
+    [6, 0, 3, 8, 5, 4, 2, 1, 7, 6],
+    [1, 7, 4, 2, 8, 5, 3, 0, 6, 2],
+    [3, 8, 5, 4, 0, 2, 4, 8, 1, 7],
+    [7, 2, 1, 5, 3, 4, 8, 5, 0, 3],
+    [6, 1, 0, 8, 4, 2, 5, 3, 7, 1],
+    [2, 3, 7, 1, 0, 0, 5, 8, 6, 2],
+  ];
   const columns = city.halfWidth * 2 / city.block;
   const rows = city.halfDepth * 2 / city.block;
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
@@ -98,8 +107,13 @@ export async function addCity(scene, context) {
       shop(x, z, row);
       continue;
     }
-    const central = col >= 2 && col < columns - 2;
-    const design = central && (row + col) % 3 !== 0 ? 4 + (row % 2) : (col + row * 3) % 4;
+    if (col === [2, 8, 5, 1, 4, 7][row]) {
+      const side = row % 2 ? -1 : 1;
+      context.house({ x, z, side, lane: x - side * 14, district: true,
+        layout: ['workshop', 'cottage', 'farmhouse'][row % 3], loot: [row % 2 ? 'axe' : 'bandage'] });
+      continue;
+    }
+    const design = blocks[row][col];
     homes.add(x, z, design);
   }
   batchFurniture(streets);

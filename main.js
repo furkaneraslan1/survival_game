@@ -1,9 +1,10 @@
+import { loadGrove } from './woodland.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { items, drawMap } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
-import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseHeldTool, reachHandle, updateCharacterModel } from './character-models.js';
+import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, updateCharacterModel } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
@@ -88,8 +89,9 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(518, 32, 20), new THREE.Shad
 sky.renderOrder = -10;
 scene.add(sky);
 const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-const assets = await loadSupplies();
-const forest = addLandscape(scene, assets);
+const exportingVillage = import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export');
+const [assets, grove] = await Promise.all([loadSupplies(), exportingVillage ? null : loadGrove()]);
+const forest = addLandscape(scene, assets, grove);
 function box(w, h, d, material, x, y, z, parent = scene) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x, y, z);
@@ -503,15 +505,14 @@ function addAbandonedFarm() {
   mapBuildings.push({ x, z: z + 11 * scale, width: 14.4 * scale, depth: 22 * scale, enterable: true, farm: true });
 }
 addAbandonedFarm();
-const exportingVillage = import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export');
 const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = await addCity(scene, {
-  box, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
+  box, house, batchFurniture, solidBounds, mapBuildings, placeLoot, furnitureWood, assets, batchVillageParts,
   addCollider, multiDraw: !exportingVillage && renderer.extensions.has('WEBGL_multi_draw'),
 });
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
   placeLoot, mapBuildings, floorboards, furnitureWood, storey: STOREY });
-const urbanDoors = [pilot.door, ...cityDoors];
-const doors = [...houses, ...urbanDoors];
+const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
+const doors = [...houses, pilot.door, ...cityDoors];
 if (exportingVillage) {
   const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh)]);
   const worldObjects = scene.children.filter(object => !gameplayObjects.has(object));
@@ -525,6 +526,9 @@ const WALL_HEIGHT = 2.55;
 const buildPieces = {
   wall: { cost: 3, height: WALL_HEIGHT, depth: .2 },
   doorway: { cost: 4, height: WALL_HEIGHT, depth: .2 },
+  windowWall: { cost: 3, height: WALL_HEIGHT, depth: .2 },
+  rail: { cost: 1, height: .86, depth: .14 },
+  stairs: { cost: 5, height: WALL_HEIGHT, depth: BUILD_TILE },
   floor: { cost: 2, height: .14, depth: BUILD_TILE },
   roof: { cost: 5, height: .19, depth: BUILD_TILE },
 };
@@ -538,11 +542,25 @@ function buildMesh(group, type, material, collidable = false) {
   const { height, depth } = buildPieces[type];
   const add = (w, h, d, x, y, z) => {
     const piece = box(w, h, d, material, x, y, z, group);
-    if (collidable) addCollider(piece, type === 'roof' || type === 'floor');
+    if (collidable && type !== 'stairs') addCollider(piece, type === 'roof' || type === 'floor');
     else piece.castShadow = false;
     return piece;
   };
-  if (type === 'doorway') {
+  if (type === 'stairs') {
+    for (let i = 0; i < 14; i++) {
+      const run = i === 13 ? .79 : .17;
+      add(3, .16, run, 0, (i + 1) * height / 14 - .08, 1.5 - i * .17 - run / 2);
+    }
+    for (const x of [-1.28, 1.28]) {
+      const beam = box(.17, .22, 3.35, material, x, 1.13, .38, group);
+      beam.rotation.x = .82;
+    }
+    if (collidable) batchFurniture(group);
+  } else if (type === 'windowWall') {
+    add(3, .97, depth, 0, .485, 0);
+    add(3, .46, depth, 0, height - .23, 0);
+    for (const side of [-1, 1]) add(.55, 1.12, depth, side * 1.225, 1.53, 0);
+  } else if (type === 'doorway') {
     for (const side of [-1, 1]) add(.79, height, depth, side * 1.105, height / 2, 0);
     add(1.42, .45, depth, 0, height - .225, 0);
   } else {
@@ -571,7 +589,7 @@ function createStructure(site) {
     marker = { x, z, width: BUILD_TILE, depth: BUILD_TILE, enterable: true, built: true };
     mapBuildings.push(marker);
   }
-  structures.set(key, { type, base, group, bounds: walls.slice(limit), door, marker });
+  structures.set(key, { ...site, group, bounds: walls.slice(limit), door, marker });
 }
 function person(zombie = false, medic = false) {
   const group = new THREE.Group();
@@ -775,7 +793,8 @@ function stairHeight({ center, width, start, end }, x, z) {
 }
 function canWalkAt(x, z, base) {
   if (blocked(x, z, .35, base)) return false;
-  if (inCity(x, z) && Math.max(Math.abs(x - pilot.x), Math.abs(z - pilot.z)) > 8) {
+  if (structures.size && walkingHeight(x, z, base) - base > .48) return false;
+  if (inCity(x, z) && !stairHouseAt(x, z)) {
     return Math.abs((cityFloorAt(x, z, base) ?? 0) - base) < .49;
   }
   const house = stairHouseAt(x, z);
@@ -792,15 +811,81 @@ function walkingHeight(x, z, previousHeight) {
   }
   const streetFloor = cityFloorAt(x, z, previousHeight);
   if (streetFloor !== null) return streetFloor;
-  const floor = structures.get(tileKey('floor', Math.floor(x / BUILD_TILE), Math.floor(z / BUILD_TILE)));
-  return floor ? floor.base + buildPieces.floor.height : elevation(x, z);
+  const terrain = elevation(x, z);
+  if (!structures.size) return terrain;
+  const column = Math.floor(x / BUILD_TILE), row = Math.floor(z / BUILD_TILE);
+  const top = Math.min(maxLevels - 1, Math.ceil((previousHeight - terrain + .5) / WALL_HEIGHT));
+  for (let level = top; level >= 0; level--) {
+    const stairs = structures.get(tileKey('stairs', column, row, level));
+    if (stairs && stairs.base <= previousHeight + .48) {
+      const run = 1.5 + (x - stairs.x) * stairs.dx + (z - stairs.z) * stairs.dz;
+      return stairs.base + Math.min(1, run / 2.3) * WALL_HEIGHT;
+    }
+    const floor = structures.get(tileKey('floor', column, row, level));
+    if (floor && floor.base <= previousHeight + .48) return floor.base;
+    const roof = structures.get(tileKey('roof', column, row, level));
+    if (roof && roof.y + .19 <= previousHeight + .48) return roof.y + .19;
+  }
+  return terrain;
+}
+let airborne = false, verticalSpeed = 0, landing = 0, launchHeight = 0;
+function jump() {
+  if (airborne || mounted || doorMotion || meleeSwing !== null || vitals.exhausted || vitals.stamina < 12) return;
+  vitals.stamina -= 12;
+  launchHeight = player.position.y;
+  verticalSpeed = 7.15;
+  airborne = true;
+  landing = 0;
 }
 function moveOnGround(position, step) {
   const x = THREE.MathUtils.clamp(position.x + step.x, -worldLimit, worldLimit);
-  if (canWalkAt(x, position.z, position.y)) position.x = x;
   const z = THREE.MathUtils.clamp(position.z + step.z, -worldLimit, worldLimit);
+  const controlled = position === player.position;
+  if (controlled && airborne) {
+    if (!blocked(x, position.z, .35, position.y)) position.x = x;
+    if (!blocked(position.x, z, .35, position.y)) position.z = z;
+    return;
+  }
+  if (canWalkAt(x, position.z, position.y)) position.x = x;
   if (canWalkAt(position.x, z, position.y)) position.z = z;
-  position.y = walkingHeight(position.x, position.z, position.y);
+  let support = walkingHeight(position.x, position.z, position.y);
+  if (controlled && position.y - support > .19) {
+    for (const wall of nearbyWalls(position.x, position.z)) {
+      if (Math.abs(position.y - wall.max.y) < .02 &&
+          position.x > wall.min.x - .34 && position.x < wall.max.x + .34 &&
+          position.z > wall.min.z - .34 && position.z < wall.max.z + .34) support = wall.max.y;
+    }
+  }
+  if (controlled && position.y - support > .49) {
+    airborne = true;
+    launchHeight = position.y;
+    verticalSpeed = 0;
+  } else position.y = support;
+}
+function updateJump(dt) {
+  landing = Math.max(0, landing - dt);
+  if (!airborne) return;
+  const p = player.position;
+  let next = p.y + verticalSpeed * dt - 10 * dt * dt;
+  verticalSpeed -= 20 * dt;
+  // Keep the original storey while jumping. A high arc must not select the next apartment.
+  let support = walkingHeight(p.x, p.z, Math.min(launchHeight, p.y));
+  for (const wall of nearbyWalls(p.x, p.z)) {
+    if (p.x < wall.min.x - .34 || p.x > wall.max.x + .34 ||
+        p.z < wall.min.z - .34 || p.z > wall.max.z + .34) continue;
+    if (wall.min.y >= p.y + 1.63 && next + 1.64 > wall.min.y) {
+      next = wall.min.y - 1.64;
+      verticalSpeed = Math.min(verticalSpeed, 0);
+    }
+    if (wall.max.y <= p.y + .19) support = Math.max(support, wall.max.y);
+  }
+  if (verticalSpeed <= 0 && next <= support) {
+    next = support;
+    landing = .24;
+    airborne = false;
+    verticalSpeed = 0;
+  }
+  p.y = next;
 }
 const characterKit = await characterKitLoading;
 const bicycles = await loadBicycles(scene);
@@ -1204,7 +1289,7 @@ function updateMountedBicycle(dt) {
   }
 }
 function interact() {
-  if (doorMotion) return;
+  if (airborne || doorMotion) return;
   if (mounted) {
     dismountBicycle();
     return;
@@ -1256,42 +1341,59 @@ function setBuildMode(type) {
   buildMesh(buildGhost, type, ghostMaterial);
   buildGhost.visible = true;
 }
-function tileKey(type, column, row) {
-  return type + ':' + column + ':' + row;
+const maxLevels = 8;
+function tileKey(type, column, row, level = 0) {
+  return [type, column, row, level].join(':');
 }
-function edgeKey(column, row, edge) {
+function edgeKey(column, row, edge, level) {
   const [dx, dz] = buildDirections[edge];
-  return tileKey(dx ? 'vertical' : 'horizontal', column + Number(dx > 0), row + Number(dz > 0));
+  return tileKey(dx ? 'vertical' : 'horizontal', column + Number(dx > 0), row + Number(dz > 0), level);
 }
-function roofHeight(column, row) {
-  const edges = buildDirections.map((_, edge) => structures.get(edgeKey(column, row, edge)));
+function roofHeight(column, row, level) {
+  const edges = buildDirections.map((_, edge) => structures.get(edgeKey(column, row, edge, level)));
   for (const side of [0, 1]) {
     const a = edges[side], b = edges[side + 2];
-    if (a && b && Math.abs(a.base - b.base) < .24) return Math.max(a.base, b.base) + WALL_HEIGHT;
+    if (a && b && a.type !== 'rail' && b.type !== 'rail' && Math.abs(a.base - b.base) < .24) {
+      return Math.max(a.base, b.base) + WALL_HEIGHT;
+    }
   }
   return null;
 }
+function supportAt(column, row, level) {
+  for (const [dx, dz] of buildDirections) {
+    const stairs = structures.get(tileKey('stairs', column + dx, row + dz, level - 1));
+    if (stairs && stairs.dx === -dx && stairs.dz === -dz) return stairs.base + WALL_HEIGHT;
+    const floor = structures.get(tileKey('floor', column + dx, row + dz, level));
+    if (floor) return floor.base;
+  }
+  return roofHeight(column, row, level - 1);
+}
 function buildSite(type) {
   const tile = BUILD_TILE;
-  const column = Math.floor((player.position.x - Math.sin(yaw) * 4.1) / tile);
-  const row = Math.floor((player.position.z - Math.cos(yaw) * 4.1) / tile);
+  const reach = THREE.MathUtils.clamp(3.3 - pitch * 2.9, .1, 4.2);
+  const column = Math.floor((player.position.x - Math.sin(yaw) * reach) / tile);
+  const row = Math.floor((player.position.z - Math.cos(yaw) * reach) / tile);
   const cx = (column + .5) * tile, cz = (row + .5) * tile;
   const offsetX = player.position.x - cx, offsetZ = player.position.z - cz;
   const nearEdge = Math.abs(offsetX) > Math.abs(offsetZ) ? (offsetX > 0 ? 1 : 3) : (offsetZ > 0 ? 2 : 0);
-  const edge = (nearEdge + buildRotation) % 4;
+  const edge = (nearEdge + buildRotation + (type === 'stairs' ? 2 : 0)) % 4;
   const [dx, dz] = buildDirections[edge];
-  const isWall = type === 'wall' || type === 'doorway';
+  const isWall = ['wall', 'doorway', 'windowWall', 'rail'].includes(type);
   const x = isWall ? cx + dx * tile / 2 : cx;
   const z = isWall ? cz + dz * tile / 2 : cz;
-  const key = isWall ? edgeKey(column, row, edge) : tileKey(type, column, row);
+  const level = Math.max(0, Math.round((player.position.y - elevation(player.position.x, player.position.z)) / WALL_HEIGHT));
+  const key = isWall ? edgeKey(column, row, edge, level) : tileKey(type, column, row, level);
   const heights = [elevation(cx, cz)];
   for (const ox of [-tile / 2, tile / 2]) for (const oz of [-tile / 2, tile / 2]) {
     heights.push(elevation(cx + ox, cz + oz));
   }
-  const base = Math.max(...heights);
-  const roof = type === 'roof' ? roofHeight(column, row) : null;
-  const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : base;
-  const rotation = isWall ? edge * -Math.PI / 2 : 0;
+  const terrain = Math.max(...heights);
+  const floor = structures.get(tileKey('floor', column, row, level));
+  const support = level ? supportAt(column, row, level) : null;
+  const base = floor?.base ?? support ?? terrain + .14 + WALL_HEIGHT * level;
+  const roof = type === 'roof' ? roofHeight(column, row, level) : null;
+  const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : type === 'floor' ? base - .14 : base;
+  const rotation = isWall || type === 'stairs' ? edge * -Math.PI / 2 : 0;
   const margin = tile / 2 + .15;
   const villageHouse = mapBuildings.some(h => !h.built && Math.abs(h.x - cx) < h.width / 2 + margin &&
     Math.abs(h.z - cz) < h.depth / 2 + margin);
@@ -1304,9 +1406,16 @@ function buildSite(type) {
   let issue = '';
   if (structures.has(key) || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
-      base - Math.min(...heights) > .4) issue = 'buildBlocked';
+      (!level && terrain - Math.min(...heights) > .4) || level >= maxLevels || airborne ||
+      (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
+        structures.has(tileKey('floor', column, row, level + 1)) || (Math.abs(offsetX) < 1.5 && Math.abs(offsetZ) < 1.5))) ||
+      (type === 'floor' && (structures.has(tileKey('stairs', column, row, level - 1)) ||
+        structures.has(tileKey('roof', column, row, level - 1)))) ||
+      (type === 'roof' && (structures.has(tileKey('stairs', column, row, level)) ||
+        structures.has(tileKey('floor', column, row, level + 1))))) issue = 'buildBlocked';
+  else if (level && (type === 'floor' ? support === null : !floor)) issue = 'needSupport';
   else if (type === 'roof' && roof === null) issue = 'unsupportedRoof';
-  return { type, key, x, z, y, base, rotation, issue };
+  return { type, key, x, z, y, base, rotation, issue, level, dx, dz };
 }
 function tryBuild() {
   const site = buildSite(buildMode);
@@ -1318,6 +1427,8 @@ function tryBuild() {
   return true;
 }
 const strains = {
+  howler: { hp: 3, speed: 1.8, range: 34, width: .89, height: 1.09 },
+  ambusher: { hp: 2, speed: 1.15, range: 18, width: .96, height: .91 },
   walker: { hp: 2, speed: 1.55, range: 23, width: 1, height: 1 },
   runner: { hp: 2, speed: 3.85, range: 31, width: .86, height: .97 },
   brute: { hp: 4, speed: 1.27, range: 20, width: 1.38, height: 1.13 },
@@ -1339,8 +1450,8 @@ function createPopulation() {
       const z = cz + Math.cos(angle) * radius;
       if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75)) continue;
       const roll = Math.random();
-      const kind = roll < (inCity(x, z) ? .27 : .14) ? 'runner' : roll > .84 ? 'brute' : 'walker';
-      sites.push({ x, z, phase: angle, kind, medic: kind === 'runner', active: false, dead: false });
+      const kind = roll < (inCity(x, z) ? .27 : .14) ? 'runner' : roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
+      sites.push({ x, z, phase: angle, kind, medic: kind === 'runner' || kind === 'howler', active: false, dead: false });
     }
   }
   return sites;
@@ -1368,6 +1479,18 @@ function updatePopulation() {
     mesh.position.set(site.x, elevation(site.x, site.z), site.z);
     site.active = true;
     const strain = strains[site.kind];
+    const rig = mesh.userData.characterRig;
+    if (rig) {
+      rig.kind = site.kind;
+      rig.active.time = site.phase % rig.active.getClip().duration;
+      const tint = { howler: 0xff5c42, ambusher: 0x7b9877, brute: 0x98736d }[site.kind];
+      if (tint) rig.model.traverse(node => {
+        if (!node.isMesh || !/shirt|jeans|trousers|vest|jacket/i.test(node.material.name)) return;
+        node.material = node.material.clone();
+        node.material.color.multiply(new THREE.Color(tint));
+        node.userData.ownTint = true;
+      });
+    }
     mesh.scale.set(strain.width, strain.height, strain.width);
     zombies.push({ mesh, site, hp: strain.hp, biteTime: 0, nextBite: 0, elapsed: 0,
       speed: strain.speed * (.93 + Math.random() * .14) });
@@ -1381,6 +1504,7 @@ function removeZombieMesh(mesh) {
     rig.mixer.uncacheRoot(rig.model);
   }
   mesh.traverse(part => {
+    if (part.userData.ownTint) part.material.dispose();
     if (!part.isMesh || part.userData.sharedCharacterMesh) return;
     part.geometry.dispose();
     part.material.dispose();
@@ -1392,6 +1516,19 @@ const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
 ));
 let lastSpawn;
 function placePlayer() {
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('build')) {
+    player.position.set(10.5, elevation(10.5, 82.5), 82.5);
+    player.rotation.y = yaw = 0;
+    pitch = .18;
+    updateWood(150);
+    return;
+  }
+  if (new URLSearchParams(location.search).has('forest')) {
+    player.position.set(0, elevation(0, 237), 237);
+    player.rotation.y = yaw = 0;
+    pitch = .09;
+    return;
+  }
   if (new URLSearchParams(location.search).has('city')) {
     player.position.set(cityStart.front, 0, cityStart.z + 5);
     player.rotation.y = yaw = 0;
@@ -1418,6 +1555,8 @@ function placePlayer() {
   pitch = .16;
 }
 function reset() {
+  airborne = false;
+  verticalSpeed = landing = 0;
   velocity.setScalar(0);
   doorMotion = null;
   mounted = null;
@@ -1508,6 +1647,10 @@ document.addEventListener('keydown', event => {
   if (!playing) return;
   keys[event.code] = true;
   if (event.repeat) return;
+  if (event.code === 'Space') {
+    event.preventDefault();
+    jump();
+  }
   if (event.code === 'KeyE') interact();
   if (event.code === 'Digit1') equip('knife');
   if (event.code === 'Digit2') equip('axe');
@@ -1517,7 +1660,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('keyup', event => { keys[event.code] = false; });
 window.addEventListener('blur', clearKeys);
 document.addEventListener('mousedown', event => {
-  if (event.button !== 0 || !playing || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
+  if (event.button !== 0 || !playing || airborne || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
   if (buildMode) {
     tryBuild();
     return;
@@ -1641,7 +1784,12 @@ function updateMelee(dt, forward) {
 
 function damageZombie(zombie, damage) {
   zombie.hp -= damage;
-  if (zombie.hp > 0) return;
+  if (zombie.hp > 0) {
+    zombie.biteTime = 0;
+    zombie.stunned = animationTime + .38;
+    playCharacterClip(zombie.mesh, 'Hit', true);
+    return;
+  }
   zombies.splice(zombies.indexOf(zombie), 1);
   if (zombie.site) { zombie.site.dead = true; zombie.site.active = false; }
   const { mesh } = zombie;
@@ -1737,19 +1885,21 @@ function update(timestamp) {
       const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace;
       const beforeX = player.position.x, beforeZ = player.position.z;
       movement.normalize().multiplyScalar(targetSpeed);
-      velocity.lerp(movement, 1 - Math.exp(-(moving ? 13 : 21) * dt));
+      velocity.lerp(movement, 1 - Math.exp(-(airborne ? 4 : moving ? 11 : 18) * dt));
       if (velocity.lengthSq() < .0025) velocity.setScalar(0);
       if (velocity.lengthSq()) moveOnGround(player.position, movement.copy(velocity).multiplyScalar(dt));
+      updateJump(dt);
       const dx = player.position.x - beforeX, dz = player.position.z - beforeZ;
       const speed = Math.hypot(dx, dz) / Math.max(dt, .001);
-      const jogging = speed > 4.05;
+      const jogging = speed > 3.85;
       if (meleeSwing !== null || buildMode) player.rotation.y = yaw;
       else if (speed > .15) turnPlayer(Math.atan2(-dx, -dz), dt, 17);
-      const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.25), .6, 1.65);
-      if (!updateCharacterModel(player, dt, speed > .15, jogging, cadence)) {
+      const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.7), .48, 1.38);
+      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence)) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
-      if (onSteps) liftFeet(player, pilot.stairs.treadHeight);
+      if (onSteps && !airborne) liftFeet(player, pilot.stairs.treadHeight);
+      poseMovement(player, dt, speed, velocity, airborne, verticalSpeed, landing);
       updateMelee(dt, forward);
     }
     if (noticeUntil < animationTime) noticeEl.textContent = '';
@@ -1761,9 +1911,9 @@ function update(timestamp) {
       const dz = Math.abs(player.position.z - house.z);
       house.decor.visible = dx < 27 && dz < 27;
       house.upper.visible = dx < 27 && dz < 27;
-      const detailed = dx * dx + dz * dz < 125 ** 2;
+      const detailed = dx * dx + dz * dz < 88 ** 2;
       for (const part of house.details) part.visible = detailed;
-      house.proxy.visible = !detailed;
+      house.proxy.visible = !detailed && dx * dx + dz * dz < 330 ** 2;
       const indoors = dx < 3.9 && dz < 3.9;
       house.roof.visible = detailed && !indoors;
       if (indoors) {
@@ -1806,11 +1956,30 @@ function update(timestamp) {
       const distance = direction.length();
       const canReachPlayer = Math.abs(mesh.position.y - player.position.y) < .95;
       const noise = mounted && Math.abs(mounted.bike.speed) > 6 ? 13 : 0;
-      const chasing = distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0;
+      const chasing = zombie.alertUntil > animationTime || distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0;
       zombie.elapsed += dt;
       if (!chasing && distance > 38 && zombie.elapsed < .12) continue;
       const tick = zombie.elapsed;
       zombie.elapsed = 0;
+      if (zombie.stunned > animationTime) {
+        updateCharacterModel(mesh, tick, false);
+        continue;
+      }
+      if (site.kind === 'howler' && chasing && distance > 3 && distance < 23 &&
+          !(zombie.cooldown > animationTime) && clearMeleePath(mesh.position, player.position)) {
+        zombie.cooldown = animationTime + 16;
+        zombie.stunned = animationTime + .8;
+        playCharacterClip(mesh, 'Idle_Attack', true, .8);
+        for (const other of zombies) {
+          if (other.mesh.position.distanceToSquared(mesh.position) < 38 ** 2) other.alertUntil = animationTime + 9;
+        }
+        setNotice('horde');
+        continue;
+      }
+      if (site.kind === 'ambusher' && distance < 10 && !(zombie.cooldown > animationTime)) {
+        zombie.burst = animationTime + 1.8;
+        zombie.cooldown = animationTime + 6;
+      }
       if (!chasing && site) {
         const angle = animationTime * .17 + site.phase;
         direction.set(site.x + Math.cos(angle) * 6 - mesh.position.x, 0,
@@ -1818,9 +1987,13 @@ function update(timestamp) {
       }
       const moving = direction.lengthSq() > (chasing ? 1.15 ** 2 : .8 ** 2) && zombie.biteTime <= 0;
       if (direction.lengthSq() > .001) mesh.lookAt(mesh.position.x + direction.x, mesh.position.y, mesh.position.z + direction.z);
-      if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(zombie.speed * tick * (chasing ? 1 : .35)));
-      const pace = chasing && moving && !zombie.biteTime ? zombie.speed / 1.55 : 1;
-      animatePerson(mesh, moving, animationTime + zombie.speed, tick * pace, true);
+      const speed = zombie.burst > animationTime ? 4.9 : zombie.speed * (chasing ? 1 : .35);
+      if (moving) moveOnGround(mesh.position, direction.normalize().multiplyScalar(speed * tick));
+      const sprint = speed > 3;
+      const pace = THREE.MathUtils.clamp(speed / (sprint ? 4.7 : 1.55), .55, 1.85);
+      if (!updateCharacterModel(mesh, tick, moving, sprint, pace)) {
+        animatePerson(mesh, moving, animationTime + zombie.speed, tick, true);
+      }
       if (zombie.biteTime > 0) {
         zombie.biteTime -= dt;
         const lunge = Math.sin((1 - Math.max(0, zombie.biteTime) / BITE_WINDUP) * Math.PI / 2);

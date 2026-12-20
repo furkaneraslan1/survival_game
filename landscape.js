@@ -1,3 +1,4 @@
+import { nearbyGrove } from './woodland.js';
 import * as THREE from 'three';
 
 export const worldLimit = 410;
@@ -174,7 +175,7 @@ export function surface(color, detail = 'grain', repeat = 1) {
   return new THREE.MeshStandardMaterial({ map, roughness: .95 });
 }
 
-export function addLandscape(scene, assets) {
+export function addLandscape(scene, assets, templates) {
   const grass = surface('#939871', 'soil', 36);
   grass.map.anisotropy = 4;
   grass.vertexColors = true;
@@ -261,7 +262,6 @@ export function addLandscape(scene, assets) {
   const vegetation = [];
   const regions = new Map();
   const species = [assets.tree_pineTallA_detailed, assets.tree_pineTallB_detailed, assets.tree_oak];
-  const color = new THREE.Color();
   const groveCenters = [[-76, -60], [-44, -67], [65, -53], [-70, 52], [37, 65], [72, 64],
     [-105, -147], [-185, -99], [-190, -172], [113, 163], [187, 95], [181, 170]];
   const treeCells = new Map();
@@ -294,12 +294,13 @@ export function addLandscape(scene, assets) {
     const kind = Math.random() < (z > 140 ? .18 : .56) ? 2 : i % 2;
     const region = (Math.floor(x / 80) * 100 + Math.floor(z / 80)) * 3 + kind;
     tree.kind = kind;
+    tree.species = i % 13 === 0 ? 4 : kind === 2 && i % 3 === 0 ? 3 : kind;
     if (!regions.has(region)) regions.set(region, []);
     regions.get(region).push(tree);
   }
   for (const trees of regions.values()) {
     const { geometry, material } = species[trees[0].kind];
-    const mesh = new THREE.InstancedMesh(geometry, material, trees.length);
+    const mesh = templates ? null : new THREE.InstancedMesh(geometry, material, trees.length);
     trees.forEach((tree, index) => {
       const { x, y, z, size, kind } = tree;
       Object.assign(tree, { mesh, index });
@@ -308,15 +309,19 @@ export function addLandscape(scene, assets) {
       transform.scale.set(spread, size * (kind === 2 ? 6 : 9), spread);
       transform.position.set(x, y - .16, z);
       transform.updateMatrix();
-      mesh.setMatrixAt(index, transform.matrix);
-      mesh.setColorAt(index, color.setRGB(.72 + Math.random() * .48, .74 + Math.random() * .26, .68 + Math.random() * .3));
+      tree.original = transform.matrix.clone();
+      tree.shade = new THREE.Color(.72 + Math.random() * .48, .74 + Math.random() * .26, .68 + Math.random() * .3);
+      mesh?.setMatrixAt(index, transform.matrix);
+      mesh?.setColorAt(index, tree.shade);
     });
+    if (!mesh) continue;
     mesh.computeBoundingSphere();
     mesh.receiveShadow = true;
     vegetation.push({ mesh, distance: 210, tree: true });
     scene.add(mesh);
   }
 
+  const color = new THREE.Color();
   const scenery = [
     { name: 'Rocks', asset: assets.rock_largeC, count: 280 },
     { name: 'Scrub', asset: assets.plant_bushDetailed, count: 780 },
@@ -381,12 +386,16 @@ export function addLandscape(scene, assets) {
     }
     return found;
   }
+  const trees = [...regions.values()].flat();
+  const refresh = templates && nearbyGrove(scene, templates, trees);
+  let dirty = true;
   function cutTree(tree) {
     if (tree.hits >= 3 || ++tree.hits < 3) return false;
-    tree.original = new THREE.Matrix4();
-    tree.mesh.getMatrixAt(tree.index, tree.original);
-    tree.mesh.setMatrixAt(tree.index, hidden);
-    tree.mesh.instanceMatrix.needsUpdate = true;
+    dirty = true;
+    if (tree.mesh) {
+      tree.mesh.setMatrixAt(tree.index, hidden);
+      tree.mesh.instanceMatrix.needsUpdate = true;
+    }
     section.makeScale(tree.size * .69, tree.size * .44, tree.size * .69).setPosition(tree.x, tree.y - .04, tree.z);
     stumps.setMatrixAt(stumps.count++, section);
     stumps.instanceMatrix.needsUpdate = true;
@@ -396,14 +405,18 @@ export function addLandscape(scene, assets) {
   function resetTrees() {
     for (const cell of treeCells.values()) for (const tree of cell) tree.hits = 0;
     for (const tree of cutTrees) {
-      tree.mesh.setMatrixAt(tree.index, tree.original);
-      tree.mesh.instanceMatrix.needsUpdate = true;
-      tree.original = null;
+      if (tree.mesh) {
+        tree.mesh.setMatrixAt(tree.index, tree.original);
+        tree.mesh.instanceMatrix.needsUpdate = true;
+      }
+      dirty = true;
     }
     stumps.count = 0;
     cutTrees.clear();
   }
   function updateDetail(position) {
+    refresh?.(position, dirty);
+    dirty = false;
     for (const { mesh, distance, tree } of vegetation) {
       const radius = distance + mesh.boundingSphere.radius;
       const distanceSq = mesh.boundingSphere.center.distanceToSquared(position);
@@ -411,7 +424,7 @@ export function addLandscape(scene, assets) {
       if (tree) mesh.castShadow = distanceSq < (55 + mesh.boundingSphere.radius) ** 2;
     }
   }
-  return { trees: [...regions.values()].flat(), treesNear, cutTree, resetTrees, updateDetail };
+  return { trees, treesNear, cutTree, resetTrees, updateDetail };
 }
 
 function addFieldRows(scene) {
