@@ -1,6 +1,6 @@
 # Selected model credits
 
-These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were obtained through [Objaverse](https://huggingface.co/datasets/allenai/objaverse). Changes include mesh and texture compression, simplified materials, reduced geometry on dense meshes, and in-game scaling and alignment. Each link identifies the original Sketchfab listing.
+These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were obtained from Sketchfab directly or through [Objaverse](https://huggingface.co/datasets/allenai/objaverse). Changes include mesh and texture compression, simplified materials, reduced geometry on dense meshes, and in-game scaling and alignment. Each link identifies the original Sketchfab listing.
 
 - **S9** [Apocalyptic Hospital Hallway Interior](https://sketchfab.com/3d-models/apocalyptic-hospital-hallway-interior-15352de0e59d4046aa41e08db7384a63) by shhiiii
 - **V1** [Abandoned House](https://sketchfab.com/3d-models/abandoned-house-a0c01ce35a474545b805c0739806aace) by Sengchor
@@ -32,3 +32,34 @@ These [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) models were obta
 - **I11** [Barrels!](https://sketchfab.com/3d-models/barrels-1009f5c51391437e9ed2b97f04b9af31) by TooManyDemons
 - **P4** [Dumpster (Old and weathered)](https://sketchfab.com/3d-models/dumpster-old-and-weathered-15e01b41d44f412a842cf393d4eb73ca) by thethieme
 - **P5** [Low Poly Concrete Barricade Game Ready](https://sketchfab.com/3d-models/low-poly-concrete-barricade-game-ready-f1e7368b46b14c2ebe1b1475aa947c1b) by -Arthur-
+- **M2** [FREE // Subway Station & R46 Subway](https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b) by Alex Murias
+- **B1** [Worn Shed PBR Game-Ready](https://sketchfab.com/3d-models/worn-shed-pbr-game-ready-be6edd62e55a4f9a99da940fc164a5b9) by donnichols
+- **B2** [Wooden Log Cabin](https://sketchfab.com/3d-models/wooden-log-cabin-21bf3df011b147598cdb43fea839cef7) by donnichols
+- **B3** [Log Cabin](https://sketchfab.com/3d-models/log-cabin-07363bec96644674baa5877b63268e50) by Luis Gustavo
+- **B4** [log cabin](https://sketchfab.com/3d-models/log-cabin-8e837703cabd4a9d8d35897b3cb3f08f) by youalkareem
+- **B6** [log cabin](https://sketchfab.com/3d-models/log-cabin-2e171641298f46629c0db73728540109) by youalkareem
+- **K3** [20 NPC Characters Pack - Lowpoly](https://sketchfab.com/3d-models/20-npc-characters-pack-lowpoly-be953ba983844586895ef8caf303e3f4) by ANTISEMITIC
+- **Z2** [Zombie Hazmat](https://sketchfab.com/3d-models/zombie-hazmat-49b3b4307f6a4d2386fdb02354158d04) by LxNazarov
+- **Z5** [Zombie (Female 1)](https://sketchfab.com/3d-models/zombie-female-1-ce037bf3c08e40eea92df46e4ec32b16) by LokitoBlu
+- **Z6** [Zombie (Type Female 2)](https://sketchfab.com/3d-models/zombie-type-female-2-d0f13665d110448495e90421a55492ca) by LokitoBlu
+- **V3** [Forest house ruin](https://sketchfab.com/3d-models/forest-house-ruin-d19549af2c6c45638cedaa70f805414b) by matousekfoto
+- **V4** [Old wooden barn](https://sketchfab.com/3d-models/old-wooden-barn-4887c7e3de244a9db3eb5b4974418b1b) by Elizabeth Watts
+- **V6** [Abandoned Barn](https://sketchfab.com/3d-models/abandoned-barn-ee392002953a4aa180dc14965e73fb3d) by Arsen Ismailov
+- **V7** [Abandoned Farm House](https://sketchfab.com/3d-models/abandoned-farm-house-a7e2881bd0e143a6aa768c75eae6aae8) by Frank McMains
+- **D2** [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd) by Dari
+- **D3** [Various Forest Assets Pack](https://sketchfab.com/3d-models/various-forest-assets-pack-cf138b8eb2d340cda643ed59f824989c) by Dari
+- **D6** [Moss covered rock pile](https://sketchfab.com/3d-models/moss-covered-rock-pile-b7461a9388fc4a6f96726d54df7e641d) by Lassi Kaukonen
+- **T4** [Crashed Abandoned Car - Game Ready](https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011) by Rashad Ibrahimli
+- **T5** [Abandoned Generic Sedan 1 - Game Ready](https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf) by Rashad Ibrahimli
+- **W9** [Baseball Bat](https://sketchfab.com/3d-models/baseball-bat-b73634060365456484758d25a81e5222) by vmatthew
+- **E3** [YOTE military backpack (repro)](https://sketchfab.com/3d-models/yote-military-backpack-repro-f715167acdb24174a6258f31057e593b) by weedlog
+- **L1** [Medical First Aid Emergency Kit](https://sketchfab.com/3d-models/medical-first-aid-emergency-kit-d588fee3c3a94c0d82884c2fc1505e9c) by RayznGames
+- **L4** [Worn bandages](https://sketchfab.com/3d-models/worn-bandages-4de901157af74589b7e30156797d2e8b) by Sousinho
+- **L6** [Post- Apocalyptic Canned Foods](https://sketchfab.com/3d-models/post-apocalyptic-canned-foods-d1fff02abaac4e68bd8b800cbf0a2c96) by Jungle Jim
+- **L7** [Food Can 415g](https://sketchfab.com/3d-models/food-can-415g-216ca2fbb3d540e48a9dd960f325e18d) by The Lost Sock
+- **L10** [Food Collection - Game Ready](https://sketchfab.com/3d-models/food-collection-game-ready-969b4e6ef7444650ba8a22a46d57ff43) by Melon Polygons
+- **I5** [Old Wooden Chair](https://sketchfab.com/3d-models/old-wooden-chair-3f95ffdc194047ada2d9391828a5d234) by MaX3Dd
+- **I10** [Wooden Boxes](https://sketchfab.com/3d-models/wooden-boxes-ddecbe4586594bddb4822a90c0cba222) by MaX3Dd
+- **C6** [Wooden Stairs_5_MB](https://sketchfab.com/3d-models/wooden-stairs-5-mb-56271a83e8ff487b84289e39a159d3c5) by Mehdi Shahsavan
+- **C11** [Door_Wooden_Old -9MB](https://sketchfab.com/3d-models/door-wooden-old-9mb-77815b3a55504037aa4641eb9650e9de) by Mehdi Shahsavan
+- **P1** [Abandoned street lights pack](https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda) by sergeilihandristov

@@ -1,3 +1,4 @@
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three';
 import { streamModel } from './streaming.js';
 
@@ -5,7 +6,7 @@ const urls = import.meta.glob('./assets/selected/*.glb', { eager: true, query: '
 export const selectedUrl = code => urls['./assets/selected/' + code + '.glb'];
 
 export function fitModel(source, length = 1) {
-  const model = source.clone();
+  const model = clone(source);
   const bounds = new THREE.Box3().setFromObject(model, true);
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
@@ -18,12 +19,14 @@ export function fitModel(source, length = 1) {
 }
 
 export function nearOutpost(x, z) {
-  return Math.abs(x - 10) < 15 && Math.abs(z - 405) < 24 ||
+  return Math.abs(x - 15) < 9 && Math.abs(z - 343) < 10 ||
+    Math.abs(x - 10) < 15 && Math.abs(z - 405) < 24 ||
     Math.abs(x + 18) < 9 && Math.abs(z - 411) < 10;
 }
 
 export function insideOutpost(x, z) {
-  return Math.abs(x - 10) < 5.5 && Math.abs(z - 410) < 4 ||
+  return Math.abs(x - 14) < 2.6 && Math.abs(z - 343) < 3 ||
+    Math.abs(x - 10) < 5.5 && Math.abs(z - 410) < 4 ||
     Math.abs(x - 9.6) < 4 && Math.abs(z - 392) < 3.4;
 }
 
@@ -50,6 +53,22 @@ export function addOutpost(scene, { solidBounds, mapBuildings, placeLoot }) {
     wall((west + left) / 2, z + d / 2, left - west, .19);
     wall((east + right) / 2, z + d / 2, east - right, .19);
   }
+  prop('B3', 15, 343, 8, 0, -.04, 120);
+  building(14, 343.35, 4.55, 5.42, 13.4, 14.45);
+  wall(15.25, 341.9, 1, 1.94, .53);
+  wall(13.9, 343.34, .2, .2);
+  placeLoot('food', 14.9, 342.74, .57);
+  prop('I5', 12.5, 342.4, 1.08, Math.PI / 2);
+  wall(12.5, 342.4, .5, .45, 1);
+  prop('I10', 13, 407, 2.2);
+  wall(13, 407, 2.2, .68, 1.2);
+  placeLoot('largePack', 11.9, 408.7, .03);
+  prop('D6', 19, 348, 2.6, .2, -.13);
+  wall(19, 348, 1.55, 1.9, .55);
+  prop('T4', 4, 401, 4.4, .12, -.04, 84);
+  wall(4, 401, 2.4, 4.16, 1.5);
+  prop('T5', -19, 404, 4.6, -.17, -.04, 84);
+  wall(-19, 404, 2.36, 4.36, 1.55);
   prop('V9', 10, 410, 12, 0, -.13, 128);
   building(10, 409.75, 10.6, 7.45, 7.5, 9.65);
   for (const x of [6.15, 13]) for (const z of [407, 408.5, 411.5]) wall(x, z, .29, .29);

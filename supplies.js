@@ -75,7 +75,7 @@ export async function loadSupplies() {
   }));
   const assets = Object.fromEntries(entries);
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const upgrades = { axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9' };
+  const upgrades = { axe: 'W3', knife: 'W4', medkit: 'L2', bandage: 'L5', water: 'L9', can: 'L7', largePack: 'E3' };
   await Promise.all(Object.entries(upgrades).map(async ([name, code]) => {
     try {
       const { scene } = await loader.loadAsync(selectedUrl(code));

@@ -36,6 +36,17 @@ try {
   scene.add(model);
   new THREE.Box3().setFromObject(model, true).getCenter(controls.target);
   camera.position.set(.65, .55, 1.45).add(controls.target);
+  if (file.animations.length) {
+    const mixer = new THREE.AnimationMixer(model);
+    const clip = file.animations.find(clip => /walk/i.test(clip.name)) || file.animations[0];
+    mixer.clipAction(clip).play();
+    let previous = 0;
+    renderer.setAnimationLoop(time => {
+      mixer.update(Math.min(.05, (time - previous) / 1000));
+      previous = time;
+      draw();
+    });
+  }
   controls.update();
   draw();
   renderer.domElement.dataset.ready = 'true';

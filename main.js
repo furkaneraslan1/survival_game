@@ -939,8 +939,9 @@ function wearPack(type) {
   packMount.clear();
   if (!type) return;
   const pack = lootModel(assets, type);
-  pack.position.y = -pack.scale.y / 2;
-  const offset = .105 + pack.scale.z * .41;
+  const size = new THREE.Box3().setFromObject(pack, true).getSize(new THREE.Vector3());
+  pack.position.y = -size.y / 2;
+  const offset = .105 + size.z * .41;
   if (spine) packMount.position.set(0, .085, -offset);
   else packMount.position.set(0, 1.32, offset);
   packMount.add(pack);
@@ -1465,7 +1466,7 @@ function createPopulation() {
 const infectedDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('infected');
 const population = createPopulation();
 if (infectedDemo) {
-  for (const [i, kind] of ['ambusher', 'howler'].entries()) {
+  for (const [i, kind] of ['ambusher', 'brute', 'howler'].entries()) {
     population.push({ kind, x: 9.3 + i * 2.4, z: 74, phase: i, medic: i === 1, demo: true });
   }
 }
@@ -1542,7 +1543,8 @@ function placePlayer() {
   const options = new URLSearchParams(location.search);
   if (options.has('outpost')) {
     const house = options.get('outpost') === 'house';
-    player.position.set(house ? 9.65 : 8.55, 0, house ? 400 : 420);
+    if (options.get('outpost') === 'cabin') player.position.set(13.93, 0, 351);
+    else player.position.set(house ? 9.65 : 8.55, 0, house ? 400 : 420);
     player.rotation.y = yaw = 0;
     pitch = .05;
     return;
