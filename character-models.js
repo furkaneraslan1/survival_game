@@ -6,7 +6,7 @@ import motionUrl from './assets/selected-motions.json?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import survivorMotions from './assets/survivor-motions.glb?url';
-import survivorUrl from './assets/meshy-survivor.glb?url';
+import survivorUrl from './assets/winter-survivor.glb?url';
 import zombieUrl from './unity/Assets/Characters/Zombie.glb?url';
 import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
@@ -18,7 +18,7 @@ const clipNames = {
   walk: 'Walk', zombieshamble: 'Walk',
   run: 'Run', sprint: 'Sprint', stab: 'Stab', slash: 'Slash', death: 'Death',
   jump: 'Jump', fall: 'Fall', land: 'Land',
-  ride: 'Ride', board: 'Board', alight: 'Alight',
+  drive: 'Drive', ride: 'Ride', board: 'Board', alight: 'Alight',
   idleattack: 'Idle_Attack', zombieattack: 'Idle_Attack',
 };
 const shoulderPosition = new THREE.Vector3();
@@ -189,14 +189,14 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
   if (!clip || (!once && rig.name === name && rig.active?.isRunning())) return;
   const action = rig.mixer.clipAction(clip);
   // Vehicle and rider must sample the same pose even when pedalling stops.
-  const cycling = ['Ride', 'Board', 'Alight'].includes(name);
+  const cycling = ['Ride', 'Drive', 'Board', 'Alight'].includes(name);
   if (cycling || name === 'Death') {
     rig.suit.position.y = rig.restHeight ?? 0;
     rig.suit.rotation.z = 0;
   }
   if (cycling) rig.mixer.stopAllAction();
   const gait = ['Walk', 'Run', 'Sprint'].includes(name);
-  const previousGait = ['Walk', 'Run', 'Sprint'].includes(rig.name);
+  const previousGait = rig.active && ['Walk', 'Run', 'Sprint'].includes(rig.name);
   const phase = gait && previousGait ? rig.active.time / rig.active.getClip().duration : 0;
   const blend = gait && previousGait ? .16 : once || rig.name === 'Land' ? .075 : .14;
   if (!cycling && rig.active !== action) rig.active?.fadeOut(blend);

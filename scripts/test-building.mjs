@@ -486,9 +486,9 @@ async function scenario() {
     check(clipIs(player, name), 'Selected gait ' + name);
     checkStride(player, speed, name);
   }
-  check(rig.model.getObjectByName('MarshstalkerSurvivor')?.isSkinnedMesh, 'Marshstalker survivor skin');
+  check(rig.model.getObjectByName('WinterPortrait')?.children.length === 6, 'All Winter Portrait parts loaded');
   check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7,
-    'AN01 and AN03 gaits on Marshstalker');
+    'AN01 and AN03 gaits on Winter Portrait');
   const quad = bicycles.find(bike => bike.quad);
   if (quad.loadFrame) {
     await quad.loadFrame();
@@ -497,7 +497,7 @@ async function scenario() {
   stand(marshSpawn.x, elevation(marshSpawn.x, marshSpawn.z), marshSpawn.z);
   check(nearbyBicycle() === quad && !quad.rider.visible, 'Empty Marshstalker near North City');
   interact();
-  check(mounted?.bike === quad && quad.rider.visible, 'Mount Marshstalker');
+  check(mounted?.bike === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Winter Portrait drives Marshstalker');
   keys.KeyW = true;
   for (let i = 0; i < 10; i++) updateMountedBicycle(.05);
   clearKeys();
@@ -943,6 +943,10 @@ try {
   await page.click('#focus');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('h1').innerText(), 'Eat');
+  for (const gait of ['Walk', 'Run']) {
+    await page.locator('nav button').filter({ hasText: gait }).first().click();
+    assert.equal(await page.innerText('h1'), gait);
+  }
   assert.deepEqual(errors, []);
   await page.goto(new URL('/?designs=WA', page.url()).href);
   const tabs = page.locator('nav button');

@@ -1723,7 +1723,8 @@ function interact() {
   updateWeapon();
   if (bike.quad) {
     mounted.phase = 'Ride';
-    bike.rider.visible = true;
+    playCharacterClip(player, 'Drive');
+    sampleCharacterPose(player.userData.characterRig, 0);
     player.position.copy(bike.root.position);
   } else startBicycleClip('Board', true);
 }
@@ -2925,7 +2926,7 @@ function update(timestamp) {
     }
   }
   cameraRay.at(limit, camera.position);
-  player.visible = limit > .58 && !mounted?.bike.quad;
+  player.visible = limit > .58;
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
