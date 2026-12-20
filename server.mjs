@@ -12,7 +12,7 @@
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { accountService } from './accounts-server.mjs';
 
 const port = Number(process.env.PORT || 8080);
@@ -30,12 +30,14 @@ const service = accountService();
 
 async function file(req, res) {
   let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (!path.startsWith('/') || path.includes('//') || path.includes('\\') || path.includes('\0')) return end(res, 400);
   if (path.endsWith('/')) path += 'index.html';
   const full = normalize(join(root, path));
   if (full !== root && !full.startsWith(root + sep)) return end(res, 403);
   let info;
   try { info = await stat(full); } catch { return end(res, 404); }
-  if (info.isDirectory()) { res.writeHead(301, { Location: path + '/' }); return res.end(); }
+  // Redirect folders to their slash form, built from the checked path so it always stays on this site.
+  if (info.isDirectory()) { res.writeHead(301, { Location: '/' + relative(root, full).split(sep).join('/') + '/' }); return res.end(); }
   // Vite's hashed bundles never change; everything else is checked on each visit.
   const hashed = path.startsWith('/assets/') && /-[A-Za-z0-9_-]{8,}\.(js|css)$/.test(path);
   res.writeHead(200, { 'Content-Type': types[extname(full).toLowerCase()] || 'application/octet-stream',
@@ -47,7 +49,7 @@ async function file(req, res) {
 
 function end(res, status) {
   res.writeHead(status, { 'Content-Type': 'text/plain' });
-  res.end(status === 404 ? 'Not found' : 'Forbidden');
+  res.end({ 400: 'Bad request', 404: 'Not found' }[status] || 'Forbidden');
 }
 
 const server = createServer((req, res) => {
