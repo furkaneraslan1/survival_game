@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23c7ea83'/%3E%3Cpath fill='%23141916' d='M7 31 14 20h-3l8-13 8 13h-3l8 11h-11v6h-4v-6Z'/%3E%3C/svg%3E">
+  <title>Son Nöbet · Model arşivi</title>
+  <link rel="stylesheet" href="./catalog/style.css">
+  <script type="module" src="./catalog/app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./">
+      <svg viewBox="0 0 40 40" width="37" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="currentColor"/>
+        <path fill="#141916" d="M7 31 14 20h-3l8-13 8 13h-3l8 11h-11v6h-4v-6Z"/></svg>
+      <span data-i="brand">SON NÖBET</span>
+    </a>
+    <nav><button id="library" data-i="library"></button><button id="selection"><span data-i="mine"></span> <b id="counter"></b></button></nav>
+    <button id="lang">EN</button><a class="play" href="./" data-i="play"></a>
+  </header>
+  <main>
+    <aside><h2 data-i="categories"></h2><div id="categories"></div></aside>
+    <section>
+      <div class="title"><h1 id="heading"></h1><span id="count"></span></div>
+      <div class="controls">
+        <label class="search"><svg width="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg><input type="search" id="query"></label>
+        <select id="sort"></select>
+        <button id="animated" aria-pressed="false" data-i="animated"></button>
+        <button id="import" data-i="add"></button>
+      </div>
+      <div id="gallery"></div>
+      <div id="empty" hidden><p data-i="empty"></p><button id="reset" data-i="all"></button></div>
+      <p class="info" data-i="notes"></p>
+      <p class="info">Sketchfab · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+    </section>
+  </main>
+  <footer>
+    <div id="stack"></div>
+    <button id="view"></button>
+    <button id="download" data-i="export"></button>
+    <button id="copy" class="primary" data-i="copy"></button>
+  </footer>
+  <dialog id="dialog"><button id="close">×</button><div id="content"></div></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
