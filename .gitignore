@@ -14,3 +14,4 @@ dist/
 /unity/.agents/
 *.csproj
 *.sln
+/assets/local/

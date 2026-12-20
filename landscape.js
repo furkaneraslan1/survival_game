@@ -1,7 +1,7 @@
 import { nearbyGrove } from './woodland.js';
 import * as THREE from 'three';
 
-export const worldLimit = 410;
+export const worldLimit = 700;
 export const city = { id: 'harbor', x: 0, z: -270, block: 32, halfWidth: 160, halfDepth: 96 };
 export const woods = { id: 'woods', x: 0, z: 237 };
 export function inCity(x, z) {
@@ -18,9 +18,13 @@ export function districtCenter(side, z) {
 
 export const farmSite = { x: 31, z: 66, scale: .72 };
 export const towns = [
-  { id: 'pinecross', x: -149, z: -126, connection: -52 },
-  { id: 'eastgate', x: 149, z: 132, connection: 91 },
-  { id: 'mill', x: -244, z: 290, connection: 236 },
+  { id: 'pinecross', style: 'upland', x: -149, z: -126, connection: -52 },
+  { id: 'eastgate', style: 'orchard', x: 149, z: 132, connection: 91 },
+  { id: 'mill', style: 'mill', x: -244, z: 290, connection: 236 },
+  { id: 'ridge', style: 'upland', x: -463, z: -492, connection: -438 },
+  { id: 'haven', style: 'mill', x: 481, z: -523, connection: -556 },
+  { id: 'grove', style: 'orchard', x: -455, z: 527, connection: 472 },
+  { id: 'quarry', style: 'upland', x: 496, z: 486, connection: 530 },
 ];
 export const bikeStops = [
   { x: 10, z: 3, yaw: -Math.PI / 2 },
@@ -38,7 +42,7 @@ function sampleRoute(from, to, path) {
   return Array.from({ length: steps + 1 }, (_, i) => path(THREE.MathUtils.lerp(from, to, i / steps)));
 }
 
-export const roads = [{ width: roadWidth, points: sampleRoute(-108, 236, z => [roadCenter(z), z]) }];
+export const roads = [{ width: roadWidth, points: sampleRoute(-108, 550, z => [roadCenter(z), z]) }];
 for (const side of [-1, 1]) {
   roads.push({ width: 4.4, points: sampleRoute(-52, 52, z => [districtCenter(side, z), z]) });
   for (const z of [-48, side < 0 ? 4 : 2, 48]) {
@@ -50,6 +54,8 @@ for (const side of [-1, 1]) {
 }
 roads.push({ width: 8, points: sampleRoute(-108, city.z + 96, z =>
   [roadCenter(-108) * (z - city.z - 96) / 66, z]) });
+roads.push({ width: 7, points: sampleRoute(-580, city.z - city.halfDepth, z =>
+  [roadCenter(z) * THREE.MathUtils.smoothstep(city.z - city.halfDepth - z, 0, 38), z]) });
 for (let x = -city.halfWidth; x <= city.halfWidth; x += city.block) {
   roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfDepth - 4, city.halfDepth + 4, d => [x, city.z + d]) });
 }
@@ -106,7 +112,15 @@ for (const [index, town] of towns.entries()) {
     const lane = town.x + laneOffset;
     // Opposite eight-metre houses share the 24 m strip between parallel streets.
     const setback = laneOffset === 24 && side === 1 ? 9 : 7.5;
-    houseLots.push({ x: lane + side * setback, z: town.z + offsetZ, side, lane, loot, layout, district: true });
+    const plans = {
+      upland: ['farmhouse', 'workshop', 'cottage', 'farmhouse', 'cottage', 'farmhouse'],
+      mill: ['workshop', 'farmhouse', 'workshop', 'cottage', 'workshop', 'cottage'],
+      orchard: ['cottage', 'cottage', 'farmhouse', 'cottage', 'workshop', 'cottage'],
+    };
+    const slot = (laneOffset / 24 + 1) * 2 + Number(offsetZ > 0);
+    const style = slot === index % 6 ? ['orchard', 'mill', 'upland'][index % 3] : town.style;
+    houseLots.push({ x: lane + side * setback, z: town.z + offsetZ, side, lane, loot,
+      layout: plans[town.style][slot] ?? layout, style, district: true });
   }
 }
 
@@ -184,7 +198,8 @@ export function addLandscape(scene, assets, templates) {
   const scrub = new THREE.Color('#8d9a76');
   const dryGrass = new THREE.Color('#c6b58c');
   // Shared edge coordinates and slope normals prevent seams between culled tiles.
-  for (let row = -3; row < 3; row++) for (let col = -3; col < 3; col++) {
+  const terrain = new Map();
+  function terrainTile(row, col) {
     const land = new THREE.PlaneGeometry(150, 150, 60, 60).rotateX(-Math.PI / 2);
     land.translate((col + .5) * 150, 0, (row + .5) * 150);
     const { position, normal } = land.attributes;
@@ -204,7 +219,27 @@ export function addLandscape(scene, assets, templates) {
     const ground = new THREE.Mesh(land, grass);
     ground.receiveShadow = true;
     scene.add(ground);
+    return ground;
   }
+  const extent = Math.ceil(worldLimit / 150);
+  function streamTerrain(position) {
+    const keep = new Set();
+    for (let row = -extent; row < extent; row++) for (let col = -extent; col < extent; col++) {
+      const d = Math.hypot(Math.max(0, Math.abs((col + .5) * 150 - position.x) - 75),
+        Math.max(0, Math.abs((row + .5) * 150 - position.z) - 75));
+      const key = row * 100 + col;
+      if (templates && d > (terrain.has(key) ? 435 : 380)) continue;
+      keep.add(key);
+      if (!terrain.has(key)) terrain.set(key, terrainTile(row, col));
+      terrain.get(key).visible = !templates || d < 375;
+    }
+    for (const [key, tile] of terrain) if (!keep.has(key)) {
+      scene.remove(tile);
+      tile.geometry.dispose();
+      terrain.delete(key);
+    }
+  }
+  if (!templates) streamTerrain({ x: 0, z: 0 });
   addFieldRows(scene);
 
   function addRoadLayer(extraWidth, height, material) {
@@ -252,7 +287,7 @@ export function addLandscape(scene, assets, templates) {
   }
   const roadClearance = (x, z, margin) => !inCity(x, z) && !roadCells.get(cellKey(x, z))?.some(
     ({ px, pz, half }) => Math.abs(px - x) < half + margin && Math.abs(pz - z) < half + margin);
-  const nearHomes = (x, z) => towns.some(town => Math.abs(x - town.x) < 35 && Math.abs(z - town.z) < 35) || Math.abs(z) < 46 && (
+  const nearHomes = (x, z) => towns.some(town => Math.abs(x - town.x) < 40 && Math.abs(z - town.z) < 39) || Math.abs(z) < 46 && (
     Math.abs(x - roadCenter(z)) < 34 || Math.abs(x - districtCenter(Math.sign(x), z)) < 15
   );
   const insideLot = (x, z) => houseLots.some(lot => Math.abs(x - lot.x) < 4.3 && Math.abs(z - lot.z) < 4.3) ||
@@ -267,12 +302,16 @@ export function addLandscape(scene, assets, templates) {
   const treeCells = new Map();
   const cellSize = 12;
   const cutTrees = new Set();
-  const treeCount = 2400;
+  const treeCount = 5500;
   for (let i = 0; i < treeCount; i++) {
-    let x, z;
+    let x, z, attempts = 0;
     do {
       const [gx, gz] = groveCenters[i % groveCenters.length];
-      if (i < 360) {
+      if (++attempts > 80) {
+        // A new road may leave too little space for the assigned grove.
+        x = (Math.random() - .5) * (worldLimit - 10) * 2;
+        z = (Math.random() - .5) * (worldLimit - 10) * 2;
+      } else if (i < 360) {
         x = gx + (Math.random() - .5) * 44;
         z = gz + (Math.random() - .5) * 42;
       } else if (i < 1610) {
@@ -280,6 +319,12 @@ export function addLandscape(scene, assets, templates) {
         const radius = Math.sqrt(Math.random()) * (1 + .13 * Math.sin(5 * theta) + .08 * Math.cos(9 * theta));
         x = woods.x + radius * Math.cos(theta) * 144;
         z = woods.z + radius * Math.sin(theta) * 105;
+      } else if (i >= 2400) {
+        const border = 365 + Math.random() * (worldLimit - 375);
+        const along = (Math.random() - .5) * (worldLimit - 10) * 2;
+        const side = (i % 4 < 2 ? 1 : -1) * border;
+        x = i % 2 ? side : along;
+        z = i % 2 ? along : side;
       } else {
         x = (i % 2 ? 1 : -1) * (215 + Math.random() * 176);
         z = (Math.random() - .5) * 770;
@@ -414,8 +459,13 @@ export function addLandscape(scene, assets, templates) {
     stumps.count = 0;
     cutTrees.clear();
   }
-  function updateDetail(position) {
-    refresh?.(position, dirty);
+  const terrainCenter = new THREE.Vector3(Infinity, 0, 0);
+  function updateDetail(position, camera, frustum) {
+    if (templates && terrainCenter.distanceToSquared(position) > 24 ** 2) {
+      streamTerrain(position);
+      terrainCenter.copy(position);
+    }
+    refresh?.(position, dirty, camera, frustum);
     dirty = false;
     for (const { mesh, distance, tree } of vegetation) {
       const radius = distance + mesh.boundingSphere.radius;

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { streamModel } from './streaming.js';
 import { city } from './landscape.js';
 import districtUrl from './assets/north-city.glb?url';
 
@@ -23,13 +22,8 @@ const floorHeight = 3 * scale;
 const keyAt = (x, z) => Math.floor(x / city.block) * 100 + Math.floor((z - city.z) / city.block);
 
 export async function loadResidences(parent, { solidBounds, addCollider, mapBuildings, placeLoot, assets, batchVillageParts, multiDraw }) {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const { scene } = await loader.loadAsync(districtUrl);
-  scene.updateMatrixWorld();
-  function template(name) {
-    return scene.getObjectByName(name).getObjectByProperty('isMesh', true);
-  }
-  const leaf = template('EntryLeaf');
+  // Keep a collision leaf even when the detailed city pack is unloaded.
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(.98, 2.13, .1).translate(.49, 1.065, 0));
   let showcase;
   const doors = [], buildings = [], cells = new Map();
   const goods = ['water', 'bandage', 'bread', 'salvage', 'soda', 'smallPack', 'apple', 'knife',
@@ -149,6 +143,25 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
   // All buildings, their lower-detail variants and the doors share a single
   // texture. Batch by geometry on browsers without multi-draw and for export.
   function finish() {
+    let update;
+    const layer = new THREE.Group();
+    parent.add(layer);
+    streamModel(districtUrl, city.x, city.z, 155, scene => {
+      update = populate(scene, layer);
+      return () => {
+        update = null;
+        for (const door of doors) delete door.sync;
+        for (const child of layer.children) child.dispose();
+        layer.clear();
+      };
+    }, city.halfWidth, city.halfDepth);
+    return position => update?.(position);
+  }
+
+  function populate(scene, layer) {
+    scene.updateMatrixWorld();
+    const template = name => scene.getObjectByName(name).getObjectByProperty('isMesh', true);
+    const leaf = template('EntryLeaf');
     const groups = [];
     for (const plan of designs) {
       const lots = buildings.filter(b => b.plan === plan);
@@ -158,14 +171,14 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
         groups.push({ source, far, entries: lots.map(b => ({ b, matrix: b.transform.clone().multiply(source.matrixWorld) })) });
       }
     }
-    groups.push({ source: leaf, entries: doors.map(entry => ({ door: entry, matrix: entry.door.matrixWorld })) });
+    groups.push({ source: leaf, entries: doors.map(entry => ({ door: entry, matrix: entry.hinge.matrixWorld.clone().multiply(leaf.matrixWorld) })) });
     let batch;
     if (multiDraw) {
       const vertices = groups.reduce((n, g) => n + g.source.geometry.attributes.position.count, 0);
       const indices = groups.reduce((n, g) => n + g.source.geometry.index.count, 0);
       batch = new THREE.BatchedMesh(doors.length + buildings.length * 2, vertices, indices, leaf.material);
       batch.castShadow = batch.receiveShadow = true;
-      parent.add(batch);
+      layer.add(batch);
     }
     for (const group of groups) {
       const { source, entries } = group;
@@ -174,7 +187,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
       if (!batch) {
         mesh.receiveShadow = true;
         mesh.castShadow = group.far === false;
-        parent.add(mesh);
+        layer.add(mesh);
         group.mesh = mesh;
       }
       entries.forEach((entry, i) => {
@@ -183,6 +196,7 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
         mesh.setMatrixAt(id, entry.matrix);
         if (entry.b) mesh.setColorAt(id, entry.b.tint);
         if (entry.door) entry.door.sync = () => {
+          entry.matrix.multiplyMatrices(entry.door.hinge.matrixWorld, leaf.matrixWorld);
           mesh.setMatrixAt(id, entry.matrix);
           if (!batch) mesh.instanceMatrix.needsUpdate = true;
         };
@@ -199,15 +213,21 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
       for (const b of buildings) {
         const dist = (b.x - position.x) ** 2 + (b.z - position.z) ** 2;
         b.room.visible = dist < 32 ** 2;
+        b.visible = dist < 185 ** 2;
         b.far = dist > 43 ** 2;
       }
       for (const { mesh, far, entries } of groups) {
-        if (far === undefined) continue;
+        if (far === undefined) {
+          if (batch) for (const { id, door } of entries) {
+            batch.setVisibleAt(id, (door.front - position.x) ** 2 + (door.z - position.z) ** 2 < 92 ** 2);
+          }
+          continue;
+        }
         if (batch) {
-          for (const { b, id } of entries) batch.setVisibleAt(id, b.far === far);
+          for (const { b, id } of entries) batch.setVisibleAt(id, b.visible && b.far === far);
         } else {
           mesh.count = 0;
-          for (const { b, matrix } of entries) if (b.far === far) {
+          for (const { b, matrix } of entries) if (b.visible && b.far === far) {
             mesh.setColorAt(mesh.count, b.tint);
             mesh.setMatrixAt(mesh.count++, matrix);
           }

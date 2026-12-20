@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import farmUrl from './unity/Assets/VillageModels/AbandonedFarm.glb?url';
-import kitUrl from './unity/Assets/VillageModels/MedievalVillageKit.glb?url';
-import wheelbarrowUrl from './unity/Assets/VillageModels/Wheelbarrow.glb?url';
+import { streamModel } from './streaming.js';
+import kitUrl from './assets/hamlets/shared.glb?url';
+const skins = import.meta.glob('./assets/hamlets/*.glb', { eager: true, query: '?url', import: 'default' });
 
 const textureUrls = import.meta.glob([
   './unity/Assets/SurfaceTextures/{brown_planks_07,clay_roof_tiles,mossy_stone_wall,damaged_plaster}-*.jpg',
@@ -13,17 +13,26 @@ const textureUrls = import.meta.glob([
 
 export async function loadVillageModels() {
   const loader = new GLTFLoader();
-  const [kit, wheelbarrow, farm] = await Promise.all([
-    loader.loadAsync(kitUrl), loader.loadAsync(wheelbarrowUrl), loader.loadAsync(farmUrl),
-  ]);
-  kit.scene.traverse(mesh => {
-    if (mesh.isMesh && mesh.material.name === 'MI_RoundTiles') mesh.material.color.setHex(0xb0a7a0);
+  const { scene } = await loader.loadAsync(kitUrl);
+  return new Map(scene.children.map(part => [part.name, part]));
+}
+
+export function streamExterior(style, x, z, shell, roof, build) {
+  streamModel(skins['./assets/hamlets/' + style + '.glb'], x, z, 120, scene => {
+    const parts = new Map(scene.children.map(part => [part.name, part]));
+    const skin = new THREE.Group();
+    shell.add(skin);
+    build((name, parent, ...args) => villagePart(parts, name, parent === shell ? skin : parent, ...args));
+    batchVillageParts(skin);
+    batchVillageParts(roof);
+    return () => {
+      for (const group of [skin, roof]) {
+        for (const child of group.children) child.geometry.dispose();
+        group.clear();
+      }
+      shell.remove(skin);
+    };
   });
-  return new Map([
-    ...kit.scene.children.map(part => [part.name, part]),
-    ['Wheelbarrow', wheelbarrow.scene],
-    ['Abandoned Farm', farm.scene],
-  ]);
 }
 
 export function villagePart(models, name, parent, x, y, z, rotation = 0, sx = 1, sy = 1, sz = 1) {

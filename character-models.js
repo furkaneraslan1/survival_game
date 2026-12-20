@@ -5,6 +5,41 @@ import survivorUrl from './unity/Assets/Characters/Survivor.glb?url';
 import zombieUrl from './unity/Assets/Characters/Zombie.glb?url';
 import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
+// Optional licensed model. The repository and standard builds use the bundled rigs.
+const localModels = import.meta.env.DEV
+  ? import.meta.glob('./assets/local/*.glb', { query: '?url', import: 'default' }) : {};
+const localUrl = localModels['./assets/local/infected.glb'];
+let localRig, loading, failed;
+
+export function streamedInfected(kit, kind) {
+  if (!localUrl || !kit[2] || failed || !['howler', 'ambusher'].includes(kind)) return null;
+  if (localRig) return localRig;
+  if (!loading) {
+    loading = localUrl().then(url => new GLTFLoader().loadAsync(url)).then(gltf => {
+      const animations = kit[2].animations.map(source => {
+        const tracks = source.tracks.filter(track => !track.name.endsWith('.morphTargetInfluences'));
+        return new THREE.AnimationClip(source.name, source.duration, tracks);
+      });
+      localRig = { scene: gltf.scene, animations, aab: true };
+    }).catch(error => {
+      failed = true;
+      console.warn('Local infected unavailable', error);
+    }).finally(() => { loading = null; });
+  }
+  return undefined;
+}
+
+export function releaseInfected() {
+  if (!localRig) return;
+  localRig.scene.traverse(node => {
+    if (!node.isMesh) return;
+    node.geometry.dispose();
+    node.material.map?.dispose();
+    node.material.dispose();
+  });
+  localRig = null;
+}
+
 const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
@@ -89,6 +124,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name && !clips.has(name)) clips.set(name, clip);
   }
   const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false };
+  rig.aab = gltf.aab;
   rig.spine = model.getObjectByName('Spine');
   rig.head = model.getObjectByName('Head');
   rig.suit = suit;

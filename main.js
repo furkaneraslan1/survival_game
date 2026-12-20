@@ -1,12 +1,15 @@
+import { streamModel, updateModels } from './streaming.js';
+import farmUrl from './unity/Assets/VillageModels/AbandonedFarm.glb?url';
+import barrowUrl from './unity/Assets/VillageModels/Wheelbarrow.glb?url';
 import { loadGrove } from './woodland.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { items, drawMap } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
-import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, updateCharacterModel } from './character-models.js';
+import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, releaseInfected, streamedInfected, updateCharacterModel } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
-import { batchVillageParts, loadVillageModels, loadVillageTextures, makeVillageModel, villagePart, villageSurface } from './village-models.js';
+import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
 import { loadSupplies, lootModel } from './supplies.js';
 import { addApartment } from './apartment.js';
@@ -163,9 +166,7 @@ function batchFurniture(group) {
 }
 function placeLoot(type, x, z, y = 1.07) {
   const mesh = new THREE.Group();
-  mesh.add(lootModel(assets, type));
   mesh.position.set(x, y, z);
-  scene.add(mesh);
   lootItems.push({ type, mesh, taken: false });
 }
 function addCollider(mesh, walkable = false) {
@@ -246,7 +247,7 @@ function addTable(decor, x, z, y, width = 1.7) {
   box(.18, .15, .18, ceramic, x - width / 2 + .21, y + 1.07, z + .28, decor);
 }
 
-function house({ x, z, side, lane, loot: contents, layout, district }) {
+function house({ x, z, side, lane, loot: contents, layout, district, style: villageStyle }) {
   const twoStoreys = layout === 'farmhouse';
   const groundHeight = twoStoreys ? STOREY : layout === 'workshop' ? 3.12 : 3.38;
   const height = twoStoreys ? STOREY + 2.92 : groundHeight;
@@ -265,49 +266,66 @@ function house({ x, z, side, lane, loot: contents, layout, district }) {
   }
   solidBounds(front, (height + doorHeight) / 2, z, .27, height - doorHeight, 2 * halfOpening);
 
-  function panel(px, pz, rotation, width, bottom, wallHeight, style, feature) {
-    const scaleX = width / 2, scaleY = wallHeight / 3.123;
-    kitPart(`Wall_${style}_${feature}`, shell, px, bottom, pz, rotation, scaleX, scaleY);
-    if (feature === 'Window_Wide_Flat') {
-      kitPart('Window_Wide_Flat1', shell, px, bottom, pz, rotation, scaleX, scaleY);
-    }
-  }
-  for (const bottom of twoStoreys ? [0, STOREY] : [0]) {
-    const wallHeight = bottom ? height - bottom : groundHeight;
-    const style = layout === 'workshop' || (twoStoreys && !bottom) ? 'UnevenBrick' : 'Plaster';
-    for (const face of [-1, 1]) {
-      const wallX = x - face * 4;
-      const rotation = face * Math.PI / 2;
-      const feature = face === side && !bottom ? 'Door_Flat' : 'Straight';
-      panel(wallX, z, rotation, 2.5, bottom, wallHeight, style, feature);
-      for (const edge of [-1, 1]) {
-        panel(wallX, z + edge * 2.625, rotation, 2.75, bottom, wallHeight, style,
-          face === side || bottom ? 'Window_Wide_Flat' : 'Straight');
-      }
-      for (const offset of [-3, -1, 1, 3]) {
-        const feature = Math.abs(offset) === 1 && (bottom || layout === 'cottage')
-          ? 'Window_Wide_Flat' : style === 'Plaster' && district ? 'WoodGrid' : 'Straight';
-        panel(x + offset, z - face * 4, face === 1 ? 0 : Math.PI, 2, bottom, wallHeight, style, feature);
-      }
-    }
-  }
   const roof = new THREE.Group();
   roof.name = `${layout} roof`;
   scene.add(roof);
-  const roofRotation = layout === 'workshop' ? Math.PI / 2 : 0;
-  const pitch = layout === 'workshop' ? .39 : .53;
-  kitPart('Roof_RoundTiles_8x8', roof, x, height, z, roofRotation, .92, pitch, .92);
-  for (const end of [-1, 1]) {
-    kitPart('Roof_Front_Brick8', roof, x + Math.sin(roofRotation) * end * 4, height,
-      z + Math.cos(roofRotation) * end * 4, roofRotation + (end > 0 ? Math.PI : 0), .96, pitch);
-  }
-  if (layout !== 'workshop') {
-    kitPart('Prop_Chimney', roof, x + side * 2.15, height - .45, z + 2.4, .05, .73, .9, .73);
-  }
-  if (twoStoreys) {
-    kitPart('Roof_Dormer_RoundTile', roof, x - side * 2.75, height + 1.5, z - .9,
-      side === 1 ? 0 : Math.PI, .9, .79, .87);
-  }
+  const theme = villageStyle || (district ? 'mill' : 'orchard');
+  const glazing = { orchard: 'Wide_Flat', mill: 'Wide_Round', upland: 'Thin_Round' }[theme];
+  streamExterior(theme, x, z, shell, roof, kitPart => {
+    function panel(px, pz, rotation, width, bottom, wallHeight, style, feature) {
+      const window = feature === 'Window_Wide_Flat';
+      if (window) feature = 'Window_' + glazing;
+      const scaleX = width / 2, scaleY = wallHeight / 3.123;
+      kitPart(`Wall_${style}_${feature}`, shell, px, bottom, pz, rotation, scaleX, scaleY);
+      if (window) {
+        kitPart('Window_' + glazing + '1', shell, px, bottom, pz, rotation, scaleX, scaleY);
+        if (width > 2 && !bottom) {
+          kitPart('WindowShutters_' + glazing + '_Open', shell, px, bottom, pz, rotation, scaleX * .86, scaleY);
+        }
+      }
+    }
+    for (const bottom of twoStoreys ? [0, STOREY] : [0]) {
+      const wallHeight = bottom ? height - bottom : groundHeight;
+      const style = layout === 'workshop' || (twoStoreys && !bottom) ? 'UnevenBrick' : 'Plaster';
+      for (const face of [-1, 1]) {
+        const wallX = x - face * 4;
+        const rotation = face * Math.PI / 2;
+        const feature = face === side && !bottom ? 'Door_Flat' : 'Straight';
+        panel(wallX, z, rotation, 2.5, bottom, wallHeight, style, feature);
+        for (const edge of [-1, 1]) {
+          panel(wallX, z + edge * 2.625, rotation, 2.75, bottom, wallHeight, style,
+            face === side || bottom ? 'Window_Wide_Flat' : 'Straight');
+        }
+        for (const offset of [-3, -1, 1, 3]) {
+          const feature = Math.abs(offset) === 1 && (bottom || layout === 'cottage')
+            ? 'Window_Wide_Flat' : style === 'Plaster' && district ? 'WoodGrid' : 'Straight';
+          panel(x + offset, z - face * 4, face === 1 ? 0 : Math.PI, 2, bottom, wallHeight, style, feature);
+        }
+      }
+    }
+    const roofRotation = layout === 'workshop' ? Math.PI / 2 : 0;
+    const pitch = theme === 'upland' ? .69 : layout === 'workshop' ? .39 : .53;
+    const narrow = theme === 'mill';
+    const span = narrow ? 1.2 : .92;
+    kitPart(narrow ? 'Roof_RoundTiles_6x8' : 'Roof_RoundTiles_8x8', roof, x, height, z, roofRotation, span, pitch, .92);
+    for (const end of [-1, 1]) {
+      kitPart(narrow ? 'Roof_Front_Brick6' : 'Roof_Front_Brick8', roof, x + Math.sin(roofRotation) * end * 4, height,
+        z + Math.cos(roofRotation) * end * 4, roofRotation + (end > 0 ? Math.PI : 0), narrow ? 1.28 : .96, pitch);
+    }
+    if (layout !== 'workshop') {
+      kitPart(theme === 'orchard' ? 'Prop_Chimney' : 'Prop_Chimney2', roof, x + side * 2.15, height - .45, z + 2.4, .05, .73, .9, .73);
+    }
+    if (theme !== 'upland') {
+      kitPart(theme === 'orchard' ? 'Prop_Vine1' : 'Prop_Vine2', shell,
+        front - side * .1, groundHeight - .4, z + 1.35, -side * Math.PI / 2, .75, 1, 1);
+    } else if (!twoStoreys) {
+      kitPart('Roof_Tower_RoundTiles', roof, front + side * .6, height - .13, z, 0, .65, .48, .64);
+    }
+    if (twoStoreys) {
+      kitPart('Roof_Dormer_RoundTile', roof, x - side * 2.75, height + 1.5, z - .9,
+        side === 1 ? 0 : Math.PI, .9, .79, .87);
+    }
+  });
   const approachLength = Math.max(1, Math.abs(front - lane) - (district ? 1.8 : 2.6));
   const approach = box(approachLength, .028, 1.65, pathGravel, front - side * approachLength / 2, .018, z);
   approach.name = 'House approach';
@@ -315,7 +333,8 @@ function house({ x, z, side, lane, loot: contents, layout, district }) {
   const doorScale = 2 * halfOpening / 1.118;
   hinge.position.set(front, .035, z - halfOpening);
   scene.add(hinge);
-  const door = kitPart('Door_4_Flat', hinge, 0, 0, .046 * doorScale, -Math.PI / 2,
+  const doorId = layout === 'workshop' ? 8 : { orchard: 4, upland: 2, mill: 1 }[theme];
+  const door = kitPart('Door_' + doorId + '_Flat', hinge, 0, 0, .046 * doorScale, -Math.PI / 2,
     doorScale, (doorHeight - .04) / 2.127, 1);
   const doorBounds = addCollider(door);
 
@@ -357,7 +376,6 @@ function house({ x, z, side, lane, loot: contents, layout, district }) {
   const tableGroup = twoStoreys ? upper : decor;
   box(.22, .24, .22, clue, tableX + side * .55, tableY + 1.13, tableZ - .31, tableGroup);
   batchVillageParts(shell);
-  batchVillageParts(roof);
   batchFurniture(decor);
   if (twoStoreys) batchFurniture(upper);
   contents.forEach((type, i) =>
@@ -374,14 +392,16 @@ function house({ x, z, side, lane, loot: contents, layout, district }) {
   proxy.visible = false;
   distantHomes.add(proxy);
   houses.push({ x, z, front, side, hinge, roof, decor, upper, stairs, doorBounds, door, open: false, layout,
-    proxy, details: [shell, hinge, approach, floor] });
+    proxy, roofReady: () => roof.children.length > 0, details: [shell, hinge, approach, floor] });
   mapBuildings.push({ x, z, width: 8, depth: 8, enterable: true });
 }
 houseLots.forEach(house);
 
+const localScenery = [];
 function ruinedHouse(x, z, type, roofIntact) {
   const group = new THREE.Group();
   group.name = 'Abandoned timber house';
+  localScenery.push(group);
   group.position.set(x, elevation(x, z), z);
   scene.add(group);
   box(7.3, .11, 6.2, floorboards, 0, .055, 0, group);
@@ -410,9 +430,10 @@ function ruinedHouse(x, z, type, roofIntact) {
 }
 for (const lot of ruinLots) ruinedHouse(...lot);
 
-function villageSquare({ x, z, width, depth }) {
+function villageSquare({ x, z, width, depth, style }) {
   const group = new THREE.Group();
   group.name = 'Village square';
+  localScenery.push(group);
   group.position.set(x, elevation(x, z), z);
   scene.add(group);
   box(width, .075, depth, pathGravel, 0, .04, 0, group);
@@ -430,10 +451,23 @@ function villageSquare({ x, z, width, depth }) {
   const wellRoof = new THREE.Group();
   group.add(wellRoof);
   gabledRoof(0, 0, 2.7, 2, 2.27, wellRoof, tileRoof, floorboards);
-  for (const [px, pz] of [[4.5, -2.3], [-4.3, 2.2]]) {
+  if (style === 'mill') {
+    for (const side of [-1, 1]) {
+      addCollider(kitPart('Prop_Crate', group, side * 3.65, .1, 0, .12, 1.2, 1, 1.2));
+      for (let i = 0; i < 5; i++) {
+        const timber = new THREE.Mesh(new THREE.CylinderGeometry(.21, .24, 3.3, 9), doorWood);
+        timber.position.set(side * 3.65 + (i % 3 - 1) * .45, .33 + Math.floor(i / 3) * .4, 2);
+        timber.rotation.z = Math.PI / 2;
+        group.add(timber);
+      }
+      solidBounds(x + side * 3.65, group.position.y + .5, z + 2, 3.7, .9, .57);
+    }
+  }
+  const stands = style === 'mill' ? [] : style === 'upland' ? [[-4.3, 2.2]] : [[4.5, -2.3], [-4.3, 2.2]];
+  for (const [px, pz] of stands) {
     for (const side of [-1, 1]) for (const end of [-1, 1])
       box(.13, 2.2, .13, doorWood, px + side * 1.15, 1.12, pz + end * .72, group);
-    const canopy = box(2.7, .11, 1.98, fabric[2], px, 2.19, pz, group);
+    const canopy = box(2.7, .11, 1.98, fabric[style === 'upland' ? 0 : 2], px, 2.19, pz, group);
     canopy.rotation.x = -.11;
     addCollider(box(2.14, .16, .96, floorboards, px, .88, pz, group));
     for (let i = 0; i < 3; i++) box(.36, .25, .38, furnitureWood, px - .7 + i * .62, 1.06, pz, group);
@@ -441,9 +475,19 @@ function villageSquare({ x, z, width, depth }) {
   batchVillageParts(group);
 }
 villageSquare(marketSquare);
-for (const town of towns) villageSquare({ x: town.x + 13, z: town.z + 8, width: 13, depth: 10 });
+for (const town of towns) villageSquare({ style: town.style, x: town.x + 13, z: town.z + 8, width: 13, depth: 10 });
 
 function placeVillageProp(name, x, z, width, rotation) {
+  if (name === 'Wheelbarrow') {
+    streamModel(barrowUrl, x, z, 62, source => {
+      const model = makeVillageModel(new Map([[name, source]]), name, width, rotation);
+      model.position.set(x, elevation(x, z), z);
+      scene.add(model);
+      return () => scene.remove(model);
+    });
+    solidBounds(x, elevation(x, z) + .37, z, 1, .74, 1.2);
+    return;
+  }
   const group = makeVillageModel(villageModels, name, width, rotation);
   group.position.set(x, elevation(x, z), z);
   scene.add(group);
@@ -456,18 +500,19 @@ placeVillageProp('Wheelbarrow', -24.4, 34.4, 1.5, -1.13);
 
 function addAbandonedFarm() {
   const { x, z, scale } = farmSite;
-  const farm = villageModels.get('Abandoned Farm');
+  const farm = new THREE.Group();
   farm.name = 'Abandoned Farm';
   farm.position.set(x, elevation(x, z), z);
   farm.rotation.y = Math.PI;
   farm.scale.setScalar(scale);
-  farm.traverse(mesh => {
-    if (mesh.isMesh) {
-      mesh.receiveShadow = true;
-      mesh.castShadow = true;
-    }
-  });
   scene.add(farm);
+  streamModel(farmUrl, x, z, 145, model => {
+    model.traverse(mesh => {
+      if (mesh.isMesh) mesh.receiveShadow = mesh.castShadow = true;
+    });
+    farm.add(model);
+    return () => farm.remove(model);
+  });
 
   function obstacle(minX, maxX, minZ, maxZ, height) {
     solidBounds(x - (minX + maxX) * scale / 2, farm.position.y + height * scale / 2,
@@ -514,6 +559,7 @@ const pilot = addApartment(scene, { assets, textures: villageTextures, box, soli
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...houses, pilot.door, ...cityDoors];
 if (exportingVillage) {
+  await updateModels(scene.position, true);
   const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh)]);
   const worldObjects = scene.children.filter(object => !gameplayObjects.has(object));
   window.exportUnityVillage = async () => {
@@ -591,9 +637,9 @@ function createStructure(site) {
   }
   structures.set(key, { ...site, group, bounds: walls.slice(limit), door, marker });
 }
-function person(zombie = false, medic = false) {
+function person(zombie = false, medic = false, variant = null) {
   const group = new THREE.Group();
-  const model = zombie ? characterKit[medic ? 2 : 1] || characterKit[1] : characterKit[0];
+  const model = zombie ? variant || characterKit[medic ? 2 : 1] || characterKit[1] : characterKit[0];
   if (model) {
     if (!zombie) {
       group.userData.arms = [-.343, .343].map(x => {
@@ -1456,7 +1502,13 @@ function createPopulation() {
   }
   return sites;
 }
+const infectedDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('infected');
 const population = createPopulation();
+if (infectedDemo) {
+  for (const [i, kind] of ['ambusher', 'howler'].entries()) {
+    population.push({ kind, x: 9.3 + i * 2.4, z: 74, phase: i, medic: i === 1, demo: true });
+  }
+}
 function updatePopulation() {
   for (let i = zombies.length - 1; i >= 0; i--) {
     const zombie = zombies[i];
@@ -1471,17 +1523,26 @@ function updatePopulation() {
   for (const site of population) {
     if (site.dead || site.active) continue;
     const distance = Math.hypot(player.position.x - site.x, player.position.z - site.z);
-    if (distance > 18 && distance < 77 && !blocked(site.x, site.z)) nearby.push({ site, distance });
+    if ((site.demo || distance > 18) && distance < 77 && !blocked(site.x, site.z)) nearby.push({ site, distance });
   }
   nearby.sort((a, b) => a.distance - b.distance);
-  for (const { site } of nearby.slice(0, Math.min(5, cap - zombies.length))) {
-    const mesh = person(true, site.medic);
+  const candidates = nearby.slice(0, Math.min(5, cap - zombies.length));
+  const usesLocal = actor => actor.mesh.userData.characterRig?.aab;
+  if (!candidates.some(({ site }) => site.kind === 'howler' || site.kind === 'ambusher') &&
+      !zombies.some(usesLocal) && !corpses.some(usesLocal)) releaseInfected();
+  for (const { site } of candidates) {
+    const variant = streamedInfected(characterKit, site.kind);
+    if (variant === undefined) continue;
+    const mesh = person(true, site.medic, variant);
     mesh.position.set(site.x, elevation(site.x, site.z), site.z);
     site.active = true;
     const strain = strains[site.kind];
     const rig = mesh.userData.characterRig;
     if (rig) {
       rig.kind = site.kind;
+      if (rig.aab && site.kind === 'ambusher') rig.model.traverse(node => {
+        if (node.isMesh && node.material.name === 'Shirt') node.visible = false;
+      });
       rig.active.time = site.phase % rig.active.getClip().duration;
       const tint = { howler: 0xff5c42, ambusher: 0x7b9877, brute: 0x98736d }[site.kind];
       if (tint) rig.model.traverse(node => {
@@ -1502,6 +1563,7 @@ function removeZombieMesh(mesh) {
   if (rig) {
     rig.mixer.stopAllAction();
     rig.mixer.uncacheRoot(rig.model);
+    rig.model.traverse(node => node.skeleton?.dispose());
   }
   mesh.traverse(part => {
     if (part.userData.ownTint) part.material.dispose();
@@ -1516,11 +1578,19 @@ const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
 ));
 let lastSpawn;
 function placePlayer() {
-  if (import.meta.env.DEV && new URLSearchParams(location.search).has('build')) {
+  const options = new URLSearchParams(location.search);
+  const town = towns.find(t => t.id === options.get('village'));
+  if (town) {
+    player.position.set(town.x, 0, town.z + 21);
+    player.rotation.y = yaw = 0;
+    pitch = .08;
+    return;
+  }
+  if (infectedDemo || (import.meta.env.DEV && new URLSearchParams(location.search).has('build'))) {
     player.position.set(10.5, elevation(10.5, 82.5), 82.5);
     player.rotation.y = yaw = 0;
     pitch = .18;
-    updateWood(150);
+    if (!infectedDemo) updateWood(150);
     return;
   }
   if (new URLSearchParams(location.search).has('forest')) {
@@ -1852,7 +1922,6 @@ const cameraAim = new THREE.Vector3();
 const view = new THREE.Frustum();
 const projection = new THREE.Matrix4();
 const actorBounds = new THREE.Sphere(new THREE.Vector3(), 1.85);
-const cityCenter = new THREE.Vector3(city.x, 0, city.z);
 const toolGrip = new THREE.Quaternion();
 const gripFacing = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.16, .08, .24));
 let needsRender = true;
@@ -1911,9 +1980,9 @@ function update(timestamp) {
       const dz = Math.abs(player.position.z - house.z);
       house.decor.visible = dx < 27 && dz < 27;
       house.upper.visible = dx < 27 && dz < 27;
-      const detailed = dx * dx + dz * dz < 88 ** 2;
+      const detailed = house.roofReady() && dx * dx + dz * dz < 92 ** 2;
       for (const part of house.details) part.visible = detailed;
-      house.proxy.visible = !detailed && dx * dx + dz * dz < 330 ** 2;
+      house.proxy.visible = !detailed && dx * dx + dz * dz < 205 ** 2;
       const indoors = dx < 3.9 && dz < 3.9;
       house.roof.visible = detailed && !indoors;
       if (indoors) {
@@ -2050,15 +2119,30 @@ function update(timestamp) {
     houseLamp.position.set(lightX, level + 2.65, pilot.z + (player.position.z > pilot.z ? 4 : -4));
     houseLamp.intensity = 21;
   }
+  if (!exportingVillage) {
+    updateModels(player.position);
+    for (const group of localScenery) group.visible = group.position.distanceToSquared(player.position) < 145 ** 2;
+  }
   updateBlocks(player.position);
   if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + 2.5, pivot.z);
     houseLamp.intensity = 13;
   }
   for (const item of lootItems) {
-    item.mesh.visible = !item.taken && item.mesh.position.distanceToSquared(player.position) < 32 ** 2;
+    const mesh = item.mesh;
+    const distance = mesh.position.distanceToSquared(player.position);
+    mesh.visible = !item.taken && distance < 32 ** 2;
+    if (mesh.visible && !mesh.parent) {
+      mesh.add(lootModel(assets, item.type));
+      scene.add(mesh);
+    } else if (mesh.parent && (item.taken || distance > 42 ** 2)) {
+      scene.remove(mesh);
+      mesh.clear();
+    }
   }
-  skyline.visible = camera.position.distanceToSquared(cityCenter) < 485 ** 2;
+  skyline.visible = Math.abs(camera.position.x - city.x) < city.halfWidth + 185 &&
+    Math.abs(camera.position.z - city.z) < city.halfDepth + 185;
+  pilot.shell.visible = pilot.door.hinge.visible = pilotDistance < 195 ** 2;
   camera.updateMatrixWorld();
   view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { mesh } of zombies) {
@@ -2066,7 +2150,7 @@ function update(timestamp) {
     mesh.visible = mesh.position.distanceToSquared(player.position) < 12 ** 2 || view.intersectsSphere(actorBounds);
   }
   for (const bike of bicycles) bike.root.visible = bike.root.position.distanceToSquared(camera.position) < 100 ** 2;
-  forest.updateDetail(camera.position);
+  forest.updateDetail(camera.position, camera, view);
   sun.target.position.copy(player.position);
   sun.position.copy(player.position).add(sunOffset);
   renderer.render(scene, camera);
@@ -2079,5 +2163,6 @@ window.addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 placePlayer();
+if (!exportingVillage) await updateModels(player.position);
 updateWood(0);
 update();

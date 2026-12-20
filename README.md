@@ -1,6 +1,6 @@
 # Last Watch · Survival Game
 
-Last Watch (Son Nöbet) is a third-person zombie survival game set across an 820 m square region with North City, Blackwood forest, Old Village, Pinecross, Eastgate, and Millbrook. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
+Last Watch (Son Nöbet) is a third-person zombie survival game set across a 1,400 m × 1,400 m region with North City, Blackwood forest, Old Village and seven outlying settlements. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
 
 ## Run locally
 
@@ -26,9 +26,15 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 - Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Climb the stairs and extend a floor from the landing. Repeat up to eight levels. Roofs need two opposing walls.
 - Try [construction with 150 wood](http://127.0.0.1:5173/?build) on the development server or [start in Blackwood](http://127.0.0.1:5173/?forest).
 
-Each run starts at a random point along a road. Follow the intertown roads from Old Village to Pinecross in the northwest or Eastgate in the southeast. The two towns each have six searchable buildings. Intact houses open with **E**, farmhouses have walkable stairs, and four doorless ruins can also be explored. Starting a new run resets loot, constructions, zombies, and bicycle locations.
+Each run starts at a random point along a road. The seven outlying settlements each have six searchable buildings. Roads north of the city lead to [Highridge](http://127.0.0.1:5173/?village=ridge) and [Northhaven](http://127.0.0.1:5173/?village=haven). Follow the southern highway beyond Blackwood for [Orchard Hill](http://127.0.0.1:5173/?village=grove) and [Stonepit](http://127.0.0.1:5173/?village=quarry). Intact houses open with **E**, farmhouses have walkable stairs, and four doorless ruins can also be explored. Starting a new run resets loot, constructions, zombies, and bicycle locations.
 
 Follow the southeast dirt track to the abandoned farm. You can enter the barn through its open doors and search the worktable. The farm has its own marker on the field map.
+
+## Optional local infected model
+
+Download [FREE Zombie Male AAB by SP Studio New Punch](https://assetstore.unity.com/packages/3d/characters/humanoids/free-zombie-male-aab-336744) through Unity Package Manager using your own account. With Python 3, Pillow and the npm dependencies installed, run `python scripts/prepare-infected.py`. Outside the default Windows cache, pass the path to the downloaded `.unitypackage` as the first argument.
+
+Restart Vite and open the [infected encounter](http://127.0.0.1:5173/?infected). The development server loads the adapted mesh for nearby howlers and ambushers. Both reuse the infected animations. Keep the package and generated `assets/local/` files private under the [Unity Asset Store EULA](https://unity.com/legal/as-terms). Standard builds and checkouts without the package use the included character models.
 
 ## Unity village scene
 
@@ -54,6 +60,8 @@ Open [localhost:5174](http://127.0.0.1:5174/). Click the preview to focus it, dr
 
 ## Performance and deployment
 
+The browser loads village exteriors at 120 m, the abandoned farm at 145 m and the residential city pack within 155 m of the district. A 32 m buffer prevents repeated loading at the boundary. Door, loot and collision state persist after the visual resources are released. Terrain is generated in 150 m tiles. Distant forest batches exclude trees outside the camera view. Shared characters, materials, furniture and equipment are initialized at startup.
+
 The browser prototype uses multi-draw for compatible city meshes when supported, indexes nearby walls, batches repeated city models, draws terrain details in regional GPU batches, skips distant groups of grass and shrubs, and limits the render buffer to about 3.7 million pixels at high resolutions. Zombies activate in regions near the player. The Unity village export caps texture dimensions at 512 pixels to reduce its Web download. Frame rates on target hardware are still unmeasured.
 
 The single-player game can be deployed by serving `dist/` as static files. The Unity preview also produces static files. For a production Unity Web deployment, configure the host to serve the correct headers for the chosen compression format. [Unity Web deployment guide](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/webgl/building-distribution/deploying)
@@ -71,7 +79,7 @@ The browser and Unity use the same character models. The game ships an unarmed s
 - [Bandage](https://poly.pizza/m/1NDBCuuP_W4) by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Scaled and material colors adapted for gameplay.
 - The earlier Unity preview retains eight buildings from [City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial) by Kenney (CC0), with the palette embedded in each GLB and muted colors in-game.
 - Wheelbarrow by tevy. CC0. [Wheelbarrow](https://tevy.dev/models/wheelbarrow)
-- Walls, doors, windows, roofs, stairs, wagon, and crates from Quaternius’s free Medieval Village MegaKit Standard. CC0. Sixteen modules share one GLB with textures reduced to 1K. The game batches static meshes by material per house and keeps the door leaves movable. [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit)
+- Walls, doors, windows, roofs, stairs, wagon, and crates from Quaternius’s free Medieval Village MegaKit Standard. CC0. The browser uses a common pack and three regional packs with 512 px textures, including round windows, shutters, roof variants and vines. The game batches static meshes by material per house and keeps the door leaves movable. [Medieval Village MegaKit](https://quaternius.itch.io/medieval-village-megakit)
 - **Abandoned Farm | PSX Environment** by McPato, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The adapted GLB keeps the barn, yard props and crops, with resized textures and combined meshes. The farm was placed on the game's terrain and given its own collision and loot. [Original model and download](https://mcpato.itch.io/abandoned-farm-psx-environment-asset)
 - Kuzey 17 uses [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) and [Damaged Plaster](https://polyhaven.com/a/damaged_plaster) from Poly Haven (CC0). The 1K brick color and normal maps are compressed as WebP.
 - Timber, stone, and roof materials from Poly Haven. CC0. [Brown Planks](https://polyhaven.com/a/brown_planks_07) · [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) · [Clay Roof Tiles](https://polyhaven.com/a/clay_roof_tiles)

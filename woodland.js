@@ -15,12 +15,14 @@ export async function loadGrove() {
   });
 }
 
-// Repack the visible rings only after moving four metres or cutting a tree.
+// Keep close shadow casters, but exclude distant trees behind the camera.
 export function nearbyGrove(scene, templates, trees) {
+  const count = templates.length / 2;
   const batches = templates.map(({ geometry, material }, i) => {
-    const mesh = new THREE.InstancedMesh(geometry, material, trees.length);
+    const capacity = trees.reduce((n, tree) => n + Number(tree.species === i % count), 0);
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.count = 0;
-    mesh.castShadow = i < 5;
+    mesh.castShadow = i < count;
     mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(mesh);
@@ -28,14 +30,29 @@ export function nearbyGrove(scene, templates, trees) {
   });
   const previous = new THREE.Vector3(Infinity, 0, 0);
   const matrix = new THREE.Matrix4();
-  return (position, force = false) => {
-    if (!force && previous.distanceToSquared(position) < 16) return;
+  const rotation = new THREE.Quaternion();
+  const bounds = new THREE.Sphere();
+  let aspect = 0;
+  return (position, force = false, camera, frustum) => {
+    if (!force && previous.distanceToSquared(position) < 16 && camera &&
+        aspect === camera.aspect && rotation.angleTo(camera.quaternion) < .09) return;
+    if (camera) {
+      rotation.copy(camera.quaternion);
+      aspect = camera.aspect;
+    }
     previous.copy(position);
     for (const mesh of batches) mesh.count = 0;
     for (const tree of trees) {
       const distanceSq = (position.x - tree.x) ** 2 + (position.z - tree.z) ** 2;
       if (tree.hits >= 3 || distanceSq > 210 ** 2) continue;
-      const index = tree.species + (distanceSq > 48 ** 2 ? 5 : 0);
+      const distant = distanceSq > 48 ** 2;
+      if (distant && frustum) {
+        bounds.center.set(tree.x, tree.y + 4.5 * tree.size, tree.z);
+        // Pad for the camera travel and rotation between successive updates.
+        bounds.radius = 6 * tree.size + 4 + .1 * Math.sqrt(distanceSq);
+        if (!frustum.intersectsSphere(bounds)) continue;
+      }
+      const index = tree.species + (distant ? count : 0);
       const mesh = batches[index];
       mesh.setColorAt(mesh.count, tree.shade);
       mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(tree.original, templates[index].matrix));
