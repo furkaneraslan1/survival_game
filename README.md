@@ -62,6 +62,10 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 | --- | --- | --- |
 | ![Lower falls](assets/lower-falls.webp) | ![Timber foundation](assets/upper-camp.webp) | ![Open cabin](assets/open-cabin.webp) |
 
+| Creek construction | Upper floor |
+| --- | --- |
+| ![Stairs and timber supports](assets/creek-deck.webp) | ![Glazed windows on adjacent walls](assets/creek-windows.webp) |
+
 | Blackwood forest | Creek bank |
 | --- | --- |
 | ![Blackwood forest in the browser](assets/blackwood-preview.webp) | ![Blackwood Creek](assets/creek.webp) |
@@ -80,7 +84,8 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - Find water, milk, soda, apples, bread, and chocolate on tables and shop counters. Select a supply in **Tab** to see its effects, use it, or drop it on foot. Canned food also restores 45 food.
 - Bandages restore 20 health, first aid kits restore 45, and canned food restores 10. Salvaged timber provides 2 wood. Use supplies from the inventory.
 - Search intact houses and doorless ruins for supplies. Hit a tree three times with a looted axe, then press **E** to collect the 3 wood it drops.
-- Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Climb the stairs and extend a floor from the landing. Repeat up to eight levels. Roofs need two opposing walls.
+- Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
+- [Build over the creek with 150 wood](http://127.0.0.1:5173/?creek&build) on the development server. Extend floors from the bank, then place stairs on a floor. Pilings are included over water. Climb the stairs and face forward to snap the first upper floor to the landing. Repeat up to eight levels. Roofs need two opposing walls.
 - The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.
 - Try the [north hut](http://127.0.0.1:5173/?shelter=1), [west hut](http://127.0.0.1:5173/?shelter=2) or [south hut](http://127.0.0.1:5173/?shelter=3) on the development server. By default, the first has an infirmary and the second has a storeroom. Use **E** at the supply table.
 - Tent icons on **M** mark five level clearings, including two near waterfalls. On the development server, [start with an axe at a clearing](http://127.0.0.1:5173/?camp). Felling a tree frees its footprint. Placing a ground floor clears the stump and low vegetation.

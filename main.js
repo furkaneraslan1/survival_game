@@ -538,10 +538,14 @@ if (exportingVillage) {
 }
 const BUILD_TILE = 3;
 const WALL_HEIGHT = 2.55;
+const windowGlass = new THREE.MeshStandardMaterial({
+  color: 0x9cd1d7, roughness: .18, transparent: true, opacity: .28, depthWrite: false,
+});
 const buildPieces = {
   wall: { cost: 3, height: WALL_HEIGHT, depth: .2 },
   doorway: { cost: 4, height: WALL_HEIGHT, depth: .2 },
   windowWall: { cost: 3, height: WALL_HEIGHT, depth: .2 },
+  window: { cost: 1, height: 1.12, depth: .12 },
   rail: { cost: 1, height: .86, depth: .14 },
   stairs: { cost: 5, height: WALL_HEIGHT, depth: BUILD_TILE },
   floor: { cost: 2, height: .14, depth: BUILD_TILE },
@@ -557,7 +561,7 @@ function buildMesh(group, type, material, collidable = false) {
   const { height, depth } = buildPieces[type];
   const add = (w, h, d, x, y, z) => {
     const piece = box(w, h, d, material, x, y, z, group);
-    if (collidable && type !== 'stairs') addCollider(piece, type === 'roof' || type === 'floor');
+    if (collidable && type !== 'stairs' && type !== 'window') addCollider(piece, type === 'roof' || type === 'floor');
     else piece.castShadow = false;
     return piece;
   };
@@ -571,6 +575,17 @@ function buildMesh(group, type, material, collidable = false) {
       beam.rotation.x = .82;
     }
     if (collidable) batchFurniture(group);
+  } else if (type === 'window') {
+    for (const side of [-1, 1]) {
+      add(.09, height, depth, side * .905, 1.53, 0);
+      add(1.72, .09, depth, 0, 1.53 + side * .515, 0);
+    }
+    add(.06, .94, depth, 0, 1.53, 0);
+    add(1.72, .055, depth, 0, 1.57, 0);
+    add(2.06, .075, .37, 0, .95, 0);
+    const glass = box(1.9, 1.12, collidable ? .024 : .24, collidable ? windowGlass : material, 0, 1.53, 0, group);
+    glass.castShadow = false;
+    return glass;
   } else if (type === 'windowWall') {
     add(3, .97, depth, 0, .485, 0);
     add(3, .46, depth, 0, height - .23, 0);
@@ -582,6 +597,31 @@ function buildMesh(group, type, material, collidable = false) {
     add(BUILD_TILE, height, depth, 0, height / 2, 0);
   }
 }
+function fitWindow(wall) {
+  // Keep the existing wall collider. Fill only the gap for an open window wall.
+  if (wall.type === 'wall') {
+    for (const part of wall.group.children) part.geometry.dispose();
+    wall.group.clear();
+    buildMesh(wall.group, 'windowWall', floorboards);
+  }
+  const pane = buildMesh(wall.group, 'window', doorWood, true);
+  if (wall.type === 'windowWall') wall.bounds.push(addCollider(pane));
+  wall.type = 'window';
+  batchFurniture(wall.group);
+}
+function addPilings(group) {
+  const { x, y, z } = group.position;
+  for (const side of [-1, 1]) {
+    box(.21, .18, BUILD_TILE, doorWood, side * 1.18, -.09, 0, group);
+    for (const end of [-1, 1]) {
+      const dx = side * 1.18, dz = end * 1.18;
+      const length = Math.max(.2, y - elevation(x + dx, z + dz) + .24);
+      const post = box(.22, length, .22, doorWood, dx, -length / 2, dz, group);
+      addCollider(post);
+    }
+  }
+  batchFurniture(group);
+}
 function createStructure(site) {
   const { type, key, x, z, y, rotation, base } = site;
   const group = new THREE.Group();
@@ -590,6 +630,7 @@ function createStructure(site) {
   scene.add(group);
   const limit = walls.length;
   buildMesh(group, type, type === 'roof' ? shingles : floorboards, true);
+  if (site.pier) addPilings(group);
   let door, marker;
   if (type === 'doorway') {
     const hinge = new THREE.Group();
@@ -1426,11 +1467,42 @@ function supportAt(column, row, level) {
   }
   return roofHeight(column, row, level - 1);
 }
+function windowSite() {
+  const { x, y, z } = player.position;
+  const vx = -Math.sin(yaw), vz = -Math.cos(yaw);
+  // Check the first grid edge in view from either side of the wall.
+  let nearest = 4.5, target;
+  for (const wall of structures.values()) {
+    if (wall.type !== 'wall' && wall.type !== 'windowWall' && wall.type !== 'window' && wall.type !== 'doorway') continue;
+    if (Math.abs(wall.base - y) > 1.2) continue;
+    const distance = wall.dx ? (wall.x - x) / vx : (wall.z - z) / vz;
+    if (!(distance > 0 && distance < nearest)) continue;
+    const offset = wall.dx ? z + vz * distance - wall.z : x + vx * distance - wall.x;
+    if (Math.abs(offset) > BUILD_TILE / 2) continue;
+    nearest = distance;
+    target = wall;
+  }
+  if (target && (target.type === 'wall' || target.type === 'windowWall')) {
+    return { ...target, target, type: 'window', issue: '' };
+  }
+  return { x, y, z, rotation: 0, issue: 'needWindowWall' };
+}
 function buildSite(type) {
+  if (type === 'window') return windowSite();
   const tile = BUILD_TILE;
+  const here = player.position;
+  const col = Math.floor(here.x / tile), line = Math.floor(here.z / tile);
+  const foundation = structures.get(tileKey('floor', col, line));
+  const level = Math.max(0, Math.round((here.y - (foundation?.base ?? elevation(here.x, here.z))) / WALL_HEIGHT));
   const reach = THREE.MathUtils.clamp(3.3 - pitch * 2.9, .1, 4.2);
-  const column = Math.floor((player.position.x - Math.sin(yaw) * reach) / tile);
-  const row = Math.floor((player.position.z - Math.cos(yaw) * reach) / tile);
+  let column = Math.floor((here.x - Math.sin(yaw) * reach) / tile);
+  let row = Math.floor((here.z - Math.cos(yaw) * reach) / tile);
+  const flight = level && type === 'floor' && structures.get(tileKey('stairs', col, line, level - 1));
+  if (flight && -Math.sin(yaw) * flight.dx - Math.cos(yaw) * flight.dz > .65 &&
+      !structures.has(tileKey('floor', col + flight.dx, line + flight.dz, level))) {
+    column = col + flight.dx;
+    row = line + flight.dz;
+  }
   const cx = (column + .5) * tile, cz = (row + .5) * tile;
   const offsetX = player.position.x - cx, offsetZ = player.position.z - cz;
   const nearEdge = Math.abs(offsetX) > Math.abs(offsetZ) ? (offsetX > 0 ? 1 : 3) : (offsetZ > 0 ? 2 : 0);
@@ -1439,7 +1511,6 @@ function buildSite(type) {
   const isWall = ['wall', 'doorway', 'windowWall', 'rail'].includes(type);
   const x = isWall ? cx + dx * tile / 2 : cx;
   const z = isWall ? cz + dz * tile / 2 : cz;
-  const level = Math.max(0, Math.round((player.position.y - elevation(player.position.x, player.position.z)) / WALL_HEIGHT));
   const key = isWall ? edgeKey(column, row, edge, level) : tileKey(type, column, row, level);
   const heights = [elevation(cx, cz)];
   let wet = creekDepth(cx, cz) > .12;
@@ -1448,9 +1519,14 @@ function buildSite(type) {
     wet ||= creekDepth(cx + ox, cz + oz) > .12;
   }
   const terrain = Math.max(...heights);
-  const floor = structures.get(tileKey('floor', column, row, level));
+  // A boundary wall can stand on the floor on either side of its shared edge.
+  const floor = structures.get(tileKey('floor', column, row, level)) ||
+    (isWall && structures.get(tileKey('floor', column + dx, row + dz, level)));
   const support = level ? supportAt(column, row, level) : null;
-  const base = floor?.base ?? support ?? terrain + .14 + WALL_HEIGHT * level;
+  const pier = wet && type === 'floor' && (level === 0 ||
+    (level === 1 && !structures.has(tileKey('floor', column, row))));
+  const bank = waterLevel(cx) + .12;
+  const base = floor?.base ?? support ?? (pier ? bank : terrain) + .14 + WALL_HEIGHT * level;
   const roof = type === 'roof' ? roofHeight(column, row, level) : null;
   const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : type === 'floor' ? base - .14 : base;
   const rotation = isWall || type === 'stairs' ? edge * -Math.PI / 2 : 0;
@@ -1468,22 +1544,25 @@ function buildSite(type) {
   let issue = '';
   if (inBunker(cx, cz, player.position.y) || underground(player.position) || structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
-      (!level && (terrain - Math.min(...heights) > .4 || wet || atCliff(cx, cz))) || level >= maxLevels || airborne ||
+      atCliff(cx, cz) || level >= maxLevels || airborne ||
+      (!level && !floor && (wet ? terrain > bank + .08 || bank - Math.min(...heights) > 1 : terrain - Math.min(...heights) > .4)) ||
       (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1)) || (Math.abs(offsetX) < 1.5 && Math.abs(offsetZ) < 1.5))) ||
       (type === 'floor' && (structures.has(tileKey('stairs', column, row, level - 1)) ||
         structures.has(tileKey('roof', column, row, level - 1)))) ||
       (type === 'roof' && (structures.has(tileKey('stairs', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1))))) issue = 'buildBlocked';
+  else if (!level && wet && !pier && !floor) issue = 'needDeck';
   else if (level && (type === 'floor' ? support === null : !floor)) issue = 'needSupport';
   else if (type === 'roof' && roof === null) issue = 'unsupportedRoof';
-  return { type, key, x, z, y, base, rotation, issue, level, dx, dz };
+  return { type, key, x, z, y, base, rotation, issue, level, dx, dz, pier };
 }
 function tryBuild() {
   const site = buildSite(buildMode);
   const cost = buildPieces[buildMode].cost;
   if (wood < cost || site.issue) return false;
-  createStructure(site);
+  if (site.type === 'window') fitWindow(site.target);
+  else createStructure(site);
   if (!site.level && site.type === 'floor') forest.clearPlot(site.x, site.z, BUILD_TILE / 2 + .3);
   updateWood(-cost);
   setNotice('partPlaced', t(buildMode));
@@ -1666,6 +1745,13 @@ function placePlayer() {
     player.position.set(town.x, 0, town.z + 21);
     player.rotation.y = yaw = 0;
     pitch = .08;
+    return;
+  }
+  if (import.meta.env.DEV && options.has('creek') && options.has('build')) {
+    player.position.set(10.5, elevation(10.5, 235.5), 235.5);
+    player.rotation.y = yaw = -Math.PI / 2;
+    pitch = .28;
+    updateWood(150);
     return;
   }
   if (infectedDemo || (import.meta.env.DEV && new URLSearchParams(location.search).has('build'))) {
@@ -2125,6 +2211,7 @@ function update(timestamp) {
     } else if (buildMode) {
       const { x, z, y, rotation, issue } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
+      buildGhost.visible = issue !== 'needWindowWall';
       buildGhost.position.set(x, y, z);
       buildGhost.rotation.y = rotation;
       ghostMaterial.color.setHex(!issue && wood >= cost ? 0xbce98c : 0xf78770);
