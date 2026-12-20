@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+.vite
+*.log
+.env*
+unity/Library
+unity/Temp
+unity/Obj
+unity/Logs
+unity/UserSettings
+unity/Build
+unity/Builds
+unity/.agents
