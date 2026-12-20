@@ -1,4 +1,5 @@
-import { drawCreek } from './creek.js';
+import { valleyAt } from './valleys.mjs';
+import { drawCreek, drawFalls } from './creek.js';
 import { stations, stationAt, central, centralLength, platformOffset, trackHalf, railStairs } from './metro.js';
 import { clearings, roads } from './landscape.js';
 import { bunker, inBunker } from './sites.js';
@@ -94,6 +95,11 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
         ctx.arc(tree.x, tree.z, radius, 0, Math.PI * 2);
       }
       ctx.fill();
+      const valley = valleyAt(x, z);
+      if (valley) {
+        drawCreek(ctx, undefined, valley);
+        drawFalls(ctx, n => n, [{ x: valley.x, z: valley.z }]);
+      }
       if (x > -80 && x < 460 && z > 50 && z < 450) drawCreek(ctx);
       ctx.strokeStyle = '#a09979';
       for (const { path, width } of routes) {

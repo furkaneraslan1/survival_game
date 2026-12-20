@@ -1,3 +1,4 @@
+import { valleys, valleyAt, fallsClearing, streamX, streamWidth, spring, mouth } from './valleys.mjs';
 import { forestZone, soilBlend, roadCode } from './terrain-regions.mjs';
 import { regionTexture } from './region-textures.js';
 import { workshop, garages } from './workshop-site.js';
@@ -471,7 +472,8 @@ export function addLandscape(scene, assets, templates) {
   const treeCells = new Map();
   const cellSize = 12;
   const cutTrees = new Set();
-  const treeCount = 24500;
+  const existingTrees = 24500;
+  const treeCount = existingTrees + valleys.length * 720;
   const random = (() => {
     let seed = 827;
     return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -484,6 +486,11 @@ export function addLandscape(scene, assets, templates) {
         // A new road may leave too little space for the assigned grove.
         x = (random() - .5) * (worldLimit - 10) * 2;
         z = (random() - .5) * (worldLimit - 10) * 2;
+      } else if (i >= existingTrees) {
+        const v = valleys[i % valleys.length];
+        const d = spring + random() * (mouth - spring);
+        x = streamX(v, d) + (i % 2 ? -1 : 1) * (streamWidth(d) * 1.35 + 1.4 + random() ** 1.5 * 46);
+        z = v.z + d;
       } else if (i < 360) {
         x = gx + (random() - .5) * 44;
         z = gz + (random() - .5) * 42;
@@ -517,6 +524,8 @@ export function addLandscape(scene, assets, templates) {
     const size = .66 + random() * .62;
     const patch = Math.sin(x / 21) * Math.cos(z / 17);
     const kind = random() < (z > 140 ? .35 : .56) + patch * .32 ? 2 : i % 2;
+    const valley = valleyAt(x, z);
+    if (valley && fallsClearing(valley, x, z)) continue;
     if (creekDepth(x, z) > .015 || nearFalls(x, z) || Math.hypot(x - (creekX(237) - 6.5), z - 237) < 1.5) continue;
     const cell = Math.floor(x / cellSize) + ',' + Math.floor(z / cellSize);
     if (!treeCells.has(cell)) treeCells.set(cell, []);

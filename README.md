@@ -21,15 +21,19 @@ The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Sa
 
 ![Zoomed world map near the creek](assets/map-zoom.webp)
 
-### Waterfall studies
+### Waterfall valleys
 
-Compare [WF01 Silver curtain](http://127.0.0.1:5173/?designs=WF01), [WF02 Moss stair](http://127.0.0.1:5173/?designs=WF02) and [WF03 Basalt twins](http://127.0.0.1:5173/?designs=WF03) in the **Falls** tab. Drag to orbit or choose **Wide view** to inspect the banks. These six-metre drops use procedural rock geometry, animated water, foam and spray. They are gallery previews only.
+Compare [WF01 Silver curtain](http://127.0.0.1:5173/?designs=WF01), [WF02 Moss stair](http://127.0.0.1:5173/?designs=WF02) and [WF03 Basalt twins](http://127.0.0.1:5173/?designs=WF03) in the **Falls** tab. Drag to orbit or choose **Wide view** to inspect the banks. These six-metre drops use procedural rock geometry, animated water, foam and spray. Choose **Visit** to play at the selected waterfall.
+
+Press **M** to find the three new 390 m streams beyond the perimeter roads. Visit [WF01 in the northwest fir forest](http://127.0.0.1:5173/?region=WF01), [WF02 in the northeast birch forest](http://127.0.0.1:5173/?region=WF02) or [WF03 among the southeastern oaks](http://127.0.0.1:5173/?region=WF03). Follow the east bank around each cliff to reach the upper stream. Trees along the banks can be felled for building materials. The two original Blackwood waterfalls remain in place.
+
+![Three playable waterfalls](assets/waterfall-valleys.webp)
 
 ![Three waterfall designs in the landscape viewer](assets/waterfall-studies.webp)
 
 ### Regional landscapes
 
-Open [Landscape studies](http://127.0.0.1:5173/?designs) and choose **Visit** to start at the active design. All twelve designs have fixed locations in the game. The gallery also lets you compare the [original studies](assets/landscape-studies.webp) in other combinations locally.
+Open [Landscape studies](http://127.0.0.1:5173/?designs) and choose **Visit** to start at the active design. All fifteen designs have fixed locations in the game. The gallery also lets you compare the [original studies](assets/landscape-studies.webp) in other combinations locally.
 
 | Region | First design | Second design | Third design |
 | --- | --- | --- | --- |

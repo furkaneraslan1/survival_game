@@ -170,7 +170,7 @@ function spray(drops, clock, random) {
   return mist;
 }
 
-export function createWaterfall(index, clock) {
+export function createWaterfall(index, clock, inlet = null) {
   const random = seed(518 + 65 * index);
   const root = new T.Group();
   const drops = cascades[index];
@@ -235,11 +235,26 @@ export function createWaterfall(index, clock) {
     for (let k = -3; k <= 3; k++) {
       rock(x + k * width / 6, top / 2 - .18, z - .88, width / 4, top / 2 + .1, .83);
     }
-    const shelf = new T.Mesh(new T.PlaneGeometry(width, 2.6).rotateX(-Math.PI / 2), ledge);
-    shelf.position.set(x, top, z - 1.3);
-    root.add(shelf, curtain(drop, clock), foam(drop, clock));
+    if (!inlet || top < 6) {
+      const shelf = new T.Mesh(new T.PlaneGeometry(width, 2.6).rotateX(-Math.PI / 2), ledge);
+      shelf.position.set(x, top, z - 1.3);
+      root.add(shelf);
+    }
+    root.add(curtain(drop, clock), foam(drop, clock));
   }
-  const cliff = new T.Mesh(mergeGeometries(stones), cliffMaterial());
+  const rockGeometry = mergeGeometries(stones);
+  if (inlet) {
+    const p = rockGeometry.attributes.position;
+    // Cut a shallow channel through the back of the cliff at the upper lip.
+    for (let i = 0; i < p.count; i++) {
+      const z = p.getZ(i);
+      if (z > -.3 || Math.abs(p.getX(i)) > 3.1 || p.getY(i) < 5.76) continue;
+      if (index === 2 && Math.abs(p.getX(i)) < .75 && z > -1.9) continue;
+      p.setY(i, 5.76);
+    }
+    rockGeometry.computeVertexNormals();
+  }
+  const cliff = new T.Mesh(rockGeometry, cliffMaterial());
   cliff.castShadow = cliff.receiveShadow = true;
   const grass = new T.BufferGeometry();
   grass.setAttribute('position', new T.Float32BufferAttribute(leaves, 3));

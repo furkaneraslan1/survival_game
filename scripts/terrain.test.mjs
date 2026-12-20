@@ -1,18 +1,19 @@
 import test from 'node:test';
+import { valleys, valleyAt, streamX, streamDepth, streamWidth, valleyGround, rockBarrier, fallsClearing, spring, mouth } from '../valleys.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { forests, forestZone, roadCode, soilBlend, visits, waterStyle, waterStyles } from '../terrain-regions.mjs';
 
 const codes = ['WA', 'FR', 'SO', 'RD'].flatMap(prefix => ['01', '02', '03'].map(id => prefix + id));
 test('each selection has a distinct, finite world position', () => {
-  assert.deepEqual(Object.keys(visits).sort(), [...codes].sort());
+  assert.deepEqual(Object.keys(visits).sort(), [...codes, 'WF01', 'WF02', 'WF03'].sort());
   const points = new Set();
   for (const [x, z, yaw, pitch] of Object.values(visits)) {
     assert.ok([x, z, yaw, pitch].every(Number.isFinite));
     assert.ok(Math.max(Math.abs(x), Math.abs(z)) < 1800 && Math.abs(pitch) < Math.PI / 2);
     points.add(x + ',' + z);
   }
-  assert.equal(points.size, 12);
+  assert.equal(points.size, 15);
 });
 
 for (const code of [...codes, 'bark01', 'bark02', 'bark03']) {
@@ -61,3 +62,30 @@ test('route role takes precedence over width, excluding the city mesh', () => {
   for (const width of [2.35, 4.2, 4.5]) assert.equal(roadCode({ width }), 'RD02');
   for (const width of [5, 5.6, 6.6]) assert.equal(roadCode({ width }), 'RD03');
 });
+
+for (const valley of valleys) {
+  const { x, z, code, base } = valley;
+  test(code + ' stream tapers into dry land and stays within its valley', () => {
+    for (let d = spring; d <= mouth; d++) {
+      const center = streamX(valley, d);
+      assert.equal(valleyAt(center, z + d), valley);
+      assert.equal(streamDepth(valley, center + streamWidth(d) * 1.5, z + d), 0);
+      assert.equal(streamDepth(valley, center, z + d) > 0, d > spring && d < mouth);
+      assert.ok(fallsClearing(valley, center, z + d));
+      if (d <= -6 || d >= 0) {
+        const level = base + (d < 0 ? 6 : 0);
+        assert.equal(valleyGround(valley, center, z + d, 10), level);
+      }
+    }
+    assert.equal(valleyGround(valley, x + 114, z, 13), 13);
+    assert.equal(valleyAt(x, z + mouth + 66), null);
+  });
+  test(code + ' blocks rocks but leaves the pool and east trail open', () => {
+    assert.ok(rockBarrier(x, z, .4));
+    assert.ok(!rockBarrier(x, z + 10, .4));
+    for (let d = -30; d <= 30; d++) {
+      assert.ok(!rockBarrier(x + 25, z + d, .5));
+      assert.ok(fallsClearing(valley, x + 25, z + d));
+    }
+  });
+}

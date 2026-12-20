@@ -7,7 +7,7 @@ import './terrain-picker.css';
 document.title = 'Last Watch · Landscape studies';
 document.body.className = 'studies';
 document.body.innerHTML = `
-  <header><a href="./">← Last Watch</a><b>LANDSCAPE STUDIES</b><span>PREVIEW ONLY</span></header>
+  <header><a href="./">← Last Watch</a><b>LANDSCAPE STUDIES</b><span>WORLD TOUR</span></header>
   <main>
     <section id="landscape"><div><small></small><h1></h1></div>
       <button id="wide">Wide view</button></section>
@@ -85,9 +85,6 @@ function show() {
   dirty = true;
   $('#codes').value = picks.flatMap((set, g) => [...set].map(i => code(g, i))).join(' + ');
   const active = code(group, values[group]);
-  $('#visit').hidden = isFalls();
-  $('.picks + p').textContent = isFalls() ? 'Preview only. Copy your picks to choose a waterfall.' :
-    'Choices stay in this browser. Visit the active design in the world.';
   $('#visit').href = './?region=' + active;
   $('#visit').textContent = 'Visit ' + active + ' in game ↗';
   history.replaceState(null, '', '?designs=' + (isFalls() ? active : labels[group]));

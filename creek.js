@@ -1,3 +1,5 @@
+import { valleys, valleyAt, valleyGround, streamDepth, streamWidth, streamX, spring, mouth, rockBarrier } from './valleys.mjs';
+import { cascades, createWaterfall } from './waterfall-study.js';
 import { waterStyle } from './terrain-regions.mjs';
 import { regionTexture } from './region-textures.js';
 import * as THREE from 'three';
@@ -18,11 +20,16 @@ function terrace(x) {
   return 6 * (THREE.MathUtils.clamp((x - falls[0]) / 2.5, 0, 1) +
     THREE.MathUtils.clamp((x - falls[1]) / 2.5, 0, 1));
 }
-export const waterLevel = x => terrace(x) - .12;
+export function waterLevel(x, z = 0) {
+  const v = valleyAt(x, z);
+  return (v ? v.base + (z < v.z - 3 ? 6 : 0) : terrace(x)) - .12;
+}
 export function atCliff(x, z) {
-  return falls.some(edge => x > edge && x < edge + 2.5 && Math.abs(z - riverZ(edge)) < 32);
+  return rockBarrier(x, z) || falls.some(edge => x > edge && x < edge + 2.5 && Math.abs(z - riverZ(edge)) < 32);
 }
 export function riverTerrain(x, z, height) {
+  const v = valleyAt(x, z);
+  if (v) return valleyGround(v, x, z, height);
   if (x < 17 || x > source + 42 || z < 190 || z > 340) return height;
   const edge = Math.abs(z - riverZ(x));
   const weight = (1 - smooth(edge, 35, 66)) * (1 - smooth(x, source, source + 42));
@@ -35,6 +42,8 @@ export const creekX = z => 20 + 6 * smooth(z, 322, 342) + 3.4 * Math.sin(z * .07
 export const creekWidth = z => 4.6 + .8 * Math.cos(z * .13) + .6 * Math.sin(z * .21);
 
 export function creekDepth(x, z) {
+  const v = valleyAt(x, z);
+  if (v) return streamDepth(v, x, z);
   let branch = 0;
   if (x >= 17 && x < source && z > 240 && z < 290) {
     const edge = Math.abs(z - riverZ(x)) / riverWidth(x);
@@ -46,7 +55,21 @@ export function creekDepth(x, z) {
   return Math.max(branch, taper * .68 * (1 - smooth(edge, .22, 1.34)));
 }
 
-export function drawCreek(ctx, project = x => x) {
+export function drawCreek(ctx, project = x => x, nearby = null) {
+  for (const v of valleys) {
+    if (nearby && nearby !== v) continue;
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      for (let step = 0; step <= mouth - spring; step += 2) {
+        const d = side === -1 ? spring + step : mouth - step;
+        const width = streamWidth(d) * smooth(Math.min(d - spring, mouth - d), 0, 9);
+        ctx.lineTo(project(streamX(v, d) + side * width), project(v.z + d));
+      }
+    }
+    ctx.fillStyle = '#559da8';
+    ctx.fill();
+  }
+  if (nearby) return;
   ctx.beginPath();
   for (const side of [1, -1]) {
     for (let i = 0; i <= end - start; i += 2) {
@@ -65,13 +88,27 @@ export function drawCreek(ctx, project = x => x) {
     }
   }
   ctx.fill();
-  for (const edge of falls) {
-    const x = project(edge), y = project(riverZ(edge));
+  drawFalls(ctx, project, falls.map(edge => ({ x: edge, z: riverZ(edge) })));
+}
+
+export function drawFalls(ctx, project, sites = valleys) {
+  ctx.save();
+  for (const site of sites) {
+    const x = project(site.x), y = project(site.z);
     ctx.fillStyle = '#163e4c';
     ctx.fillRect(x - 5, y - 6, 10, 12);
     ctx.fillStyle = '#e0fbff';
     for (const offset of [-3, 1]) ctx.fillRect(x + offset, y - 4, 2, 8);
+    if (site.code) {
+      ctx.font = 'bold 13px Arial';
+      ctx.textAlign = 'left';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#163e4c';
+      ctx.strokeText(site.code, x + 9, y + 4);
+      ctx.fillText(site.code, x + 9, y + 4);
+    }
   }
+  ctx.restore();
 }
 
 // The banks intersect the water mesh. Two scrolling normal samples give the
@@ -83,7 +120,7 @@ export function addCreek(scene) {
   const surface = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: true,
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      rings: { value: rings }, flowTime: clock,
+      reach: { value: -1 }, rings: { value: rings }, flowTime: clock,
       low: { value: regionTexture(reaches[0].code) },
       middle: { value: regionTexture(reaches[1].code) },
       high: { value: regionTexture(reaches[2].code) },
@@ -102,6 +139,7 @@ export function addCreek(scene) {
     fragmentShader: `
       uniform float flowTime;
       uniform vec3 rings[4];
+      uniform int reach;
       uniform sampler2D low, middle, high;
       uniform vec3 tint[3], waveScale, strength;
       vec2 waves(sampler2D tex, vec2 uv, vec2 drift) {
@@ -119,14 +157,14 @@ export function addCreek(scene) {
       }
       void main() {
         vec2 uv = point.xz;
-        vec2 drift = mix(vec2(.02, -.22), vec2(.32, .01), smoothstep(20.,32.,point.x)) * flowTime;
+        vec2 drift = reach >= 0 ? vec2(.012,-.3) * flowTime : mix(vec2(.02, -.22), vec2(.32, .01), smoothstep(20.,32.,point.x)) * flowTime;
         // Change reaches at the plunge faces, where foam hides the boundary.
         vec2 ripple;
         vec3 waterTint;
-        if (point.x < ${falls[0] + 1.25}) {
+        if (reach == 0 || (reach < 0 && point.x < ${falls[0] + 1.25})) {
           ripple = waves(low, uv * waveScale.x, drift) * strength.x;
           waterTint = tint[0];
-        } else if (point.x < ${falls[1] + 1.25}) {
+        } else if (reach == 1 || (reach < 0 && point.x < ${falls[1] + 1.25})) {
           ripple = waves(middle, uv * waveScale.y, drift) * strength.y;
           waterTint = tint[1];
         } else {
@@ -218,14 +256,70 @@ export function addCreek(scene) {
       }`,
   }));
   scene.add(spray);
+  // Each remote ribbon stops at the rock lip. No vertical water sheet
+  // behind the cascades, and no second shader program for the other valleys.
+  const waterfallClock = { value: 0 };
+  const tributaries = valleys.map((v, index) => {
+    const material = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: true,
+      uniforms: { ...surface.uniforms, reach: { value: v.water } },
+      vertexShader: surface.vertexShader, fragmentShader: surface.fragmentShader,
+    });
+    const group = new THREE.Group();
+    group.name = v.code + '-stream';
+    const inlet = -6;
+    const halfSpan = d => streamWidth(d) * 1.34 + 1.6;
+    for (const [from, to, y] of [[spring, inlet, 6], [-1.5, mouth, 0]]) {
+      const count = Math.ceil((to - from) / 1.5);
+      const geometry = new THREE.PlaneGeometry(1, 1, 1, count);
+      const p = geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const d = THREE.MathUtils.lerp(from, to, Math.floor(i / 2) / count);
+        p.setXYZ(i, streamX(v, d) + (i % 2 ? 1 : -1) * halfSpan(d),
+          v.base + y - .12, v.z + d);
+      }
+      group.add(new THREE.Mesh(geometry, material));
+    }
+    // The two forks share the upstream edge. The rock under each curtain
+    // hides its tapered sides while the current continues over the lip.
+    const lips = cascades[index].filter(drop => drop[1] === 6);
+    lips.forEach(([x, , , z, width], i) => {
+      const geo = new THREE.PlaneGeometry(1, 1, 1, 5);
+      const p = geo.attributes.position;
+      for (let j = 0; j < p.count; j++) {
+        const side = j % 2, t = Math.floor(j / 2) / 5;
+        const start = ((i + side) / lips.length * 2 - 1) * halfSpan(inlet);
+        const end = x + (side - .5) * width;
+        p.setXYZ(j, v.x + THREE.MathUtils.lerp(start, end, t), v.base + 5.88,
+          v.z + THREE.MathUtils.lerp(inlet, z + .04, t));
+      }
+      group.add(new THREE.Mesh(geo, material));
+    });
+    scene.add(group);
+    let cascade;
+    return position => {
+      const dx = Math.abs(position.x - v.x), dz = position.z - v.z;
+      group.visible = position.y > -2 && dx < 380 && dz > spring - 350 && dz < mouth + 350;
+      const visible = group.visible && dx * dx + dz * dz < 240 ** 2;
+      if (visible && !cascade) {
+        cascade = createWaterfall(index, waterfallClock, true);
+        cascade.name = v.code;
+        cascade.position.set(v.x, v.base - .12, v.z);
+        scene.add(cascade);
+      }
+      if (cascade) cascade.visible = visible;
+    };
+  });
   let next = 0;
   return (time, position) => {
     water.visible = position.y > -2 && Math.abs(position.x - 20) < 360 && position.z > start - 350 && position.z < end + 350;
     river.visible = position.y > -2 && position.x > -300 && position.x < source + 350 && Math.abs(position.z - 264) < 370;
     spray.visible = river.visible && falls.some(x => Math.abs(x - position.x) < 86 && Math.abs(riverZ(x) - position.z) < 86);
     clock.value = time;
+    waterfallClock.value = time / 4.2;
+    for (const update of tributaries) update(position);
     const last = rings[(next + rings.length - 1) % rings.length];
-    if (position.y >= waterLevel(position.x) || time - last.z < .25 || !creekDepth(position.x, position.z)) return;
+    if (position.y >= waterLevel(position.x, position.z) || time - last.z < .25 || !creekDepth(position.x, position.z)) return;
     if (Math.hypot(position.x - last.x, position.z - last.y) < .42 && time - last.z < 1.5) return;
     rings[next].set(position.x, position.z, time);
     next = (next + 1) % rings.length;

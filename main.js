@@ -1,3 +1,4 @@
+import { rockBarrier } from './valleys.mjs';
 import { visits } from './terrain-regions.mjs';
 import { appearance } from './infected-kit.js';
 import { workshopVisits, workshopFloor, addWorkshop, addGarages, workshop, garages, bays } from './workshop-site.js';
@@ -822,7 +823,7 @@ function animatePerson(person, moving, time, dt, zombie = false, running = false
   person.userData.arms[1].rotation.x = zombie ? -1.1 - swing * .2 : swing;
 }
 function blocked(x, z, radius = .35, base = elevation(x, z)) {
-  return nearbyWalls(x, z).some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
+  return rockBarrier(x, z, radius) || nearbyWalls(x, z).some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
     x > w.min.x - radius && x < w.max.x + radius && z > w.min.z - radius && z < w.max.z + radius) ||
     forest.treesNear(x, z, radius + .78).some(tree =>
       tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.radius);
@@ -1791,7 +1792,7 @@ function buildSite(type) {
   const support = level ? supportAt(column, row, level) : null;
   const pier = wet && type === 'floor' && (level === 0 ||
     (level === 1 && !structures.has(tileKey('floor', column, row))));
-  const bank = waterLevel(cx) + .12;
+  const bank = waterLevel(cx, cz) + .12;
   const base = floor?.base ?? support ?? (pier ? bank : terrain) + .14 + WALL_HEIGHT * level;
   const roof = type === 'roof' ? roofHeight(column, row, level) : null;
   const y = type === 'roof' ? roof ?? base + WALL_HEIGHT : type === 'floor' ? base - .14 :
@@ -1814,7 +1815,7 @@ function buildSite(type) {
   if (structures.has(key)) issue = 'buildOccupied';
   else if (inBunker(cx, cz, player.position.y) || underground(player.position) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
-      atCliff(cx, cz) || level >= maxLevels || airborne ||
+      rockBarrier(cx, cz, margin) || atCliff(cx, cz) || level >= maxLevels || airborne ||
       (!level && !floor && (wet ? terrain > bank + .08 || bank - Math.min(...heights) > 1 : terrain - Math.min(...heights) > .4)) ||
       (type === 'stairs' && (level === maxLevels - 1 || structures.has(tileKey('roof', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1)) || (Math.abs(offsetX) < 1.5 && Math.abs(offsetZ) < 1.5))) ||
@@ -2629,7 +2630,7 @@ function update(timestamp) {
       advanceDoor(dt);
     } else {
       const depth = creekDepth(player.position.x, player.position.z);
-      const wading = depth && !airborne ? THREE.MathUtils.smoothstep(waterLevel(player.position.x) - player.position.y, 0, .52) : 0;
+      const wading = depth && !airborne ? THREE.MathUtils.smoothstep(waterLevel(player.position.x, player.position.z) - player.position.y, 0, .52) : 0;
       const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace * (1 - .53 * wading);
       const beforeX = player.position.x, beforeZ = player.position.z;
       movement.normalize().multiplyScalar(targetSpeed);

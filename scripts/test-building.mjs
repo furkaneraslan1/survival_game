@@ -250,6 +250,30 @@ async function scenario() {
     const p = player.position;
     check(p.x === x && p.z === z && Number.isFinite(p.y) && !blocked(x, z, .45) &&
       !creekDepth(x, z) && !atCliff(x, z), code + ' safe spawn');
+    if (code.startsWith('WF')) {
+      const cx = x - 6.5, cz = z - 12;
+      check(!roads.some(route => route.points.some(([rx, rz]) =>
+        Math.abs(rx - cx) < 115 && rz - cz > -240 && rz - cz < 280)), code + ' clear of roads');
+      check(!mapBuildings.some(b => Math.abs(b.x - cx) < 115 && Math.abs(b.z - cz) < 280),
+        code + ' clear of buildings');
+      const stand = forest.treesNear(cx, cz, 64);
+      check(stand.length > 65 && stand.every(tree => creekDepth(tree.x, tree.z) <= .015),
+        code + ' wooded banks with a clear channel');
+      check(blocked(cx, cz) && atCliff(cx, cz) && !canWalkAt(cx, cz, p.y), code + ' solid cliff');
+      check(Math.abs(waterLevel(cx, cz - 10) - waterLevel(cx, cz + 10) - 6) < 1e-6, code + ' six metre drop');
+      check([-10, 10].every(d => waterLevel(cx, cz + d) - elevation(cx, cz + d) > .5),
+        code + ' water over both beds');
+      for (let dz = -29; dz <= 29; dz++) {
+        const previous = elevation(cx + 25, cz + dz - 1);
+        check(canWalkAt(cx + 25, cz + dz, previous) && Math.abs(elevation(cx + 25, cz + dz) - previous) < .48,
+          code + ' east trail ' + dz);
+      }
+      forest.updateCreek(1, p);
+      const cascade = scene.getObjectByName(code);
+      check(cascade?.visible && scene.getObjectByName(code + '-stream')?.visible, code + ' nearby details');
+      forest.updateCreek(2, new THREE.Vector3(0, 0, 0));
+      check(!cascade.visible && !scene.getObjectByName(code + '-stream').visible, code + ' distance culling');
+    }
     if (code.startsWith('RD')) {
       const probe = new THREE.Raycaster(new THREE.Vector3(x, p.y + 2, z), new THREE.Vector3(0, -1, 0));
       const routes = scene.children.filter(node => node.material?.name === code);
@@ -779,10 +803,11 @@ try {
   assert.deepEqual(errors, []);
   await tabs.nth(4).click();
   assert.equal(await variants.count(), 3);
-  assert.ok(await page.locator('#visit').isHidden());
+  assert.equal(await page.locator('#visit').getAttribute('href'), './?region=WF01');
   for (let i = 0; i < 3; i++) {
     await variants.nth(i).click();
     assert.ok(page.url().endsWith('?designs=WF0' + (i + 1)));
+    assert.equal(await page.locator('#visit').getAttribute('href'), './?region=WF0' + (i + 1));
     assert.equal(await variants.nth(i).getAttribute('aria-pressed'), 'true');
   }
   await page.click('#wide');

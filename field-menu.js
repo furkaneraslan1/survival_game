@@ -1,5 +1,5 @@
 import { moveMap, zoomMap } from './map-camera.mjs';
-import { drawCreek } from './creek.js';
+import { drawCreek, drawFalls } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { bunker } from './sites.js';
 import { fieldTools } from './supplies.js';
@@ -232,6 +232,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view) {
   ctx.textAlign = 'right';
   ctx.strokeText(t('bunkerLabel'), bx - 13, bz + 5);
   ctx.fillText(t('bunkerLabel'), bx - 13, bz + 5);
+  drawFalls(ctx, toMap);
   ctx.translate(toMap(position.x), toMap(position.z));
   ctx.rotate(yaw * -1);
   ctx.fillStyle = '#ff9967';

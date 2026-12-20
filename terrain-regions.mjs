@@ -1,3 +1,4 @@
+import { valleys } from './valleys.mjs';
 // Design codes belong to the landscape studies, separate from the legacy catalog.
 export const waterStyles = [
   { code: 'WA01', color: 0x238e80, distortion: 1.6, size: 7 },
@@ -42,6 +43,7 @@ export function roadCode({ urban, highway, width }) {
 
 // x, z, heading, camera pitch. Use open ground, never a building or a submerged start.
 export const visits = {
+  ...Object.fromEntries(valleys.map(({ code, x, z }) => [code, [x + 6.5, z + 12, .5, .025]])),
   WA01: [155, 276, .3, .34],
   WA02: [250, 274, -.36, .37],
   WA03: [30, 195, 1.15, .39],
