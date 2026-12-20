@@ -139,6 +139,7 @@ const mapBuildings = [];
 const lootItems = [];
 const structures = new Map();
 const builtDoors = [];
+const buildHistory = [];
 const logPiles = [];
 const [villageModels, villageTextures] = await villageLoading;
 const masonry = villageSurface(villageTextures, 'mossy_stone_wall', 2, () => surface('#766c60', 'brick', 3));
@@ -552,6 +553,41 @@ const buildPieces = {
   roof: { cost: 5, height: .19, depth: BUILD_TILE },
 };
 const buildDirections = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const buildTypes = Object.keys(buildPieces);
+const buildIcons = {
+  wall: 'M3 4H25V24H3ZM3 9H25M3 14H25M3 19H25M7 4V24M21 4V24',
+  doorway: 'M3 24V4H25V24H3ZM9 24V8H19V24M15 16H17',
+  windowWall: 'M3 4H25V24H3ZM7 9H21V18H7ZM3 21H25M3 6H25',
+  window: 'M4 4H24V23H4ZM14 4V23M4 13H24M2 25H26',
+  rail: 'M3 9H25M3 16H25M5 7V23M23 7V23M11 9V16M17 9V16',
+  stairs: 'M2 23H26V4H20V9H14V14H8V19H2ZM8 19H26M14 14H26M20 9H26',
+  floor: 'M2 15L14 8L26 15L14 22ZM2 15V18L14 25L26 18V15M6 13L18 20M10 10L22 17',
+  roof: 'M2 16L12 6H18L26 16H2ZM6 16V21H22V16M10 16L17 6M15 16L20 10',
+};
+function buildIcon(type) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 28 28');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', buildIcons[type]);
+  svg.append(path);
+  return svg;
+}
+const shortcuts = document.querySelector('#build-shortcuts');
+const undoButton = document.querySelector('#undo-build');
+buildTypes.forEach((type, index) => {
+  const cell = document.createElement('span');
+  cell.append(String(index + 1), buildIcon(type));
+  shortcuts.append(cell);
+});
+function refreshShortcuts() {
+  if (!buildMode) return;
+  buildTypes.forEach((type, i) => {
+    shortcuts.children[i].classList.toggle('selected', type === buildMode);
+    shortcuts.children[i].classList.toggle('unavailable', wood < buildPieces[type].cost);
+  });
+  document.querySelector('#build-caption').textContent =
+    t(buildMode) + ' · ' + t('partCost', buildPieces[buildMode].cost) + '     ' + t('buildKeys');
+}
 const ghostMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: .37, depthWrite: false });
 const buildGhost = new THREE.Group();
 scene.add(buildGhost);
@@ -638,7 +674,8 @@ function createStructure(site) {
     group.add(hinge);
     const leaf = box(1.35, 2.07, .13, doorWood, .68, 1.035, 0, hinge);
     box(.13, .095, .22, trim, 1.18, 1.02, 0, hinge);
-    door = { front: x, z, base, hinge, door: leaf, open: false, swing: 1, doorBounds: addCollider(leaf) };
+    door = { front: x, z, base, hinge, door: leaf, open: false, swing: 1, doorBounds: addCollider(leaf),
+      normal: { x: -site.dx, z: -site.dz } };
     builtDoors.push(door);
   }
   if (type === 'floor' || type === 'roof') {
@@ -763,11 +800,13 @@ function setDoor(door, open) {
 }
 function beginDoor(door) {
   if (doorMotion || meleeSwing !== null) return;
-  const side = Math.sign(player.position.z - door.z) || 1;
+  const normal = door.normal;
+  const side = Math.sign(normal ? (player.position.x - door.front) * normal.x +
+    (player.position.z - door.z) * normal.z : player.position.z - door.z) || 1;
   const across = Math.sign(player.position.x - door.front) || 1;
   if (!door.open && door.hinge.rotation.y === 0) door.swing = door.side ? -across : side;
   const reach = (door.pilot || door.native) && !door.open && door.hinge.rotation.y === 0;
-  const stepBack = door.open && (door.side ? door.swing === across : door.swing === -side);
+  const stepBack = !normal && door.open && (door.side ? door.swing === across : door.swing === -side);
   const facing = side > 0 ? 0 : Math.PI;
   const stand = new THREE.Vector3(door.front + (door.native ? .1 : .2), player.position.y,
     door.z + side * (door.native ? .62 : .57));
@@ -1157,6 +1196,9 @@ function clearKeys() {
   for (const key in keys) keys[key] = false;
 }
 function fillBuildMenu() {
+  const last = structures.get(buildHistory.at(-1)?.key);
+  undoButton.disabled = !last || last.group.position.distanceTo(player.position) > 6 || airborne;
+  undoButton.title = last && undoButton.disabled ? t('undoRange') : '';
   document.querySelector('#build-wood').textContent = t('partCost', wood);
   const options = document.querySelector('#build-options');
   options.replaceChildren();
@@ -1169,7 +1211,7 @@ function fillBuildMenu() {
     button.disabled = wood < cost;
     name.textContent = t(type);
     detail.textContent = t('partCost', cost);
-    button.append(name, detail);
+    button.append(buildIcon(type), name, detail);
     button.addEventListener('click', () => {
       setBuildMode(type);
       resumeGame();
@@ -1177,6 +1219,10 @@ function fillBuildMenu() {
     options.append(button);
   }
 }
+undoButton.addEventListener('click', () => {
+  undoBuild();
+  fillBuildMenu();
+});
 function showMenu(name) {
   if (name === 'build' && (mounted || doorMotion)) return;
   if (!playing && !openMenu) return;
@@ -1280,6 +1326,7 @@ function collectLoot(loot) {
 function updateWood(amount) {
   wood += amount;
   woodEl.textContent = wood;
+  refreshShortcuts();
 }
 function setNotice(key, value) {
   noticeEl.textContent = t(key, value);
@@ -1425,6 +1472,7 @@ function removeGeometryGroup(group) {
   group.traverse(mesh => mesh.geometry?.dispose());
 }
 function setBuildMode(type) {
+  document.body.classList.toggle('building', Boolean(type));
   if (!type) {
     buildMode = null;
     buildGhost.visible = false;
@@ -1435,6 +1483,7 @@ function setBuildMode(type) {
     buildGhost.remove(mesh);
   }
   buildMode = type;
+  refreshShortcuts();
   buildRotation = 0;
   meleeSwing = null;
   buildMesh(buildGhost, type, ghostMaterial);
@@ -1467,6 +1516,25 @@ function supportAt(column, row, level) {
   }
   return roofHeight(column, row, level - 1);
 }
+// Reserve both ends of a flight regardless of which piece was placed first.
+function stairConflict(type, column, row, edge, level) {
+  if (type === 'stairs') {
+    const foot = structures.get(edgeKey(column, row, (edge + 2) % 4, level));
+    const landing = structures.get(edgeKey(column, row, edge, level + 1));
+    return (foot && foot.type !== 'doorway') || (landing && landing.type !== 'doorway') ||
+      structures.has(edgeKey(column, row, edge, level));
+  }
+  const [dx, dz] = buildDirections[edge];
+  for (const side of [0, 1]) {
+    const c = column + dx * side, r = row + dz * side;
+    const flight = structures.get(tileKey('stairs', c, r, level));
+    const below = structures.get(tileKey('stairs', c, r, level - 1));
+    const facing = stairs => (stairs.dx * dx + stairs.dz * dz) * (side ? -1 : 1);
+    if (flight && (facing(flight) === 1 || (facing(flight) === -1 && type !== 'doorway'))) return true;
+    if (below && facing(below) === 1 && type !== 'doorway') return true;
+  }
+  return false;
+}
 function windowSite() {
   const { x, y, z } = player.position;
   const vx = -Math.sin(yaw), vz = -Math.cos(yaw);
@@ -1497,6 +1565,12 @@ function buildSite(type) {
   const reach = THREE.MathUtils.clamp(3.3 - pitch * 2.9, .1, 4.2);
   let column = Math.floor((here.x - Math.sin(yaw) * reach) / tile);
   let row = Math.floor((here.z - Math.cos(yaw) * reach) / tile);
+  if (type === 'roof' && (roofHeight(column, row, level) === null ||
+      structures.has(tileKey('roof', column, row, level))) &&
+      roofHeight(col, line, level) !== null && !structures.has(tileKey('roof', col, line, level))) {
+    column = col;
+    row = line;
+  }
   const flight = level && type === 'floor' && structures.get(tileKey('stairs', col, line, level - 1));
   if (flight && -Math.sin(yaw) * flight.dx - Math.cos(yaw) * flight.dz > .65 &&
       !structures.has(tileKey('floor', col + flight.dx, line + flight.dz, level))) {
@@ -1542,7 +1616,8 @@ function buildSite(type) {
   const occupied = isWall && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
     Math.abs(position.x - x) < (dx ? .53 : margin) && Math.abs(position.z - z) < (dz ? .53 : margin));
   let issue = '';
-  if (inBunker(cx, cz, player.position.y) || underground(player.position) || structures.has(key) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
+  if (structures.has(key)) issue = 'buildOccupied';
+  else if (inBunker(cx, cz, player.position.y) || underground(player.position) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
       atCliff(cx, cz) || level >= maxLevels || airborne ||
       (!level && !floor && (wet ? terrain > bank + .08 || bank - Math.min(...heights) > 1 : terrain - Math.min(...heights) > .4)) ||
@@ -1552,6 +1627,7 @@ function buildSite(type) {
         structures.has(tileKey('roof', column, row, level - 1)))) ||
       (type === 'roof' && (structures.has(tileKey('stairs', column, row, level)) ||
         structures.has(tileKey('floor', column, row, level + 1))))) issue = 'buildBlocked';
+  else if ((isWall || type === 'stairs') && stairConflict(type, column, row, edge, level)) issue = 'stairsBlocked';
   else if (!level && wet && !pier && !floor) issue = 'needDeck';
   else if (level && (type === 'floor' ? support === null : !floor)) issue = 'needSupport';
   else if (type === 'roof' && roof === null) issue = 'unsupportedRoof';
@@ -1561,11 +1637,41 @@ function tryBuild() {
   const site = buildSite(buildMode);
   const cost = buildPieces[buildMode].cost;
   if (wood < cost || site.issue) return false;
+  const previous = site.target?.type;
   if (site.type === 'window') fitWindow(site.target);
   else createStructure(site);
+  buildHistory.push({ key: site.key, previous, cost });
   if (!site.level && site.type === 'floor') forest.clearPlot(site.x, site.z, BUILD_TILE / 2 + .3);
   updateWood(-cost);
   setNotice('partPlaced', t(buildMode));
+  return true;
+}
+function undoBuild() {
+  if (doorMotion || airborne || !buildHistory.length) return false;
+  const { key, previous, cost } = buildHistory.at(-1);
+  const piece = structures.get(key);
+  if (piece.group.position.distanceTo(player.position) > 6) {
+    setNotice('undoRange');
+    return false;
+  }
+  // Reversing placement order keeps dependent parts supported. A window
+  // upgrade restores the original wall, including its collision geometry.
+  buildHistory.pop();
+  structures.delete(key);
+  removeGeometryGroup(piece.group);
+  if (piece.marker) mapBuildings.splice(mapBuildings.indexOf(piece.marker), 1);
+  if (piece.door) builtDoors.splice(builtDoors.indexOf(piece.door), 1);
+  for (const bounds of piece.bounds) {
+    walls.splice(walls.indexOf(bounds), 1);
+    for (const bucket of wallCells.values()) {
+      const index = bucket.indexOf(bounds);
+      if (index !== -1) bucket.splice(index, 1);
+    }
+  }
+  if (previous) createStructure({ ...piece, type: previous });
+  if (piece.marker || piece.type === 'stairs') moveOnGround(player.position, new THREE.Vector3());
+  updateWood(cost);
+  setNotice('undoRefund', cost);
   return true;
 }
 const strains = {
@@ -1820,6 +1926,7 @@ function reset() {
   wallCells.clear();
   walls.forEach(indexWall);
   structures.clear();
+  buildHistory.length = 0;
   builtDoors.length = 0;
   for (const pile of logPiles) removeGeometryGroup(pile);
   logPiles.length = 0;
@@ -1869,6 +1976,13 @@ document.addEventListener('mousemove', event => {
   pitch = THREE.MathUtils.clamp(pitch + event.movementY * .0025, -Math.PI / 2 + .025, Math.PI / 2 - .025);
 });
 document.addEventListener('keydown', event => {
+  if ((buildMode || openMenu === 'build') && event.code === 'KeyZ' && !event.ctrlKey && !event.metaKey) {
+    if (!event.repeat) {
+      undoBuild();
+      if (openMenu === 'build') fillBuildMenu();
+    }
+    return;
+  }
   if ((playing || openMenu) && (event.code === 'Tab' || event.code === 'KeyM' || event.code === 'KeyB')) {
     event.preventDefault();
     if (event.repeat) return;
@@ -1897,6 +2011,10 @@ document.addEventListener('keydown', event => {
     jump();
   }
   if (event.code === 'KeyE') interact();
+  if (buildMode && /^Digit[1-8]$/.test(event.code)) {
+    setBuildMode(buildTypes[Number(event.code.slice(-1)) - 1]);
+    return;
+  }
   if (event.code === 'Digit1') equip('knife');
   if (event.code === 'Digit2') equip('axe');
   if (event.code === 'Digit3') equip('bat');
@@ -2209,13 +2327,13 @@ function update(timestamp) {
       interaction.textContent = mounted.phase === 'Ride'
         ? t('riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
     } else if (buildMode) {
-      const { x, z, y, rotation, issue } = buildSite(buildMode);
+      const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
       buildGhost.visible = issue !== 'needWindowWall';
       buildGhost.position.set(x, y, z);
       buildGhost.rotation.y = rotation;
       ghostMaterial.color.setHex(!issue && wood >= cost ? 0xbce98c : 0xf78770);
-      interaction.textContent = wood < cost ? t('woodCost', cost) : t(issue || 'buildReady');
+      interaction.textContent = wood < cost ? t('woodCost', cost) : t(issue || (pier ? 'deckReady' : 'buildReady'));
     } else {
       const nearDoor = nearbyDoor();
       const pile = nearbyWood();

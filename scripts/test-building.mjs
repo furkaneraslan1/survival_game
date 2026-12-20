@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+// Appended to the served module in this browser only. Exercise the game's real
+// placement, movement and collision code without shipping test controls.
+function scenario() {
+  population.length = 0;
+  const results = [];
+  function check(condition, description) {
+    if (!condition) throw new Error(description);
+    results.push(description);
+  }
+  function stand(x, y, z, angle = 0, tilt = .18) {
+    player.position.set(x, y, z);
+    velocity.setScalar(0);
+    yaw = angle;
+    pitch = tilt;
+  }
+  function place(type, rotate = 0) {
+    setBuildMode(type);
+    buildRotation = rotate;
+    const site = buildSite(type);
+    const before = wood;
+    check(tryBuild(), type + ' at ' + site.key + ' ' + site.issue);
+    check(wood === before - buildPieces[type].cost, type + ' cost');
+    return structures.get(site.key);
+  }
+  function reject(type) {
+    setBuildMode(type);
+    const before = wood;
+    check(!tryBuild() && before === wood, 'Reject invalid ' + type + ' without charging');
+  }
+  function toggle() {
+    interact();
+    for (let i = 0; i < 45 && doorMotion; i++) advanceDoor(.04);
+  }
+  stand(10.5, 0, 235.5, -Math.PI / 2);
+  reject('stairs');
+  const deck = place('floor');
+  check(deck.pier && deck.bounds.length === 5, 'Floor with four pilings');
+  reject('floor');
+  stand(deck.x, deck.base, deck.z, -Math.PI / 2);
+  const next = place('floor');
+  for (const [dx, dz] of buildDirections) {
+    stand(next.x, next.base, next.z, Math.atan2(-dx, -dz));
+    const { door, x, z, base } = place('doorway');
+    for (const side of [-1, 1]) {
+      stand(x + dx * side * .6, base, z + dz * side * .6);
+      check(blocked(x, z, .35, base), 'Closed door blocks passage');
+      toggle();
+      check(door.open && !blocked(x, z, .35, base), 'Open door ' + [dx, dz, side]);
+      toggle();
+      check(!door.open, 'Close door from same side');
+    }
+  }
+  stand(next.x, next.base, next.z, 0);
+  const roof = place('roof');
+  check(roof.x === next.x && roof.z === next.z, 'Roof snaps above the enclosed room');
+  reject('roof');
+  check(undoBuild() && !mapBuildings.includes(roof.marker), 'Undo removes roof map marker');
+  check(undoBuild() && builtDoors.length === 3, 'Undo removes interactive door');
+  check(!blocked(next.x - 1.5, next.z, .35, next.base), 'Undo clears door collision');
+  reset();
+  check(!undoBuild(), 'Reset clears history');
+  const initialBounds = walls.length;
+  stand(10.5, 0, 235.5, -Math.PI / 2);
+  place('floor');
+  stand(13.5, .14, 235.5, -Math.PI / 2);
+  place('floor');
+  place('wall');
+  reject('stairs');
+  reset();
+  stand(10.5, 0, 235.5, -Math.PI / 2);
+  place('floor');
+  stand(13.5, .14, 235.5, -Math.PI / 2);
+  place('floor');
+  place('stairs');
+  reject('wall');
+  reject('rail', 2);
+  const walk = sign => {
+    for (let i = 0; i < 40; i++) moveOnGround(player.position, new THREE.Vector3(.1 * sign, 0, 0));
+  };
+  walk(1);
+  check(Math.abs(player.position.y - 2.69) < .01, 'Ascend to the landing');
+  pitch = -.5;
+  const upper = place('floor');
+  check(upper.x === 19.5 && upper.level === 1, 'Snap the upper floor to the stair exit');
+  stand(upper.x, upper.base, upper.z, Math.PI / 2);
+  reject('windowWall');
+  yaw = 0;
+  const frame = place('windowWall');
+  const paneCenter = new THREE.Vector3(frame.x, frame.base + 1.53, frame.z);
+  const glazed = () => nearbyWalls(frame.x, frame.z).some(box => box.containsPoint(paneCenter));
+  check(!glazed(), 'Frame starts open');
+  place('window');
+  check(frame.type === 'window' && glazed(), 'Glaze a frame');
+  reject('window');
+  yaw = Math.PI;
+  const wall = place('wall');
+  place('window');
+  check(wall.type === 'window', 'Retrofit a wall');
+  place('roof');
+  check(undoBuild() && undoBuild(), 'Undo roof and glass');
+  check(structures.get(wall.key).type === 'wall', 'Restore plain wall');
+  check(undoBuild() && undoBuild(), 'Undo wall and second glass pane');
+  check(structures.get(frame.key).type === 'windowWall', 'Restore open frame');
+  check(!glazed(), 'Window opening clears');
+  check(undoBuild(), 'Remove frame');
+  walk(-1);
+  walk(-1);
+  check(player.position.y < .2 && player.position.x < 13, 'Descend to the bank');
+  check(!undoBuild(), 'Reject undo beyond six metres');
+  stand(14.5, .14, 235.5);
+  for (let i = 0; i < 4; i++) check(undoBuild(), 'Undo deck piece ' + i);
+  check(wood === 150 && !structures.size && walls.length === initialBounds, 'Restore all wood and wall bounds');
+  reset();
+  stand(10.5, 0, 235.5, -Math.PI / 2);
+  const base = place('floor');
+  stand(base.x, base.base, base.z);
+  reject('roof');
+  for (let rotation = 0; rotation < 4; rotation++) {
+    stand(base.x, base.base, base.z, 0, 1.15);
+    const rail = place('rail', rotation);
+    check(blocked(rail.x, rail.z, .35, base.base), 'Railing blocks movement');
+    check(!blocked(rail.x, rail.z, .35, base.base + 1), 'Railing clears at jump height');
+  }
+  reject('roof');
+  updateWood(-wood);
+  stand(10.5, 0, 235.5, Math.PI);
+  reject('floor');
+  reset();
+  check(wood === 150 && !structures.size && !buildHistory.length, 'Clean restart');
+  return results;
+}
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+let browser;
+try {
+  await server.listen();
+  const executablePath = process.env.BROWSER_PATH;
+  browser = await chromium.launch(executablePath ? { executablePath } :
+    { channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/main.js*', async route => {
+    const response = await route.fetch();
+    const body = await response.text() +
+      '\nwindow.inputReady = () => playing && !openMenu; window.rotation = () => buildRotation;\nwindow.scenario = ' +
+      scenario.toString();
+    await route.fulfill({ response, body });
+  });
+  await page.goto(server.resolvedUrls.local[0] + '?creek&build');
+  await page.waitForFunction(() => window.scenario);
+  assert.equal(await page.locator('#undo-build span').textContent(), 'Geri al');
+  await page.locator('[data-language="en"]').click();
+  assert.equal(await page.locator('#undo-build span').textContent(), 'Undo');
+  await page.click('#start');
+  await page.waitForFunction(() => window.inputReady());
+  await page.keyboard.press('b');
+  const menu = page.locator('#build-options button');
+  assert.equal(await menu.count(), 8);
+  await menu.nth(6).click();
+  await page.waitForFunction(() => window.inputReady());
+  const selected = page.locator('#build-shortcuts .selected');
+  assert.match(await page.locator('#build-caption').textContent(), /Floor.*Undo/);
+  for (const key of '12345687') {
+    await page.keyboard.press('Digit' + key);
+    assert.equal(await selected.textContent(), key);
+  }
+  await page.mouse.down();
+  await page.mouse.up();
+  assert.equal(await page.locator('#wood-count').textContent(), '148');
+  await page.keyboard.press('z');
+  assert.equal(await page.locator('#wood-count').textContent(), '150');
+  await page.keyboard.press('r');
+  assert.equal(await page.evaluate(() => window.rotation()), 1);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.press('b');
+  await page.locator('#undo-build').click();
+  assert.equal(await page.locator('#wood-count').textContent(), '150');
+  assert(await page.locator('#undo-build').isDisabled());
+  await menu.nth(0).click();
+  await page.waitForFunction(() => window.inputReady());
+  await page.keyboard.press('x');
+  assert.equal(await page.locator('#build-strip').isVisible(), false);
+  const results = await page.evaluate(() => window.scenario());
+  assert.deepEqual(errors, []);
+  console.log(results.length + ' building checks passed');
+} finally {
+  await browser?.close();
+  await server.close();
+}

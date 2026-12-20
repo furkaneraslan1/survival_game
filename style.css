@@ -121,6 +121,50 @@
   line-height: 1.5;
   margin: 14px 0 0;
 }
+#build-options svg, #build-strip svg {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  fill: none;
+}
+#build-options .item-slot { grid-template-columns: 32px 1fr; align-items: center; }
+#build-options svg { grid-row: span 2; color: #c3df82; }
+#build-options .item-slot:hover:not(:disabled) { background: #46573d; border-color: #c3df82; }
+#build-strip, .building #weapon-display, .building #hint { display: none; }
+.building #build-strip {
+  position: absolute;
+  display: grid;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px;
+  background: #111910e8;
+  border: 1px solid #596248;
+  pointer-events: none;
+}
+#build-shortcuts { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+#build-shortcuts span {
+  display: flex;
+  justify-content: center;
+  padding: 6px 4px;
+  gap: 3px;
+  font: bold 10px Arial, sans-serif;
+  background: #364133;
+  color: #e4ecd8;
+}
+#build-shortcuts .selected { color: #182117; background: #c3df82; }
+#build-shortcuts .unavailable { opacity: .55; }
+#build-caption { margin: 7px 4px 0; text-align: center; white-space: pre; font-size: 12px; }
+.building #notice { bottom: 106px; }
+.building #interaction { letter-spacing: .03em; text-align: center; }
+@media (max-width: 730px) {
+  .building #resources { bottom: 106px; left: 12px; }
+  #build-caption { white-space: normal; }
+  #build-shortcuts span { padding: 4px 1px; }
+  #build-strip svg { width: 20px; height: 22px; }
+}
 
 #interaction.riding{top:auto;bottom:13%;width:max-content;max-width:90vw;text-align:center;letter-spacing:1px}
 
