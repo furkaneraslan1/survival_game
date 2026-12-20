@@ -63,6 +63,26 @@
     "P": [
       "Sokak ve altyapı",
       "Streets & infrastructure"
+    ],
+    "F": [
+      "Çiftlik evleri",
+      "Farmhouses"
+    ],
+    "H": [
+      "Ahırlar ve hangarlar",
+      "Barns and sheds"
+    ],
+    "R": [
+      "Harabeler",
+      "Ruins"
+    ],
+    "G": [
+      "Zemin katlar",
+      "Ground floors"
+    ],
+    "U": [
+      "Bodrumlar ve girişler",
+      "Basements and entrances"
     ]
   },
   "models": [
@@ -2015,6 +2035,699 @@
       "downloads": 14943,
       "animations": 0,
       "size": 151440092
+    },
+    {
+      "code": "F1",
+      "title": "Old Stash House",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "Michael V",
+      "url": "https://sketchfab.com/3d-models/old-stash-house-693383503d6a48b38881855b1c9d333f",
+      "faces": 9050,
+      "likes": 299,
+      "downloads": 3843,
+      "animations": 0,
+      "access": "interior",
+      "size": 88445060,
+      "collection": "farm",
+      "caption": [
+        "İki kat ve çatı arası",
+        "Two floors and an attic"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "F2",
+      "title": "Old Russian house",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "Yury Misiyuk",
+      "url": "https://sketchfab.com/3d-models/old-russian-house-fe85536dad8e4a27b711a369a29921cf",
+      "faces": 10499,
+      "likes": 916,
+      "downloads": 12381,
+      "animations": 0,
+      "access": "interior",
+      "size": 84806392,
+      "collection": "farm",
+      "caption": [
+        "Kapalı verandası olan ahşap ev",
+        "Timber home with enclosed porch"
+      ]
+    },
+    {
+      "code": "F3",
+      "title": "Old Russian house",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "Yury Misiyuk",
+      "url": "https://sketchfab.com/3d-models/old-russian-house-be5c284793b149d1bc3e359bd8c44cdc",
+      "faces": 8046,
+      "likes": 1047,
+      "downloads": 15107,
+      "animations": 0,
+      "access": "interior",
+      "size": 119154368,
+      "collection": "farm",
+      "caption": [
+        "Kütük köy evi",
+        "Log village house"
+      ]
+    },
+    {
+      "code": "F4",
+      "title": "Wooden Cabin",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "donnichols",
+      "url": "https://sketchfab.com/3d-models/wooden-cabin-c90674a377864ac1b8fd141ad1917ee3",
+      "faces": 4404,
+      "likes": 198,
+      "downloads": 4424,
+      "animations": 0,
+      "access": "enterable",
+      "size": 19352436,
+      "collection": "farm",
+      "caption": [
+        "Küçük orman evi",
+        "Small woodland cabin"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "F5",
+      "title": "Shanty | House | Building | Enterable",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "YadroGames",
+      "url": "https://sketchfab.com/3d-models/shanty-house-building-enterable-64f09376d1a44ffd8716d7cc5f28db9c",
+      "faces": 2700,
+      "likes": 727,
+      "downloads": 6605,
+      "animations": 0,
+      "access": "enterable",
+      "size": 59799712,
+      "collection": "farm",
+      "caption": [
+        "Dış merdivenli baraka",
+        "Shack with exterior stairs"
+      ]
+    },
+    {
+      "code": "F6",
+      "title": "dlX - Garden House (open)",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "d-luX",
+      "url": "https://sketchfab.com/3d-models/dlx-garden-house-open-85140c8074094a27a5f8d086ae3973ea",
+      "faces": 1892,
+      "likes": 16,
+      "downloads": 194,
+      "animations": 0,
+      "access": "enterable",
+      "size": 2756108,
+      "collection": "farm",
+      "caption": [
+        "Verandalı bahçe evi",
+        "Garden cabin with porch"
+      ]
+    },
+    {
+      "code": "F7",
+      "title": "Old Abandoned House with minor interior",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "David Falke",
+      "url": "https://sketchfab.com/3d-models/old-abandoned-house-with-minor-interior-393574fbcab4422cae9549f7d5af70b5",
+      "faces": 17938,
+      "likes": 93,
+      "downloads": 767,
+      "animations": 0,
+      "access": "interior",
+      "size": 1576108,
+      "collection": "farm",
+      "caption": [
+        "Kısmi iç mekânlı terk edilmiş ev",
+        "Abandoned home with partial interior"
+      ]
+    },
+    {
+      "code": "F8",
+      "title": "Countryside Home in USA",
+      "tag": "Çiftlik evleri Farmhouses",
+      "author": "deerdesign.vn",
+      "url": "https://sketchfab.com/3d-models/countryside-home-in-usa-6b456f3c136a462ba1b4147dde93df2a",
+      "faces": 26875,
+      "likes": 194,
+      "downloads": 4251,
+      "animations": 0,
+      "access": "unknown",
+      "size": 3893684,
+      "collection": "farm",
+      "caption": [
+        "Beyaz sundurmalı kır evi",
+        "Country house with white porch"
+      ]
+    },
+    {
+      "code": "H1",
+      "title": "Old Wooden Shed",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "donnichols",
+      "url": "https://sketchfab.com/3d-models/old-wooden-shed-761c0879b18041e1a42bc10de88d2228",
+      "faces": 18278,
+      "likes": 156,
+      "downloads": 3392,
+      "animations": 0,
+      "access": "enterable",
+      "size": 41597556,
+      "collection": "farm",
+      "caption": [
+        "Ayrı kapılı ahşap kulübe",
+        "Timber shed with separate door"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "H2",
+      "title": "Old Wooden Barn (House 4)",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "Blenderust",
+      "url": "https://sketchfab.com/3d-models/old-wooden-barn-house-4-3366ee69c2dd4908a99f386e07faa1d6",
+      "faces": 2614,
+      "likes": 120,
+      "downloads": 1926,
+      "animations": 0,
+      "access": "interior",
+      "size": 43156888,
+      "collection": "farm",
+      "caption": [
+        "Kırmızı ahır ve asma kat",
+        "Red barn with loft"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "H3",
+      "title": "House Farm wood - 13 MB",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "Mehdi Shahsavan",
+      "url": "https://sketchfab.com/3d-models/house-farm-wood-13-mb-a9732b6c1c4249a08477de9fc53ee6ad",
+      "faces": 42442,
+      "likes": 630,
+      "downloads": 6841,
+      "animations": 0,
+      "access": "unknown",
+      "size": 17262404,
+      "collection": "farm",
+      "caption": [
+        "Açık samanlık",
+        "Open hay shelter"
+      ]
+    },
+    {
+      "code": "H4",
+      "title": "Old Soviet Barn",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "SnowziN2",
+      "url": "https://sketchfab.com/3d-models/old-soviet-barn-245dde1304aa4254a7c4c354921c6a41",
+      "faces": 16199,
+      "likes": 17,
+      "downloads": 170,
+      "animations": 0,
+      "access": "unknown",
+      "size": 25776024,
+      "collection": "farm",
+      "caption": [
+        "Beton hayvan barınağı",
+        "Concrete livestock shed"
+      ]
+    },
+    {
+      "code": "H5",
+      "title": "House farm - 20mb",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "Mehdi Shahsavan",
+      "url": "https://sketchfab.com/3d-models/house-farm-20mb-95b35030ea5a49bab579913393479689",
+      "faces": 294726,
+      "likes": 177,
+      "downloads": 1106,
+      "animations": 0,
+      "access": "unknown",
+      "size": 35044928,
+      "collection": "farm",
+      "caption": [
+        "Kirişli geniş hangar",
+        "Wide timber shelter"
+      ]
+    },
+    {
+      "code": "H6",
+      "title": "Metal Storage Building",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/metal-storage-building-2f48782f3c924079a2554113e086b539",
+      "faces": 16250,
+      "likes": 109,
+      "downloads": 1548,
+      "animations": 0,
+      "access": "unknown",
+      "size": 38264200,
+      "collection": "farm",
+      "caption": [
+        "Kırmızı metal hangar",
+        "Red metal barn"
+      ]
+    },
+    {
+      "code": "H7",
+      "title": "Old Shed Scene",
+      "tag": "Ahırlar ve hangarlar Barns and sheds",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/old-shed-scene-66a903932efb46cdb07b4dbe452f9727",
+      "faces": 5168,
+      "likes": 59,
+      "downloads": 833,
+      "animations": 0,
+      "access": "unknown",
+      "size": 86269376,
+      "collection": "farm",
+      "caption": [
+        "Aydınlatmalı eski baraka",
+        "Old shed with lighting"
+      ]
+    },
+    {
+      "code": "R1",
+      "title": "Abandoned | Building | Shop | Old | House",
+      "tag": "Harabeler Ruins",
+      "author": "YadroGames",
+      "url": "https://sketchfab.com/3d-models/abandoned-building-shop-old-house-0ed14367314946b298d9a58db66da040",
+      "faces": 12792,
+      "likes": 1825,
+      "downloads": 32821,
+      "animations": 0,
+      "access": "enterable",
+      "size": 349770400,
+      "collection": "farm",
+      "caption": [
+        "Terk edilmiş dükkân",
+        "Abandoned shop"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "R2",
+      "title": "Abandoned house",
+      "tag": "Harabeler Ruins",
+      "author": "Linker_34",
+      "url": "https://sketchfab.com/3d-models/abandoned-house-2f220af6ed4a45c792574da843093c3f",
+      "faces": 13121,
+      "likes": 351,
+      "downloads": 6020,
+      "animations": 0,
+      "access": "unknown",
+      "size": 228765912,
+      "collection": "farm",
+      "caption": [
+        "Yıkık çiftlik avlusu",
+        "Ruined farmyard"
+      ]
+    },
+    {
+      "code": "R3",
+      "title": "Abandoned Farm House With Hay",
+      "tag": "Harabeler Ruins",
+      "author": "Azad Balabanian",
+      "url": "https://sketchfab.com/3d-models/abandoned-farm-house-with-hay-ddb95f4e9deb4baf8c1dca6a7957b128",
+      "faces": 129704,
+      "likes": 267,
+      "downloads": 3465,
+      "animations": 0,
+      "access": "unknown",
+      "size": 43371796,
+      "collection": "farm",
+      "caption": [
+        "Ot bürümüş kırmızı ev",
+        "Overgrown red cottage"
+      ]
+    },
+    {
+      "code": "R4",
+      "title": "Abandoned Casita",
+      "tag": "Harabeler Ruins",
+      "author": "Frank McMains",
+      "url": "https://sketchfab.com/3d-models/abandoned-casita-0c7eea4a14374a4abbec93c52c2ba008",
+      "faces": 127610,
+      "likes": 84,
+      "downloads": 585,
+      "animations": 0,
+      "access": "unknown",
+      "size": 11978500,
+      "collection": "farm",
+      "caption": [
+        "Taş duvar kalıntıları",
+        "Stone wall ruins"
+      ]
+    },
+    {
+      "code": "R5",
+      "title": "Abandoned and Overgrown Farm House - Virginia",
+      "tag": "Harabeler Ruins",
+      "author": "Azad Balabanian",
+      "url": "https://sketchfab.com/3d-models/abandoned-and-overgrown-farm-house-virginia-21f607c1110849f1a42745b8fc5b7274",
+      "faces": 201449,
+      "likes": 132,
+      "downloads": 855,
+      "animations": 0,
+      "access": "unknown",
+      "size": 55423436,
+      "collection": "farm",
+      "caption": [
+        "Sarmaşıklı kır evi",
+        "Vine-covered farmhouse"
+      ]
+    },
+    {
+      "code": "U1",
+      "title": "basement",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "user16.1914",
+      "url": "https://sketchfab.com/3d-models/basement-6a93c0b301014f22bd1eec9a3521e5c2",
+      "faces": 14855,
+      "likes": 406,
+      "downloads": 6999,
+      "animations": 0,
+      "access": "scene",
+      "size": 14767888,
+      "collection": "farm",
+      "caption": [
+        "Merdivenli eski kiler",
+        "Old cellar with stairs"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "U2",
+      "title": "Rock Wall Basement with Baked Lighting",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/rock-wall-basement-with-baked-lighting-71912d43c4724e3ab12d9bf2be80f728",
+      "faces": 352,
+      "likes": 215,
+      "downloads": 1833,
+      "animations": 0,
+      "access": "scene",
+      "size": 4259304,
+      "collection": "farm",
+      "caption": [
+        "Taş duvarlı bodrum",
+        "Stone basement"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "U3",
+      "title": "Basement",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "kozok-3d",
+      "url": "https://sketchfab.com/3d-models/basement-d06feb36190543369e25a4018c20ec07",
+      "faces": 50356,
+      "likes": 138,
+      "downloads": 1641,
+      "animations": 0,
+      "access": "scene",
+      "size": 36178720,
+      "collection": "farm",
+      "caption": [
+        "Hücreli bodrum koridoru",
+        "Cell block corridor"
+      ]
+    },
+    {
+      "code": "U4",
+      "title": "Basement Entrance",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "CrazyScans",
+      "url": "https://sketchfab.com/3d-models/basement-entrance-a760a81ec6aa48e4aeaf976d3b56cb59",
+      "faces": 12639,
+      "likes": 538,
+      "downloads": 2385,
+      "animations": 0,
+      "access": "entrance",
+      "size": 37079396,
+      "collection": "farm",
+      "caption": [
+        "Dış merdiven girişi",
+        "Exterior stairs only"
+      ]
+    },
+    {
+      "code": "U5",
+      "title": "abandoned basement entry",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "SPLEEN VISION",
+      "url": "https://sketchfab.com/3d-models/abandoned-basement-entry-7bd756f57f82401e9aadbb5849f534c0",
+      "faces": 231010,
+      "likes": 66,
+      "downloads": 617,
+      "animations": 0,
+      "access": "entrance",
+      "size": 33540872,
+      "collection": "farm",
+      "caption": [
+        "Yosunlu bodrum girişi",
+        "Mossy entrance only"
+      ]
+    },
+    {
+      "code": "U6",
+      "title": "Low Poly Abandoned Brick Room",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/low-poly-abandoned-brick-room-dd2a99fd9f3f456cac3680dc7127ac22",
+      "faces": 324,
+      "likes": 379,
+      "downloads": 4080,
+      "animations": 0,
+      "access": "scene",
+      "size": 3566628,
+      "collection": "farm",
+      "caption": [
+        "Tuğla duvarlı boş oda",
+        "Empty brick room"
+      ]
+    },
+    {
+      "code": "U7",
+      "title": "STORAGE ROOM",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "r0ddo",
+      "url": "https://sketchfab.com/3d-models/storage-room-447a52e2283046fd837d00302709cbe1",
+      "faces": 42968,
+      "likes": 51,
+      "downloads": 275,
+      "animations": 0,
+      "access": "scene",
+      "size": 101197020,
+      "collection": "farm",
+      "caption": [
+        "Endüstriyel depo",
+        "Industrial storage"
+      ]
+    },
+    {
+      "code": "U8",
+      "title": "Storage room full photogrammetry scan",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "Miguel Bandera",
+      "url": "https://sketchfab.com/3d-models/storage-room-full-photogrammetry-scan-5eb3e90ff8bb4b838422357f4fa0a293",
+      "faces": 156648,
+      "likes": 176,
+      "downloads": 852,
+      "animations": 0,
+      "access": "scene",
+      "size": 27297696,
+      "collection": "farm",
+      "caption": [
+        "Dağınık teknik oda",
+        "Cluttered utility room"
+      ]
+    },
+    {
+      "code": "U9",
+      "title": "Storage Room",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "skylajade69",
+      "url": "https://sketchfab.com/3d-models/storage-room-df8bfe1c6c5646a5b38ce4bf98a2efb3",
+      "faces": 56342,
+      "likes": 34,
+      "downloads": 163,
+      "animations": 0,
+      "access": "scene",
+      "size": 4799964,
+      "collection": "farm",
+      "caption": [
+        "Tank odası",
+        "Tank room"
+      ]
+    },
+    {
+      "code": "U10",
+      "title": "office is old abandoned FREE",
+      "tag": "Bodrumlar ve girişler Basements and entrances",
+      "author": "dasy444",
+      "url": "https://sketchfab.com/3d-models/office-is-old-abandoned-free-3977a108b2304b85a698f3dda1777015",
+      "faces": 59782,
+      "likes": 580,
+      "downloads": 3558,
+      "animations": 0,
+      "access": "scene",
+      "size": 42396824,
+      "collection": "farm",
+      "caption": [
+        "Terk edilmiş kontrol odası",
+        "Abandoned control room"
+      ]
+    },
+    {
+      "code": "G1",
+      "title": "Abandoned Room Interior (style 7)",
+      "tag": "Zemin katlar Ground floors",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/abandoned-room-interior-style-7-6726d7ee79174a76ac59f2617a74e684",
+      "faces": 8696,
+      "likes": 54,
+      "downloads": 558,
+      "animations": 0,
+      "access": "scene",
+      "size": 173950704,
+      "collection": "farm",
+      "caption": [
+        "Perdeli ahşap oda",
+        "Curtained timber room"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "G2",
+      "title": "Abandoned Room Interior (Style 2 of 4)",
+      "tag": "Zemin katlar Ground floors",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/abandoned-room-interior-style-2-of-4-b8c963575f7d41b79852738262a6780c",
+      "faces": 11156,
+      "likes": 447,
+      "downloads": 2041,
+      "animations": 0,
+      "access": "scene",
+      "size": 181199820,
+      "collection": "farm",
+      "caption": [
+        "Merdiven sahanlığı",
+        "Stair landing"
+      ]
+    },
+    {
+      "code": "G3",
+      "title": "Realistic kitchen scene",
+      "tag": "Zemin katlar Ground floors",
+      "author": "Katydid",
+      "url": "https://sketchfab.com/3d-models/realistic-kitchen-scene-2880a251b89e4f0dba4e4c5ae161c0c4",
+      "faces": 126545,
+      "likes": 259,
+      "downloads": 1730,
+      "animations": 0,
+      "access": "scene",
+      "size": 35206764,
+      "collection": "farm",
+      "caption": [
+        "Eski mutfak",
+        "Old kitchen"
+      ]
+    },
+    {
+      "code": "G4",
+      "title": "Free Abandoned Apartment",
+      "tag": "Zemin katlar Ground floors",
+      "author": "ahz_khn_05",
+      "url": "https://sketchfab.com/3d-models/free-abandoned-apartment-bf0509f58e46411daf7da5d6a9ea8a48",
+      "faces": 72392,
+      "likes": 14,
+      "downloads": 525,
+      "animations": 0,
+      "access": "scene",
+      "size": 44110252,
+      "collection": "farm",
+      "caption": [
+        "Terk edilmiş daire",
+        "Abandoned apartment"
+      ],
+      "recommended": true
+    },
+    {
+      "code": "G5",
+      "title": "Abandoned Room Interior (Style 5)",
+      "tag": "Zemin katlar Ground floors",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/abandoned-room-interior-style-5-f958febb5d004358a0bf7144733c645e",
+      "faces": 5120,
+      "likes": 240,
+      "downloads": 3370,
+      "animations": 0,
+      "access": "scene",
+      "size": 177614180,
+      "collection": "farm",
+      "caption": [
+        "Boş çiftlik odası",
+        "Empty farmhouse room"
+      ]
+    },
+    {
+      "code": "G6",
+      "title": "Abandoned Building Room",
+      "tag": "Zemin katlar Ground floors",
+      "author": "jimbogies",
+      "url": "https://sketchfab.com/3d-models/abandoned-building-room-3b075930ce9040ddaf76238c44f9d51a",
+      "faces": 42548,
+      "likes": 341,
+      "downloads": 2629,
+      "animations": 0,
+      "access": "scene",
+      "size": 256278036,
+      "collection": "farm",
+      "caption": [
+        "Sütunlu atölye",
+        "Workshop with pillars"
+      ]
+    },
+    {
+      "code": "G7",
+      "title": "Abandoned Soviet office room",
+      "tag": "Zemin katlar Ground floors",
+      "author": "Coozy",
+      "url": "https://sketchfab.com/3d-models/abandoned-soviet-office-room-5a3b00c6a8914e58a6a94ef1b66961b0",
+      "faces": 3570,
+      "likes": 317,
+      "downloads": 2301,
+      "animations": 0,
+      "access": "scene",
+      "size": 351404296,
+      "collection": "farm",
+      "caption": [
+        "Eski çalışma odası",
+        "Old study"
+      ]
+    },
+    {
+      "code": "G8",
+      "title": "Abandoned Hallway",
+      "tag": "Zemin katlar Ground floors",
+      "author": "AleixoAlonso",
+      "url": "https://sketchfab.com/3d-models/abandoned-hallway-389f0b2a34a143418f02ccc827633a7a",
+      "faces": 251594,
+      "likes": 516,
+      "downloads": 3969,
+      "animations": 0,
+      "access": "scene",
+      "size": 56328824,
+      "collection": "farm",
+      "caption": [
+        "Harabe koridoru",
+        "Derelict hallway"
+      ]
     }
   ],
   "project": [

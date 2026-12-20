@@ -1,13 +1,22 @@
 const $ = id => document.getElementById(id);
 const { models, categories, project: defaults } = await fetch('./catalog/models.json').then(response => response.json());
 const storageKey = 'last-watch.catalog.v1';
-const accessKeys = ['', 'tested', 'enterable', 'interior', 'door', 'scene', 'unknown'];
+const accessKeys = ['', 'tested', 'enterable', 'interior', 'door', 'scene', 'entrance', 'unknown'];
 const params = new URL(location.href);
+const farm = params.searchParams.get('collection') === 'farm';
 const statuses = ['', 'project', 'active', 'ready', 'pending', 'unpicked'];
 let status = statuses.slice(2).find(k => k === params.searchParams.get('project')) ?? (params.searchParams.has('project') ? 'project' : '');
+if (farm) status = '';
 let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
-  unpicked: ['Se?mediklerim', 'Not picked'],
+  entrance: ['Yalnızca giriş', 'Entrance only'],
+  entranceHint: ['Bu model yalnızca bodrum girişini kapsıyor. İçerisi için ayrıca bir oda seç.', 'This model covers the cellar entrance only. Pick a separate interior.'],
+  farm: ['Çiftlikler ve alt katlar', 'Farms and lower floors'],
+  full: ['Tüm arşiv', 'Full library'],
+  recommended: ['Önerilen', 'Recommended'],
+  size: ['En küçük GLB', 'Smallest GLB'],
+  farmHelp: ['Birden çok model seçebilirsin. Görsele tıklayıp hangi eve veya kata istediğini not et. “Kodları kopyala” ile sadece bu gruptaki seçimlerini paylaşabilirsin. Girişler henüz oyunda test edilmedi.', 'Pick multiple models. Click a preview to note the house or floor. Copy codes includes only this collection. Entrances have not been tested in game.'],
+  unpicked: ['Seçmediklerim', 'Not picked'],
   project: ['Proje seçimi', 'Project picks'], status: ['Model durumu', 'Model status'],
   active: ['Oyunda', 'In game'], ready: ['Yerel önizleme', 'Local preview'],
   pending: ['Dosya bekleniyor', 'Awaiting file'],
@@ -62,6 +71,8 @@ const number = n => n.toLocaleString(language ? 'en-US' : 'tr-TR');
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
 const extra = Array.isArray(state.extra) ? state.extra : [];
 const byCode = new Map([...models, ...extra].map(m => [m.code, m]));
+const inCollection = m => !farm || m.collection === 'farm';
+const pickCodes = () => [...selected].filter(c => inCollection(byCode.get(c)));
 const selected = new Set((Array.isArray(state.codes) ? state.codes : defaults).filter(c => byCode.has(c)));
 let category = Object.keys(categories).find(key => key === params.searchParams.get('category')) || '';
 let mine = false, animated = false, sort = 'order', timer;
@@ -145,6 +156,11 @@ function card(m) {
   const title = button(m.title, () => detail(m));
   title.title = m.title;
   body.append(title, link(m.url, m.author + ' · Sketchfab ↗', 'byline'), stats(m));
+  if (m.caption) {
+    body.append(el('div', 'suggestion', m.caption[language]));
+    body.append(el('span', 'access', 'GLB ' + (m.size / 1048576).toFixed(1) + ' MB'));
+    if (m.recommended) cover.append(el('span', 'recommended', text('recommended')));
+  }
   if (m.status) body.append(el('span', 'access ' + m.status, text(m.status)));
   if (m.access) body.append(el('span', 'access ' + m.access, text(m.access)));
   item.append(cover, button('', () => pick(m), 'pick'), body);
@@ -152,7 +168,7 @@ function card(m) {
   return item;
 }
 function tray() {
-  const picks = [...selected].map(c => byCode.get(c));
+  const picks = pickCodes().map(c => byCode.get(c));
   $('stack').replaceChildren(...picks.slice(-5).map(image));
   $('view').textContent = picks.length + ' ' + text('selected');
   $('counter').textContent = picks.length;
@@ -165,7 +181,7 @@ function setAccess(key) {
   history.replaceState(null, '', params);
 }
 function renderAccess(list) {
-  const buttons = accessKeys.map(key => {
+  const buttons = accessKeys.filter(key => !farm || !key || list.some(m => m.access === key)).map(key => {
     const count = list.filter(m => (!category || category === m.code[0]) && (!key || key === m.access)).length;
     const btn = button(text(key || 'all'), () => {
       setAccess(key);
@@ -185,14 +201,15 @@ function render() {
     : status ? defaults.map(c => byCode.get(c)) : [...byCode.values()];
   $('status').value = status;
   const query = fold($('query').value.trim());
-  let list = pool.filter(m => (!mine || selected.has(m.code)) &&
+  let list = pool.filter(m => inCollection(m) && (!mine || selected.has(m.code)) &&
     (!status || unpicked || status === 'project' || status === m.status) && (!animated || m.animations) &&
-    fold([m.code, m.title, m.tag, m.author, ...categories[m.code[0]]].join(' ')).includes(query));
+    fold([m.code, m.title, m.tag, m.author, ...(m.caption || []), ...categories[m.code[0]]].join(' ')).includes(query));
   renderAccess(list);
   if (access) list = list.filter(m => m.access === access);
   const tabs = [];
   for (const k of ['', ...Object.keys(categories)]) {
     const count = k ? list.filter(m => m.code[0] === k).length : list.length;
+    if (farm && k && !models.some(m => inCollection(m) && m.code[0] === k)) continue;
     if (k === 'X' && !extra.length) continue;
     const btn = button(k ? categories[k][language] : text('all'), () => {
       category = k;
@@ -210,8 +227,8 @@ function render() {
   $('categories').replaceChildren(...tabs);
   $('categories').scrollLeft = scroll;
   if (category) list = list.filter(m => m.code[0] === category);
-  if (sort !== 'order') list.sort((a,b) => sort === 'light' ? a.faces - b.faces : b[sort] - a[sort]);
-  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || status || 'all');
+  if (sort !== 'order') list.sort((a,b) => sort === 'light' ? a.faces - b.faces : sort === 'size' ? a.size - b.size : b[sort] - a[sort]);
+  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || status || (farm ? 'farm' : 'all'));
   $('count').textContent = list.length;
   $('gallery').replaceChildren(...list.map(card));
   $('empty').hidden = !!list.length;
@@ -227,6 +244,10 @@ function translate() {
   $('lang').textContent = language ? 'TR' : 'EN';
   $('query').placeholder = text('search');
   $('query').setAttribute('aria-label', text('search'));
+  $('collection').textContent = text(farm ? 'full' : 'farm');
+  $('collection').href = farm ? './secim.html' : './secim.html?collection=farm';
+  $('farm-help').hidden = !farm;
+  for (const id of ['status', 'animated', 'import']) $(id).hidden = farm;
   $('status').setAttribute('aria-label', text('status'));
   $('status').replaceChildren(...statuses.map(key => {
     const count = key === 'project' ? defaults.length : models.filter(m => m.status === key).length;
@@ -235,7 +256,7 @@ function translate() {
   }));
   $('sort').setAttribute('aria-label', text('sort'));
   $('close').setAttribute('aria-label', text('close'));
-  $('sort').replaceChildren(...['order','likes','downloads','light'].map(k => new Option(text(k), k)));
+  $('sort').replaceChildren(...['order','likes','downloads','light', ...(farm ? ['size'] : [])].map(k => new Option(text(k), k)));
   $('sort').value = sort;
   render();
 }
@@ -279,11 +300,13 @@ function detail(m) {
     el('p', '', number(m.faces) + ' ' + text('triangles') + '   ·   ' + text('clips') + ' ' + m.animations +
       (m.size ? '   ·   GLB ' + (m.size / 1048576).toFixed(1) + ' MB' : '')),
     el('p', '', (m.status ? text(m.status) : text('info')) + (m.faces > 100000 ? ' ' + text('heavy') : '')), note, actions);
+  if (m.caption) note.before(el('p', 'suggestion', m.caption[language]));
   if (m.access) note.before(el('strong', 'access ' + m.access, text(m.access)),
     el('p', '', text(m.access + 'Hint') + (m.access === 'tested' ? '' : ' ' + text('untested'))));
   show(viewer, panel);
 }
 function changePage(selection) {
+  if (farm) setAccess('');
   status = '';
   if (params.searchParams.has('project') || params.searchParams.has('category')) {
     params.searchParams.delete('category');
@@ -314,7 +337,7 @@ $('sort').onchange = e => { sort = e.target.value; render(); };
 $('animated').onclick = () => { animated = !animated; render(); };
 $('lang').onclick = () => { language = 1 - language; save(); translate(); };
 $('copy').onclick = async () => {
-  const codes = [...selected].map(c => {
+  const codes = pickCodes().map(c => {
     const id = c[0] === 'X' ? c + ' ' + byCode.get(c).url : c;
     return notes[c] ? id + ' (' + notes[c] + ')' : id;
   }).join(' + ');
@@ -332,7 +355,7 @@ $('copy').onclick = async () => {
   }
 };
 $('download').onclick = () => {
-  const items = [...selected].map(code => {
+  const items = pickCodes().map(code => {
     const { title, author, url, faces, animations } = byCode.get(code);
     return { code, title, author, url, faces, animations, note: notes[code] || '', license: 'CC BY 4.0' };
   });

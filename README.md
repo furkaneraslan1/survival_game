@@ -19,6 +19,8 @@ Run `npm test` to check construction in a headless browser. The test starts a te
 
 Open [the model library](http://127.0.0.1:5173/secim.html) from the title screen. Browse 150 candidates in 16 categories. Use **+** to select a model or click its image for details, notes and an optional online 3D preview. **My picks** stores choices in the current browser. Copy the codes or export the selection as JSON. The [project list](http://127.0.0.1:5173/secim.html?project) tracks 65 picks separately from browser edits. See [model credits](MODEL-CREDITS.md) for the selected models and earlier previews. Click **View in 3D** to inspect optimized files locally. Pending models use the original online viewer. Choosing a model does not install it.
 
+Compare [farmhouses, barns, ruins, ground floors and basements](http://127.0.0.1:5173/secim.html?collection=farm). These are candidates. The access labels reflect creator descriptions, pending in-game testing. Select an entrance and a room separately if needed. Open a preview to note a pairing such as `F1 + U1`. Copying or exporting from this collection includes only its picks.
+
 Browse [metro stations](http://127.0.0.1:5173/secim.html?category=M), [underground and rail models](http://127.0.0.1:5173/secim.html?category=Y) or [models you haven’t picked](http://127.0.0.1:5173/secim.html?project=unpicked). Check the source license before approving any new asset.
 
 ![Outpost barn](assets/outpost-preview.webp)
