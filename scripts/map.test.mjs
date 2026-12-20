@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { moveMap, zoomMap } from '../map-camera.mjs';
+import { mapPoint, moveMap, zoomMap } from '../map-camera.mjs';
 
 const full = { zoom: 1, x: 0, y: 0 };
 
@@ -20,4 +20,11 @@ test('zoom and pan stay inside the map at every corner', () => {
     assert.deepEqual(opposite, { zoom: 16, x: 7.5 * dx, y: 7.5 * dy });
     assert.deepEqual(zoomMap(opposite, .001, .2, -.4), full);
   }
+});
+
+test('map picking inverts zoom and pan and excludes the frame', () => {
+  assert.deepEqual(mapPoint(full, -.5, .5, 1800), { x: -1800, z: 1800 });
+  assert.equal(mapPoint(full, .51, 0, 1800), null);
+  const view = moveMap(full, .75, -.5, 4);
+  assert.deepEqual(mapPoint(view, -.25, .25, 1800), { x: -900, z: 675 });
 });

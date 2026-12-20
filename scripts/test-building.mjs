@@ -642,7 +642,7 @@ try {
   await page.route('**/main.js*', async route => {
     const response = await route.fetch();
     const body = await response.text() +
-      '\nwindow.inputReady = () => playing && !openMenu; window.rotation = () => buildRotation;\nwindow.scenario = ' +
+      '\nwindow.inputReady = () => playing && !openMenu; window.rotation = () => buildRotation; window.locationXYZ = () => player.position.toArray(); window.testBite = () => { bitePlayer(); return health; };\nwindow.scenario = ' +
       scenario.toString();
     await route.fulfill({ response, body });
   });
@@ -714,6 +714,37 @@ try {
   assert.ok(parseInt(await zoom.innerText()) < 200);
   await page.keyboard.press('m');
   await page.waitForFunction(() => window.inputReady());
+  assert.deepEqual(errors, []);
+  await page.keyboard.press('F2');
+  await page.locator('#dev-panel').waitFor();
+  const origin = await page.evaluate(() => window.locationXYZ());
+  await page.click('#map-in');
+  await page.waitForFunction(() => document.querySelector('#map-zoom').value === '200%');
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  assert.ok(Math.abs(Number(await page.inputValue('#dev-x'))) < 5);
+  assert.ok(Math.abs(Number(await page.inputValue('#dev-z'))) < 5);
+  await page.fill('#dev-x', '1900');
+  await page.click('#dev-go');
+  assert.equal(await page.locator('#dev-panel').isVisible(), true);
+  const woodBefore = Number(await page.innerText('#wood-count'));
+  await page.click('#dev-wood');
+  assert.equal(Number(await page.innerText('#wood-count')), woodBefore + 50);
+  await page.click('#dev-heal');
+  await page.check('#dev-safe');
+  const protectedHealth = await page.evaluate(() => window.testBite());
+  await page.uncheck('#dev-safe');
+  assert.ok(await page.evaluate(() => window.testBite()) < protectedHealth);
+  await page.click('#dev-heal');
+  await page.selectOption('#dev-place', 'Waterfall WF01');
+  await page.click('#dev-go');
+  await page.waitForFunction(() => window.inputReady());
+  const [tx, , tz] = await page.evaluate(() => window.locationXYZ());
+  assert.ok(Math.hypot(tx + 1343.5, tz + 588) < .1);
+  await page.keyboard.press('F2');
+  await page.click('#dev-back');
+  await page.waitForFunction(() => window.inputReady());
+  const [rx, , rz] = await page.evaluate(() => window.locationXYZ());
+  assert.ok(Math.hypot(rx - origin[0], rz - origin[2]) < 12.1);
   assert.deepEqual(errors, []);
   await page.goto(new URL('/secim.html?collection=world', page.url()).href);
   await page.locator('#PS01').waitFor();

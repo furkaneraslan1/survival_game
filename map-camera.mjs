@@ -11,3 +11,9 @@ export function zoomMap(view, factor, x = 0, y = 0) {
   const ratio = zoom / view.zoom;
   return moveMap(view, x + (view.x - x) * ratio, y + (view.y - y) * ratio, zoom);
 }
+
+export function mapPoint(view, x, y, limit) {
+  if (Math.max(Math.abs(x), Math.abs(y)) > .5) return null;
+  const factor = 2 * limit / view.zoom;
+  return { x: (x - view.x) * factor, z: (y - view.y) * factor };
+}

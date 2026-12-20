@@ -1,9 +1,11 @@
-import { moveMap, zoomMap } from './map-camera.mjs';
+import { mapPoint, moveMap, zoomMap } from './map-camera.mjs';
 import { drawCreek, drawFalls } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { bunker } from './sites.js';
 import { fieldTools } from './supplies.js';
 import { t } from './language.js';
+
+export const mapRegions = [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }];
 
 export const items = {
   ...Object.fromEntries(Object.entries(fieldTools).map(([id, tool]) => [id, { type: tool.axe ? 'axeType' : 'melee' }])),
@@ -49,7 +51,7 @@ function terrainRelief() {
 
 const margin = 30;
 const overview = { zoom: 1, x: 0, y: 0 };
-function drawMap(canvas, buildings, position, yaw, bicycles, trees, view) {
+function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target) {
   const ctx = canvas.getContext('2d');
   const size = canvas.width;
   const span = size - margin * 2;
@@ -212,7 +214,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view) {
     pinecross: [-62, 3], eastgate: [55, 4], mill: [-55, 0],
     homeVillage: [64, -6], woods: [82, 7], southFarm: [2, 25], grove: [-32, 17],
   };
-  for (const { id, x, z } of [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }]) {
+  for (const { id, x, z } of mapRegions) {
     const [dx, dy] = offsets[id] ?? [0, id === city.id ? -33 : -13];
     ctx.strokeText(t(id), toMap(x) + dx, toMap(z) + dy);
     ctx.fillText(t(id), toMap(x) + dx, toMap(z) + dy);
@@ -233,6 +235,16 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view) {
   ctx.strokeText(t('bunkerLabel'), bx - 13, bz + 5);
   ctx.fillText(t('bunkerLabel'), bx - 13, bz + 5);
   drawFalls(ctx, toMap);
+  if (target) {
+    ctx.beginPath();
+    ctx.arc(toMap(target.x), toMap(target.z), 12, 0, Math.PI * 2);
+    ctx.strokeStyle = '#192217';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = '#e1ff87';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
   ctx.translate(toMap(position.x), toMap(position.z));
   ctx.rotate(yaw * -1);
   ctx.fillStyle = '#ff9967';
@@ -262,7 +274,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view) {
   ctx.fillText(metres + ' m', size - 35 - metres * scale, size - 12);
 }
 
-export function createWorldMap(canvas, buildings, player, bicycles, trees) {
+export function createWorldMap(canvas, buildings, player, bicycles, trees, dev) {
   const less = document.querySelector('#map-out'), more = document.querySelector('#map-in');
   const reset = document.querySelector('#map-reset'), locate = document.querySelector('#map-locate');
   const scaleLabel = document.querySelector('#map-zoom');
@@ -270,7 +282,7 @@ export function createWorldMap(canvas, buildings, player, bicycles, trees) {
   function render() {
     frame = null;
     if (!canvas.clientWidth) return;
-    drawMap(canvas, buildings, player.position, heading, bicycles.map(bike => bike.root.position), trees, view);
+    drawMap(canvas, buildings, player.position, heading, bicycles.map(bike => bike.root.position), trees, view, dev?.target);
     scaleLabel.value = Math.round(view.zoom * 100) + '%';
     less.disabled = reset.disabled = view.zoom === 1;
     more.disabled = view.zoom === 16;
@@ -288,6 +300,7 @@ export function createWorldMap(canvas, buildings, player, bicycles, trees) {
       y: (event.clientY - rect.top - rect.height / 2) / span,
     };
   }
+  if (dev) document.querySelector('.map-tools').addEventListener('preview', () => change(view));
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
     const { x, y } = pointer(event);
@@ -296,16 +309,23 @@ export function createWorldMap(canvas, buildings, player, bicycles, trees) {
     change(zoomMap(view, 2 ** (-delta / 360), x, y));
   }, { passive: false });
   canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || view.zoom === 1 || !event.isPrimary) return;
+    if (event.button !== 0 || !event.isPrimary || (view.zoom === 1 && !dev?.active)) return;
     canvas.setPointerCapture(event.pointerId);
-    drag = { ...pointer(event), id: event.pointerId };
+    drag = { ...pointer(event), id: event.pointerId, start: view, moved: false };
   });
   canvas.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
     const { x, y } = pointer(event);
-    change(moveMap(view, view.x + x - drag.x, view.y + y - drag.y));
-    drag.x = x;
-    drag.y = y;
+    const dx = x - drag.x, dy = y - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) * canvas.clientWidth < 5) return;
+    drag.moved = true;
+    change(moveMap(drag.start, drag.start.x + dx, drag.start.y + dy));
+  });
+  canvas.addEventListener('pointerup', event => {
+    if (drag?.id !== event.pointerId || drag.moved || !dev?.active) return;
+    const { x, y } = pointer(event);
+    const point = mapPoint(view, x, y, worldLimit);
+    if (point) dev.pick(point);
   });
   canvas.addEventListener('lostpointercapture', () => { drag = null; });
   less.onclick = () => change(zoomMap(view, .5));

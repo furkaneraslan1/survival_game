@@ -1,3 +1,4 @@
+import { createDevTools } from './dev-tools.js';
 import { rockBarrier } from './valleys.mjs';
 import { visits } from './terrain-regions.mjs';
 import { appearance } from './infected-kit.js';
@@ -17,7 +18,7 @@ import { loadGrove } from './woodland.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { items, createWorldMap } from './field-menu.js';
+import { items, createWorldMap, mapRegions } from './field-menu.js';
 import { applyLanguage, t } from './language.js';
 import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, sampleCharacterPose, updateCharacterModel, updateInfectedDetail } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, parkBicycle } from './bicycles.js';
@@ -1211,7 +1212,60 @@ const showBuild = document.querySelector('#show-build');
 const resumeButton = document.querySelector('#resume');
 const slots = document.querySelector('#inventory-slots');
 const useItem = document.querySelector('#use-item');
-const openWorldMap = createWorldMap(document.querySelector('#world-map'), mapBuildings, player, bicycles, forest.trees);
+const devTools = import.meta.env.DEV ? createDevTools({
+  player, limit: worldLimit, timber: updateWood, teleport: teleportPlayer,
+  places: new Map([
+    [t(city.id), city], ['Hospital', { x: hospital.x, z: hospital.z + 6 }],
+    ['Police station', { x: precinct.x, z: precinct.z + 13 }],
+    ['Bunker entrance', { x: bunkerRoom.x, z: bunkerRoom.z + 2 }],
+    ...stations.map(stop => ['Metro ' + stop.code, { x: stop.x, z: stop.z + 10, angle: 0 }]),
+    ...mapRegions.filter(region => region !== city).map(region => [t(region.id), region]),
+    ...Object.entries(visits).map(([code, [x, z, angle, tilt]]) =>
+      [code.startsWith('WF') ? 'Waterfall ' + code : code, { x, z, angle, tilt }]),
+  ]),
+  refill() {
+    health = MAX_HEALTH;
+    updateHealth();
+    Object.assign(vitals, freshVitals());
+    showVitals();
+  },
+}) : null;
+
+function teleportPlayer(point) {
+  // Search outwards only when a wall, tree or cliff blocks the requested spot.
+  for (let radius = 0; radius <= 12; radius += .75) {
+    const count = Math.max(1, Math.ceil(radius * 8));
+    for (let i = 0; i < count; i++) {
+      const angle = i * Math.PI * 2 / count;
+      const x = point.x + radius * Math.cos(angle), z = point.z + radius * Math.sin(angle);
+      if (Math.max(Math.abs(x), Math.abs(z)) > worldLimit) continue;
+      const y = walkingHeight(x, z, point.y ?? elevation(x, z));
+      if (!Number.isFinite(y) || !canWalkAt(x, z, y)) continue;
+      if (mounted) {
+        const { bike } = mounted;
+        parkBicycle(bike, bike.root.position.x, bike.root.position.z, bike.yaw);
+        mounted = null;
+      }
+      if (doorMotion) finishDoor();
+      player.position.set(x, y, z);
+      yaw = point.angle ?? yaw;
+      pitch = point.tilt ?? .16;
+      player.rotation.set(0, yaw, 0);
+      velocity.setScalar(0);
+      airborne = false;
+      verticalSpeed = landing = populationTick = 0;
+      updateWeapon();
+      playCharacterClip(player, 'Idle');
+      needsRender = true;
+      noticeEl.textContent = 'X ' + x.toFixed(1) + '  Z ' + z.toFixed(1);
+      noticeUntil = animationTime + 3;
+      resumeGame();
+      return true;
+    }
+  }
+  return false;
+}
+const openWorldMap = createWorldMap(document.querySelector('#world-map'), mapBuildings, player, bicycles, forest.trees, devTools);
 const startLabel = document.querySelector('#start-label');
 const message = document.querySelector('#message');
 let screen = 'intro';
@@ -1347,7 +1401,7 @@ undoButton.addEventListener('click', () => {
   undoBuild();
   fillBuildMenu();
 });
-function showMenu(name) {
+function showMenu(name, developer = false) {
   if (playerAction || (name === 'build' && (mounted || doorMotion))) return;
   if (!playing && !openMenu) return;
   if (name !== 'storage') closeChest();
@@ -1371,7 +1425,9 @@ function showMenu(name) {
     renderInventory();
     slots.children[selectedSlot]?.focus();
   } else if (name === 'map') {
+    devTools?.open(developer);
     openWorldMap(yaw);
+    document.querySelector('.map-tools').scrollTop = 0;
     showMap.focus();
   } else {
     fillBuildMenu();
@@ -2273,6 +2329,16 @@ document.addEventListener('mousemove', event => {
   pitch = THREE.MathUtils.clamp(pitch + event.movementY * .0025, -Math.PI / 2 + .025, Math.PI / 2 - .025);
 });
 document.addEventListener('keydown', event => {
+  if (devTools && (playing || openMenu) && event.code === 'F2') {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (openMenu === 'map' && devTools.active) resumeGame();
+    else if (openMenu === 'map') devTools.open(true);
+    else showMenu('map', true);
+    return;
+  }
+  if (openMenu === 'map' && devTools?.active && event.code === 'Tab') return;
+  if (openMenu === 'map' && event.target.closest?.('#dev-panel') && event.code !== 'Escape') return;
   if ((buildMode || openMenu === 'build') && event.code === 'KeyZ' && !event.ctrlKey && !event.metaKey) {
     if (!event.repeat) {
       undoBuild();
@@ -2529,6 +2595,7 @@ function updateCorpses(dt) {
 
 let deathTime = 0;
 function bitePlayer() {
+  if (devTools?.protected) return;
   lastBite = animationTime;
   health = Math.max(0, health - BITE_DAMAGE);
   updateHealth();

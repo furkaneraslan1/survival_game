@@ -21,6 +21,10 @@ The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Sa
 
 ![Zoomed world map near the creek](assets/map-zoom.webp)
 
+In `npm run dev`, press **F2** during play or choose **Dev tools** on the map. Click a point, enter X and Z (−1800 to 1800), or select a destination. **Teleport** checks for a walkable landing within 12 m and leaves your bicycle behind. **Return to last spot** swaps positions with your previous location. Use **Restore** to refill health and needs, **Ignore bites** to prevent bite damage, or **+50 wood** to test construction. Production builds omit the panel.
+
+![Developer map with a waterfall selected](assets/dev-panel.webp)
+
 ### Waterfall valleys
 
 Compare [WF01 Silver curtain](http://127.0.0.1:5173/?designs=WF01), [WF02 Moss stair](http://127.0.0.1:5173/?designs=WF02) and [WF03 Basalt twins](http://127.0.0.1:5173/?designs=WF03) in the **Falls** tab. Drag to orbit or choose **Wide view** to inspect the banks. These six-metre drops use procedural rock geometry, animated water, foam and spray. Choose **Visit** to play at the selected waterfall.
