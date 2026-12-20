@@ -410,9 +410,9 @@ async function scenario() {
     check(clipIs(player, name), 'Selected gait ' + name);
     checkStride(player, speed, name);
   }
-  check(rig.model.getObjectByName('MeshyPortrait')?.isSkinnedMesh, 'Meshy survivor skin');
-  check(rig.clips.get('Walk').duration > 1.3 && Math.abs(rig.clips.get('Run').duration - 19 / 30) < .001,
-    'AN01 walk and Meshy running loop');
+  check(rig.model.getObjectByName('MarshstalkerSurvivor')?.isSkinnedMesh, 'Marshstalker survivor skin');
+  check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7,
+    'AN01 and AN03 gaits on Marshstalker');
   const quad = bicycles.find(bike => bike.quad);
   if (quad.loadFrame) {
     await quad.loadFrame();

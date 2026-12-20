@@ -76,7 +76,7 @@ Browse the [149 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current).
 | [Police reception](http://127.0.0.1:5173/?site=PS08) | [Interrogation room](http://127.0.0.1:5173/?site=PD02) |
 | ![Reception with the tactical hatchet](assets/precinct-lobby.webp) | ![Interrogation room with the machete](assets/precinct-room.webp) |
 
-The player uses the supplied Meshy T-Pose Portrait skin and [Mixamo Running loop](http://127.0.0.1:5173/?survivor=Run). The existing rig still controls combat, tools, backpacks and cycling.
+The player uses the rider extracted from the supplied Marshstalker GLB. The on-foot version has a new skin binding, reconstructed trousers and [the AN03 running loop](http://127.0.0.1:5173/?survivor=Run). The existing rig still controls combat, tools, backpacks and cycling.
 
 ![Meshy survivor in idle, walking, running and stabbing poses](assets/meshy-poses.webp)
 
@@ -84,7 +84,7 @@ The player uses the supplied Meshy T-Pose Portrait skin and [Mixamo Running loop
 
 ![Marshstalker on the north road](assets/meshy-drive.webp)
 
-The optimized GLBs come from the project owner's Meshy exports. Keep the original `Meshy_AI_Marshstalker_20260501_character.glb` and `Meshy_AI_T_Pose_Portrait_20260502_animated_mixamo_Running` FBX folder with PNG textures under `assets/` locally for rebaking. With Node 24 and the offline dependencies listed in `scripts/bake-meshy.mjs` available, run `node scripts/bake-meshy.mjs`. Only the baked files are needed to play.
+Both optimized GLBs come from the project owner’s Meshy export. Keep the original `assets/Meshy_AI_Marshstalker_20260501_character.glb` locally for rebaking. With Node 24 and the offline dependencies listed in `scripts/bake-meshy.mjs` available, run `node scripts/bake-meshy.mjs`. Only the baked files are needed to play.
 
 The [Survivor motion library](http://127.0.0.1:5173/?survivor=Drink) plays 21 clips on the player rig. Drag the timeline to inspect a pose, switch to the rear view or slow playback to quarter speed. The viewer shows isolated clips. Gameplay adds terrain adjustments, tool alignment and bicycle synchronization.
 
@@ -102,7 +102,7 @@ UNI2 workers guard entrances, platforms and tracks. UNI3 medics patrol the hospi
 
 ## Animation previews
 
-The [selected motion library](http://127.0.0.1:5173/animasyon.html?group=active) supplies survivor walking (AN01), infected walking and idle (AN28, AN30), and death on both rigs (AN13). AN03 remains in the library as a fallback for running. Press **E** to pick up an item (AN08) or open a chest (AN19). Face a clear ledge 0.65–1.15 m high and press **Space** to climb (AN17). Swing the axe near a tree to chop (AN21). The [tree demo](http://127.0.0.1:5173/?camp) starts with an equipped axe in development.
+The [selected motion library](http://127.0.0.1:5173/animasyon.html?group=active) supplies survivor walking and running (AN01, AN03), infected walking and idle (AN28, AN30), and death on both rigs (AN13). Press **E** to pick up an item (AN08) or open a chest (AN19). Face a clear ledge 0.65–1.15 m high and press **Space** to climb (AN17). Swing the axe near a tree to chop (AN21). The [tree demo](http://127.0.0.1:5173/?camp) starts with an equipped axe in development.
 
 To rebuild the bundled motion tracks, run `node scripts/bake-selected-motions.mjs <folder>` with the CC0 files `UAL1_Standard.glb` and `UAL2_Standard.glb` in the same folder. The converter samples the source clips at 24 Hz and adapts joint rotations and hip motion to the survivor and both infected skeletons. Only the resulting tracks are loaded in gameplay.
 

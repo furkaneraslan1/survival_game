@@ -1,9 +1,7 @@
-// Offline only. Run with the Meshy source folders under assets/ and
+// Offline only. Run with the Marshstalker GLB under assets/ and
 // @gltf-transform/{core,functions} 4, sharp and meshoptimizer on NODE_PATH.
-import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as T from 'three';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { read } from './read-motion.mjs';
 
@@ -14,8 +12,6 @@ const { MeshoptSimplifier } = require('meshoptimizer');
 const sharp = require('sharp');
 const io = new NodeIO();
 await MeshoptSimplifier.ready;
-globalThis.window = {};
-T.TextureLoader.prototype.load = () => new T.Texture();
 globalThis.FileReader = class {
   async readAsArrayBuffer(blob) {
     this.result = await blob.arrayBuffer();
@@ -26,95 +22,11 @@ async function texture(doc, data, size, quality) {
   const image = await sharp(data).resize(size).jpeg({ quality }).toBuffer();
   return doc.createTexture().setImage(image).setMimeType('image/jpeg');
 }
-const path = 'assets/' + fs.readdirSync('assets', { recursive: true }).find(p => p.endsWith('20260502_animated_mixamo_Running.fbx'));
-const source = new FBXLoader().parse(Uint8Array.from(fs.readFileSync(path)).buffer, '');
-const mesh = source.getObjectByProperty('isSkinnedMesh', true);
-const { bones, boneInverses } = mesh.skeleton;
-const { root, bone, clip } = read('unity/Assets/Characters/Survivor');
-const names = { Spine02: 'Spine', Spine01: 'Spine1', Spine: 'Spine2', neck: 'Neck', head_end: 'Head', headfront: 'Head' };
-const pos = n => n.getWorldPosition(new T.Vector3());
-const rot = n => n.getWorldQuaternion(new T.Quaternion());
-const bind = boneInverses.map(m => m.clone().invert());
-const pivot = i => new T.Vector3().setFromMatrixPosition(bind[i]).multiplyScalar(.01065);
-const targets = bones.map(n => bone(names[n.name] ?? n.name));
-const joints = [];
-// Transform T-pose skin vertices into the bent-arm rest frame used by the
-// combat, interaction, cycling and locomotion library. Keep the hand sockets.
-const inverse = bones.map((n, i) => {
-  const target = targets[i];
-  const correction = new T.Quaternion();
-  const tip = n.children.find(c => c.isBone);
-  if (/Arm$|Leg$/.test(n.name) && tip) {
-    const j = bones.indexOf(tip);
-    correction.setFromUnitVectors(pivot(j).sub(pivot(i)).normalize(), pos(targets[j]).sub(pos(target)).normalize());
-  } else if (n.name.endsWith('Hand')) {
-    correction.setFromUnitVectors(new T.Vector3(n.name.startsWith('Left') ? 1 : -1, 0, 0),
-      pos(bone(n.name + 'Middle1')).sub(pos(target)).normalize());
-  }
-  const anchor = pivot(i);
-  if (n.name.startsWith('Spine') || n.name === 'Hips') anchor.copy(pos(target)).add(new T.Vector3(0, 0, .02));
-  if (n.name === 'Head' || n.name === 'neck') anchor.y += .055;
-  if (n.name.startsWith('head')) return null;
-  const offset = new T.Quaternion().setFromRotationMatrix(bind[i]).invert()
-    .multiply(correction.clone().invert()).multiply(rot(target));
-  joints.push({ target, n, offset, values: [] });
-  const transform = new T.Matrix4().compose(pos(target), correction, new T.Vector3(1, 1, 1));
-  return target.matrixWorld.clone().invert().multiply(transform)
-    .multiply(new T.Matrix4().makeTranslation(anchor.negate()));
-});
-const geometry = mesh.geometry.scale(.01065, .01065, .01065);
-const uv = geometry.attributes.uv;
-for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-const skin = geometry.attributes.skinIndex;
-const head = bones.findIndex(n => n.name === 'Head');
-for (let i = 0; i < skin.array.length; i++) if (!inverse[skin.array[i]]) skin.array[i] = head;
-const actor = new T.SkinnedMesh(geometry, new T.MeshStandardMaterial());
-actor.name = 'MeshyPortrait';
-actor.normalizeSkinWeights();
-actor.bind(new T.Skeleton(targets.slice(0, head + 1), inverse.slice(0, head + 1)), new T.Matrix4());
-root.add(actor);
-
-// Transfer the supplied loop in parent order and keep travel under gameplay control.
-const run = source.animations[0];
-const mixer = new T.AnimationMixer(source);
-mixer.clipAction(run).play();
-const times = [], hips = [];
-for (let frame = 0; frame <= 19; frame++) {
-  const time = run.duration * frame / 19;
-  times.push(time);
-  mixer.setTime(time);
-  for (const { target, n, offset, values } of joints) {
-    target.quaternion.copy(rot(target.parent).invert().multiply(rot(n)).multiply(offset).normalize());
-    values.push(...target.quaternion.toArray());
-  }
-  const center = pos(bones[0]).multiplyScalar(.01065);
-  const pelvis = bone('Hips');
-  pelvis.position.set(center.x, center.y, 0);
-  const floor = Math.min(...['Left', 'Right'].flatMap(side => [
-    pos(bone(side + 'Foot')).y - .13, pos(bone(side + 'ToeBase')).y - .065,
-  ]));
-  pelvis.position.y += Math.max(-floor, 0);
-  hips.push(...pelvis.position.toArray());
-}
-const tracks = joints.map(({ target, values }) => new T.QuaternionKeyframeTrack(target.name + '.quaternion', times, values));
-tracks.push(new T.VectorKeyframeTrack('Hips.position', times, hips));
-const animations = ['Idle', 'Walk', 'Slash', 'Stab', 'Death', 'Ride', 'Board', 'Alight'].map(clip);
-animations.push(new T.AnimationClip('MeshyRun', run.duration, tracks));
-const rest = read('unity/Assets/Characters/Survivor');
-for (const { target } of joints) {
-  target.position.copy(rest.bone(target.name).position);
-  target.quaternion.copy(rest.bone(target.name).quaternion);
-}
-const raw = await new GLTFExporter().parseAsync(root, { binary: true, animations, trs: true });
-const player = await io.readBinary(new Uint8Array(raw));
-player.getRoot().listMaterials()[0].setBaseColorTexture(await texture(player, path.replace('.fbx', '.png'), 2048, 89))
-  .setNormalTexture(await texture(player, path.replace('.fbx', '_normal.png'), 1024, 90)).setRoughnessFactor(.8);
 async function save(doc, file, ratio) {
   await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: .003 }), prune());
   await io.write('assets/' + file + '.glb', doc);
   console.log(file, doc.getRoot().listMeshes().map(m => m.listPrimitives()[0].getIndices().getCount() / 3));
 }
-await save(player, 'meshy-survivor', .34);
 
 // The seated rider and scooter are welded together. Partition by triangle
 // centroid in Meshy's metre-space so the tyres rotate independently.
@@ -160,3 +72,193 @@ for (const [name, faces] of parts) {
   scene.addChild(node);
 }
 await save(quad, 'meshy-marshstalker', .4);
+
+// Rebuild a walking skin from the seated Marshstalker. The original rig
+// weights include wheels and handlebars, so bind the isolated rider anew.
+const { root, bone, clip } = read('unity/Assets/Characters/Survivor');
+const vec = (x, y, z) => new T.Vector3(x, y, z);
+const pos = name => bone(name).getWorldPosition(new T.Vector3());
+const smooth = T.MathUtils.smoothstep;
+const bones = [], transforms = new Map();
+function bind(name, from, to, tip, scale = 1) {
+  const target = pos(name);
+  const q = new T.Quaternion().setFromUnitVectors(to.clone().sub(from).normalize(), pos(tip).sub(target).normalize());
+  transforms.set(name, new T.Matrix4().compose(target, q, vec(scale, scale, scale))
+    .multiply(new T.Matrix4().makeTranslation(from.clone().negate())));
+  bones.push(bone(name));
+}
+const straight = new T.Matrix4().makeTranslation(0, 1, .005)
+  .multiply(new T.Matrix4().makeRotationX(-.29)).multiply(new T.Matrix4().makeTranslation(0, -1.02, .45));
+for (const name of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head']) {
+  const tilt = new T.Matrix4().makeTranslation(0, 1.62, .04)
+    .multiply(new T.Matrix4().makeRotationX(.24)).multiply(new T.Matrix4().makeTranslation(0, -1.62, -.04));
+  transforms.set(name, name === 'Head' ? tilt.multiply(straight) : straight);
+  bones.push(bone(name));
+}
+for (const side of ['Left', 'Right']) {
+  const sign = side === 'Left' ? 1 : -1;
+  const shoulder = vec(sign * .197, 1.49, -.302), elbow = vec(sign * .27, 1.314, -.134);
+  const wrist = vec(sign * .26, 1.273, .205);
+  const hip = vec(sign * .113, .989, -.46), knee = vec(sign * .156, .868, -.077);
+  const ankle = vec(sign * .157, .411, -.145);
+  bind(side + 'Arm', shoulder, elbow, side + 'ForeArm');
+  bind(side + 'ForeArm', elbow, wrist, side + 'Hand', .81);
+  bind(side + 'Hand', wrist, vec(sign * .232, 1.25, .35), side + 'HandMiddle1', .94);
+  bind(side + 'UpLeg', hip, knee, side + 'Leg', 1.07);
+  bind(side + 'Leg', knee, ankle, side + 'Foot');
+  bind(side + 'Foot', ankle, vec(sign * .157, .362, .008), side + 'Toe_End');
+}
+const positions = [], normals = [], uvs = [], weights = [], joints = [], faces = [];
+const ids = new Map();
+const normal = input.getAttribute('NORMAL'), uv = input.getAttribute('TEXCOORD_0');
+// Dark handle grips are fused to the hands. Use the albedo to isolate skin.
+const pixels = await sharp(paint.getBaseColorTexture().getImage()).resize(2048).removeAlpha().raw().toBuffer();
+function skinPixel(id) {
+  const [u, v] = uv.getElement(id, []);
+  const i = (Math.floor(v * 2048) * 2048 + Math.floor(u * 2048)) * 3;
+  return pixels[i] > 95 && pixels[i] > pixels[i + 2] * 1.15;
+}
+function addVertex(id) {
+  if (ids.has(id)) return ids.get(id);
+  const p = new T.Vector3().fromArray(vertices.getElement(id, []));
+  const { x, y, z } = p, side = x > 0 ? 'Left' : 'Right', width = Math.abs(x + .033);
+  const w = new Map([['Hips', 1]]);
+  function blend(name, amount) {
+    if (amount <= 0) return;
+    for (const [key, value] of w) w.set(key, value * (1 - amount));
+    w.set(name, amount);
+  }
+  blend('Spine', smooth(y, 1, 1.13));
+  blend('Spine1', smooth(y, 1.09, 1.2));
+  blend('Spine2', smooth(y, 1.17, 1.36));
+  blend('Neck', smooth(y, 1.52, 1.61));
+  blend('Head', smooth(y, 1.59, 1.68));
+  if (y > 1.12) {
+    const arm = Math.max(smooth(width, .161, .216) * smooth(z, -.42, -.3) * smooth(y, 1.2, 1.32),
+      smooth(z, -.193, -.11)) * (1 - smooth(y, 1.46, 1.59));
+    blend(side + 'Arm', arm);
+    blend(side + 'ForeArm', arm * smooth(z - y * .35, -.68, -.51));
+    blend(side + 'Hand', smooth(z, .136, .233));
+  } else if (y < 1.015) {
+    const leg = smooth(z - y * .7, -1.19, -.9) * smooth(width, .005, .079) * (1 - smooth(y, 1.018, 1.078));
+    blend(side + 'UpLeg', leg);
+    blend(side + 'Leg', 1 - smooth(y - z * .8, .825, 1.03));
+    blend(side + 'Foot', 1 - smooth(y, .374, .48));
+  }
+  const pairs = [...w].filter(([, weight]) => weight > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const sum = pairs.reduce((s, [, v]) => s + v, 0);
+  const vertex = new T.Vector3(), n = new T.Vector3();
+  for (const [name, value] of pairs) {
+    const matrix = transforms.get(name);
+    vertex.addScaledVector(p.clone().applyMatrix4(matrix), value / sum);
+    n.addScaledVector(new T.Vector3().fromArray(normal.getElement(id, [])).transformDirection(matrix), value / sum);
+    joints.push(bones.indexOf(bone(name)));
+    weights.push(value / sum);
+  }
+  while (weights.length % 4) { weights.push(0); joints.push(0); }
+  const index = positions.length / 3;
+  if (y > 1.015 && y < 1.16) {
+    vertex.y = Math.max(.986, vertex.y);
+    const rim = Math.hypot((vertex.x + .025) / .229, vertex.z / .176);
+    const fit = 1 + (1 / Math.max(.5, rim) - 1) * (1 - smooth(y, 1.045, 1.15));
+    vertex.x = (vertex.x + .025) * fit - .025;
+    vertex.z *= fit;
+  }
+  if (y > 1.025 && y < 1.4 && width < .17 && z < -.16) vertex.z = Math.min(.17, vertex.z);
+  if (y < .382) {
+    vertex.y = Math.max(.023, vertex.y);
+    vertex.z = Math.min(.215, vertex.z);
+    vertex.x = Math.sign(x) * T.MathUtils.clamp(Math.abs(vertex.x), .13, .27);
+  }
+  positions.push(...vertex.toArray());
+  normals.push(...n.normalize().toArray());
+  uvs.push(...uv.getElement(id, []));
+  ids.set(id, index);
+  return index;
+}
+for (let i = 0; i < indices.length; i += 3) {
+  const tri = indices.subarray(i, i + 3);
+  const [x, y, z] = new T.Triangle(...Array.from(tri, k =>
+    new T.Vector3().fromArray(vertices.getElement(k, [])))).getMidpoint(new T.Vector3()).toArray();
+  const foot = y > .323 && Math.abs(x) > .089 && z > -.235 && z < .115;
+  const thigh = y > .73 && y < 1.14 && z < .085 && z > -.62 && ((y > 1.032 && z < -.213) || z > -.191);
+  const upper = y >= 1.14 && (z < .18 || (Math.abs(x) > .179 && Math.abs(x) < .317 && y > 1.207 && z < .313));
+  if (upper || thigh || (y <= .73 && foot)) {
+    if (z > .216 && y > 1.14 && !tri.some(skinPixel)) continue;
+    const f = Array.from(tri, addVertex);
+    const pts = f.map(k => new T.Vector3().fromArray(positions, k * 3));
+    if (y < 1.032 && pts.some(p => p.y > .661)) continue;
+    if (y < .4 && pts.some(p => Math.abs(p.x) > .28 || p.z > .219)) continue;
+    if (pts.some((p, j) => p.distanceTo(pts[(j + 1) % 3]) > .139)) continue;
+    faces.push(...f);
+  }
+}
+// Patch the fabric and shoe soles where the original seat and deck were joined.
+const cloth = [...ids.keys()].find(id => {
+  const [x, y, z] = vertices.getElement(id, []);
+  return x > .15 && y > .55 && y < .66 && z < -.08;
+});
+function patch(name, center, radius, sample = cloth) {
+  const piece = new T.SphereGeometry(1, 20, 14).scale(...radius).translate(...center);
+  const base = positions.length / 3;
+  const joint = bones.indexOf(bone(name));
+  for (const i of piece.index.array) faces.push(base + i);
+  positions.push(...piece.attributes.position.array);
+  normals.push(...piece.attributes.normal.array);
+  for (let i = 0; i < piece.attributes.position.count; i++) {
+    weights.push(1, 0, 0, 0);
+    joints.push(joint, 0, 0, 0);
+    uvs.push(...uv.getElement(sample, []));
+  }
+}
+patch('Hips', [-.014, .95, -.005], [.213, .119, .155]);
+patch('Hips', [-.022, 1.019, 0], [.213, .078, .174]);
+for (const side of ['Left', 'Right']) {
+  const sign = side === 'Left' ? 1 : -1;
+  const hand = side + 'Hand';
+  const knuckles = [...ids.keys()].find(id => {
+    const [x, y, z] = vertices.getElement(id, []);
+    return x * sign > .19 && y > 1.24 && z > .248 && skinPixel(id);
+  });
+  if (knuckles !== undefined) {
+    const grip = pos(hand).lerp(pos(hand + 'Middle1'), .43);
+    patch(hand, grip.toArray(), [.031, .032, .038], knuckles);
+  }
+  const base = positions.length / 3;
+  const rings = [[1.019, .093, .085, .123], [.964, .103, .105, .149], [.89, .121, .121, .159],
+    [.8, .134, .116, .133], [.69, .145, .11, .115], [.66, .147, .112, .119],
+    [.629, .15, .103, .103], [.59, .15, .09, .084], [.556, .15, .072, .065]];
+  for (const [j, [y, x, rx, rz]] of rings.entries()) {
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12, c = Math.cos(a), s = Math.sin(a);
+      const fold = 1 + .027 * Math.sin(a * 7 + j * 1.3);
+      positions.push(sign * x + rx * c * fold - (sign < 0 ? .021 : 0), y + .006 * Math.sin(a * 2 + j), .017 + rz * s * fold);
+      normals.push(c, 0, s);
+      const hip = smooth(y, .84, 1.04);
+      weights.push(1 - hip, hip, 0, 0);
+      joints.push(bones.indexOf(bone(side + 'UpLeg')), 0, 0, 0);
+      uvs.push(...uv.getElement(cloth, []));
+      const k = base + j * 24 + i, next = base + j * 24 + (i + 1) % 24;
+      if (j) faces.push(k - 24, next - 24, k, next - 24, next, k);
+    }
+  }
+  patch(side + 'Foot', [sign * .2, .032, .085], [.071, .031, .143]);
+  patch(side + 'Foot', [sign * .2, .062, .097], [.069, .048, .125]);
+}
+const geometry = new T.BufferGeometry();
+geometry.setIndex(faces);
+for (const [name, array, size] of [['position', positions, 3], ['normal', normals, 3], ['uv', uvs, 2], ['skinWeight', weights, 4]]) {
+  geometry.setAttribute(name, new T.Float32BufferAttribute(array, size));
+}
+geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4));
+const actor = new T.SkinnedMesh(geometry, new T.MeshStandardMaterial({ side: T.DoubleSide }));
+actor.name = 'MarshstalkerSurvivor';
+root.updateMatrixWorld(true);
+actor.bind(new T.Skeleton(bones));
+root.add(actor);
+const animations = ['Idle', 'Walk', 'Run', 'Slash', 'Stab', 'Death', 'Ride', 'Board', 'Alight'].map(clip);
+const raw = await new GLTFExporter().parseAsync(root, { binary: true, animations, trs: true });
+const player = await io.readBinary(new Uint8Array(raw));
+player.getRoot().listMaterials()[0].setBaseColorTexture(await texture(player, paint.getBaseColorTexture().getImage(), 2048, 90))
+  .setNormalTexture(await texture(player, paint.getNormalTexture().getImage(), 1024, 88)).setRoughnessFactor(.8);
+await save(player, 'meshy-survivor', .8);

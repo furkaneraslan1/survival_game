@@ -61,11 +61,6 @@ export async function loadCharacterKit(survivorOnly = false) {
       THREE.AnimationClip.parse({ ...data, uuid: THREE.MathUtils.generateUUID() }));
     kit[i].animations = [...clips, ...kit[i].animations.filter(old => !clips.some(c => c.name === old.name))];
   }
-  const run = kit[0]?.animations.find(clip => clip.name === 'MeshyRun');
-  if (run) {
-    run.name = 'Run';
-    kit[0].animations = [run, ...kit[0].animations.filter(clip => clip.name !== 'Run')];
-  }
   const authored = await survivorPack;
   if (kit[0] && authored) kit[0].animations.unshift(...authored.animations);
   const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
