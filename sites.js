@@ -1,3 +1,4 @@
+import { addHospital, hospital, inHospital, clinicEntrance } from './hospital.js';
 import * as THREE from 'three';
 import { fitModel, selectedUrl } from './selected-models.js';
 import { streamModel } from './streaming.js';
@@ -47,9 +48,9 @@ function openDoor(model, x, z, [left, right, back, front]) {
   return () => materials.forEach(m => m.dispose());
 }
 
-export const hospital = { x: -16, z: -254, width: 21, depth: 6 };
+export { hospital };
 export const tours = {
-  bus: [-18, 420], bike: [6, -420], clinic: [hospital.x + 15, hospital.z, Math.PI / 2],
+  bus: [-18, 420], bike: [6, -420], clinic: clinicEntrance,
   bunker: [-22, 371], farms: [-19, 511], cabins: [-16, 232],
   avenue: [-53, -383], refuge: [15, 354], tools: [-10, 475], groves: [34, 227],
   ridgeTrees: [-41, 357], rocks: [43, 477], lights: [-55, -410],
@@ -107,7 +108,7 @@ export function loadingHeight(x, z) {
 
 export function insideSites(x, z) {
   return forestFarms.some(([cx, cz]) => Math.abs(x - cx) < 6.2 && z <= cz && z > cz - 5.4) ||
-    Math.abs(x - hospital.x) < hospital.width / 2 && Math.abs(z - hospital.z) < 2 ||
+    inHospital(x, z) ||
     (z > 215 && z < 525 && buildings.some(([, bx, bz, w, d]) =>
       Math.abs(x - bx) < w / 2 && Math.abs(z - bz) < d / 2));
 }
@@ -148,11 +149,6 @@ export function useBunker(p) {
 export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLoot, box, masonry, floorboards, batchFurniture }) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x304047, roughness: .83 });
   const amber = new THREE.MeshStandardMaterial({ color: 0xe1aa49, emissive: 0x503308 });
-  const exterior = new THREE.Group();
-  scene.add(exterior);
-  function trim(x, y, z, w, h, d, material = steel) {
-    box(w, h, d, material, x, y, z, exterior);
-  }
   function prop(code, x, z, length, y = 0, angle = 0, radius = 60, setup) {
     streamModel(selectedUrl(code), x, z, radius, source => {
       const model = fitModel(source, length);
@@ -287,47 +283,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
     prop(code, x, z, length, .04, turn !== bus ? Math.PI / 2 : 0, bus ? 90 : 66);
     wall(x, z, turn ? length : width, turn ? width : length, bus ? 3 : 1.55);
   }
-  // Fit the original east-facing hospital corridor inside the 24 m city block.
-  const { x: hx, z: hz, width } = hospital;
-  const front = hx + width / 2;
-  prop('S9', hx, hz, 30, .07, 0, 102, model => { model.scale.x *= width / 30; });
-  mapBuildings.push({ ...hospital, enterable: true, hospital: true });
-  const clinicWall = new THREE.MeshStandardMaterial({ color:0xbab7a9, roughness:.9 });
-  const clinicPane = new THREE.MeshStandardMaterial({ color:0x38484d, roughness:.35 });
-  const red = new THREE.MeshStandardMaterial({ color: 0x9b3029 });
-  const white = new THREE.MeshBasicMaterial({ color: 0xfff7df });
-  trim(hx, 3.54, hz, width + .6, .28, 6.6);
-  trim(front, 3.13, hz, .5, .8, 6.24, red);
-  trim(front + .27, 3.13, hz, .06, .58, .16, white);
-  trim(front + .27, 3.13, hz, .06, .16, .58, white);
-  for (const side of [-1, 1]) {
-    trim(front, 1.4, hz + side * 2.25, .25, 2.72, 1.54, clinicWall);
-    trim(front, 1.4, hz + side * 1.5, .36, 2.7, .16);
-    wall(hx, hz + side * 2.25, width, 1.5);
-    trim(hx, 1.75, hz + side * 3, width, 3.4, .16, clinicWall);
-    for (let bay=-3;bay<=3;bay++) {
-      const bx=hx+bay*2.89;
-      trim(bx,1.7,hz+side*3.1,2.32,1.64,.14);
-      trim(bx,1.7,hz+side*3.19,2.17,1.5,.06,clinicPane);
-      trim(bx,1.7,hz+side*3.24,.075,1.5,.07,clinicWall);
-      trim(bx,2,hz+side*3.24,2.17,.075,.07,clinicWall);
-      trim(bx,.86,hz+side*3.15,2.52,.12,.39,clinicWall);
-    }
-    trim(hx, 3.13, hz + side * 3.1, width, .48, .12, red);
-    trim(hx, 3.13, hz + side * 3.18, .4, .1, .05, white);
-    trim(hx, 3.13, hz + side * 3.18, .1, .4, .05, white);
-  }
-  wall(hx - width / 2, hz, .25, 6);
-  trim(hx - width / 2, 1.75, hz, .25, 3.4, 6, clinicWall);
-  solidBounds(hx, 2.84, hz, width, .2, 6);
-  prop('I6', front - 2.1, hz + .95, 1.18, .11, -.9);
-  wall(front - 2.1, hz + .95, .85, .7, 1);
-  prop('I3', hx - 7, hz, 1.95, .11);
-  wall(hx - 7, hz, 1.95, .95, .91);
-  prop('L3', hx - 7.45, hz, .65, .93);
-  placeLoot('medkit', hx - 6.5, hz, .94, 'L1', .38);
-  placeLoot('bandage', hx - 7, hz + .24, .94, 'L4', .34);
-  placeLoot('crowbar', hx - 7, hz - .29, .96);
+  const showHospital = addHospital(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture });
 
   // South farms and forest stores.
   prop('D2', 36, 217, 27, -.18, .3, 95);
@@ -369,7 +325,6 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   const dark = new THREE.MeshBasicMaterial({ color: 0x101316 });
   box(1.85, .06, 1.65, dark, -22, .055, 364);
   for (const side of [-1, 1]) box(.1, .6, .1, amber, -22 + side * .94, .28, 365);
-  batchFurniture(exterior);
   wall(-22, 364, 2.3, 2, .22);
   mapBuildings.push({ x: -22, z: 364, width: 3, depth: 3, cellar: true, enterable: true });
   prop('Y1', -22, 364, 14, bunker.y - .03, 0, 32, model => {
@@ -382,7 +337,7 @@ export function addSites(scene, { solidBounds, mapBuildings, placeChest, placeLo
   return position => {
     rooms.visible = Math.abs(position.x) < 140 && Math.abs(position.z - 465) < 135;
     dock.visible = Math.abs(position.x + 10) < 112 && Math.abs(position.z - 466) < 112;
-    exterior.visible = Math.abs(position.x - hx) < 155 && Math.abs(position.z - hz) < 155;
+    showHospital(position);
     if (bunker.model) bunker.model.visible = inBunker(position.x, position.z, position.y);
   };
 }

@@ -1,13 +1,17 @@
+import { doctors } from './doctors.js';
 import * as THREE from 'three';
 import { createStage } from './character-stage.js';
 import { infectedActions, infectedProfiles } from './infected-profiles.mjs';
 import { loadCharacterKit, addCharacterModel, playCharacterClip, sampleCharacterPose } from './character-models.js';
 import './infected-guide.css';
 
-document.title = 'Last Watch · Infected field guide';
+const initial = new URLSearchParams(location.search).get('roster');
+const clinical = doctors.some(p => p.id === initial);
+const profiles = clinical ? doctors : infectedProfiles;
+document.title = clinical ? 'Last Watch · Hospital staff' : 'Last Watch · Infected field guide';
 document.body.className = 'guide';
 document.body.innerHTML = `
-  <header><a href="./">← Last Watch</a><span>INFECTED &nbsp; / &nbsp; FIELD GUIDE</span></header>
+  <header><a href="./">← Last Watch</a><span>${clinical ? 'HOSPITAL STAFF' : 'INFECTED'} &nbsp; / &nbsp; FIELD GUIDE</span></header>
   <main>
     <nav aria-label="Infected"></nav>
     <section>
@@ -59,11 +63,11 @@ function play(name) {
   press('footer',Object.keys(infectedActions).indexOf(name));
 }
 function select(i) {
-  profile=infectedProfiles[i];
+  profile=profiles[i];
   if (actor) scene.remove(actor);
   if (!actors.has(i)) {
     const group = new THREE.Group();
-    addCharacterModel(group,kits.infected[i],true);
+    addCharacterModel(group,clinical ? kits.doctors[i] : kits.infected[i],true);
     actors.set(i,group);
   }
   actor=actors.get(i);
@@ -81,7 +85,7 @@ function button(container,text,fn) {
   b.onclick=fn;
   document.querySelector(container).append(b);
 }
-for (const p of infectedProfiles) button('nav',p.id.slice(3)+'   '+p.name,()=>select(p.index));
+for (const p of profiles) button('nav',p.id.slice(3)+'   '+p.name,()=>select(p.index));
 for (const [key,text] of Object.entries(infectedActions)) button('footer',text,()=>play(key));
 document.querySelector('#focus').onclick=e=>{
   close=!close;
@@ -90,11 +94,14 @@ document.querySelector('#focus').onclick=e=>{
   else frame();
 };
 window.addEventListener('keydown',e=>{
-  if (['ArrowRight','ArrowLeft'].includes(e.key)) select((profile.index+(e.key==='ArrowRight'?1:9))%10);
+  if (['ArrowRight','ArrowLeft'].includes(e.key)) select((profile.index+(e.key==='ArrowRight'?1:profiles.length-1))%profiles.length);
 });
+const link = document.createElement('a');
+link.href = clinical ? './?site=clinic' : './?roster=DOC01';
+link.textContent = clinical ? 'Visit hospital →' : 'Hospital staff →';
+document.querySelector('header').append(link);
 resize();
-const initial = new URLSearchParams(location.search).get('roster');
-select(infectedProfiles.find(p=>p.id===initial)?.index ?? 0);
+select(profiles.find(p=>p.id===initial)?.index ?? 0);
 let previous=performance.now();
 renderer.setAnimationLoop(now=>{
   const dt=Math.min(.08,(now-previous)/1000);

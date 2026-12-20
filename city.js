@@ -1,7 +1,7 @@
 import { streetSigns, streetTrees, decorateShop } from './city-details.js';
 import { plans } from './city-plans.mjs';
 import { precinct, addPrecinct, insidePrecinct, precinctFloor } from './police.js';
-import { hospital } from './sites.js';
+import { hospital, clinicFloor } from './hospital.js';
 import { stations, streetTop } from './metro.js';
 import * as THREE from 'three';
 import { loadResidences } from './residences.js';
@@ -189,10 +189,6 @@ export async function addCity(scene, context) {
     if (typeof frontage === 'string') shop(x, z, frontage === 'ST5' ? 4 : 5);
     else homes.add(x, z, plans[frontage], frontage);
   }
-  for (const side of [-1,1]) {
-    signs.sign(6,hospital.x,3.86,hospital.z+side*3.47,8.4,side<0?Math.PI:0);
-    slab(hospital.x,3.86,hospital.z+side*3.41,8.6,1.14,.09,metal);
-  }
   signs.finish();
   streetTrees(district,plots);
   batchFurniture(streets);
@@ -200,7 +196,7 @@ export async function addCity(scene, context) {
     part.castShadow = part.material === concrete || part.material === metal || part.material === glass;
   }
 
-  const cityFloorAt = (x, z, y) => insidePrecinct(x, z) ? precinctFloor : homes.floorAt(x, z, y);
+  const cityFloorAt = (x, z, y) => insidePrecinct(x, z) ? precinctFloor : clinicFloor(x, z, y) ?? homes.floorAt(x, z, y);
   const showHomes = homes.finish();
   function updateBlocks(position) {
     showPrecinct(position);

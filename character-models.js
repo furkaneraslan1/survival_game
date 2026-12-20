@@ -1,3 +1,4 @@
+import { prepareDoctors } from './doctors.js';
 import { prepareInfected } from './infected-kit.js';
 import infectedUrl from './assets/infected-kit.glb?url';
 import * as THREE from 'three';
@@ -75,6 +76,7 @@ export async function loadCharacterKit(survivorOnly = false) {
   }
   const pack = await equipment;
   kit.infected = pack ? prepareInfected(kit, pack) : [];
+  kit.doctors = prepareDoctors(kit.infected);
   return kit;
 }
 
@@ -122,7 +124,7 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (node.isMesh) {
       if (zombie && node.visible) {
         surfaces.push(node);
-        if (smallPart.test(node.material.name)) fine.push(node);
+        if (node.material.name === 'Clinical detail' || smallPart.test(node.material.name)) fine.push(node);
       }
       node.userData.sharedCharacterMesh = true;
       node.castShadow = true;

@@ -1,3 +1,4 @@
+import { clinicStairs, clinicEntrance, ground as clinicGround, rise as clinicRise, inHospital } from './hospital.js';
 import { createDevTools } from './dev-tools.js';
 import { rockBarrier } from './valleys.mjs';
 import { visits } from './terrain-regions.mjs';
@@ -1217,7 +1218,7 @@ const marshSpawn = { x: marshStop.x - 1.35, z: marshStop.z + 1.5, angle: -.29 };
 const devTools = import.meta.env.DEV ? createDevTools({
   player, limit: worldLimit, timber: updateWood, teleport: teleportPlayer,
   places: new Map([
-    [t(city.id), city], ['Marshstalker', marshSpawn], ['Hospital', { x: hospital.x, z: hospital.z + 6 }],
+    [t(city.id), city], ['Marshstalker', marshSpawn], ['Hospital', { x: clinicEntrance[0], z: clinicEntrance[1], angle: clinicEntrance[2] }],
     ['Police station', { x: precinct.x, z: precinct.z + 13 }],
     ['Bunker entrance', { x: bunkerRoom.x, z: bunkerRoom.z + 2 }],
     ...stations.map(stop => ['Metro ' + stop.code, { x: stop.x, z: stop.z + 10, angle: 0 }]),
@@ -1959,9 +1960,9 @@ function createPopulation() {
   ].map(([code, x, z], i) => ({ code, x, z, phase: i, kind: 'walker', priority: true }));
   // Reserve a few persistent encounters at actual walking heights. Random
   // street spawns must never substitute for the separate platform population.
-  function guard(x, z, y = 0, medic = false) {
+  function guard(x, z, y = 0, medic = false, doctor) {
     if (blocked(x, z, .4, y)) return;
-    sites.push({ x, z, y, medic, priority: true, phase: sites.length,
+    sites.push({ x, z, y, medic, doctor, priority: true, phase: sites.length,
       look: medic ? 1 : [0,6,2,4][sites.length % 4],
       kind: medic ? 'medic' : 'walker' });
   }
@@ -1978,8 +1979,12 @@ function createPopulation() {
       if (floor !== null) guard(x + dx, platform + dz, floor);
     }
   }
-  for (const [dx, dz] of [[-4, 0], [2, 0], [7, 0], [11, 5], [-10, -6], [3, -6], [-4, 7]]) {
-    guard(hospital.x + dx, hospital.z + dz, 0, true);
+  for (const [dx, dz, floor, doctor] of [
+    [2, 0, 0, 0], [5.2, -4.6, 0, 2], [-1.6, 4.5, 0, 0],
+    [3, 0, 1, 1], [6.8, -4.3, 1, 1], [-1.5, -5.2, 1, 2],
+    [12, 5, 0, 2], [11, -6, 0, 0], [-6, 10, 0, 2],
+  ]) {
+    guard(hospital.x + dx, hospital.z + dz, clinicGround + floor * clinicRise, true, doctor);
   }
   const guards = sites.slice();
   const areas = [
@@ -2050,7 +2055,8 @@ function updatePopulation() {
   for (const { site } of nearby) {
     if (zombies.length >= limit) break;
     if (blocked(site.x, site.z, .35, site.y)) continue;
-    const variant = site.code ? siteInfected(site.code, characterKit) : characterKit.infected[site.look] ?? null;
+    const variant = site.code ? siteInfected(site.code, characterKit) :
+      characterKit.doctors[site.doctor] ?? characterKit.infected[site.look] ?? null;
     if (variant === undefined) continue;
     const mesh = person(true, site.medic, variant);
     mesh.userData.infectedId = variant?.profile?.id;
@@ -2714,7 +2720,8 @@ function update(timestamp) {
     if (pendingSupply) animateSupply();
     const moving = !playerAction && !mounted && !doorMotion && movement.lengthSq() > 0;
     const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
-    const stair = stationStair || farmSteps(player.position.x, player.position.z) || stairwell(player.position.x, player.position.z);
+    const hospitalStair = clinicStairs(player.position.x, player.position.z);
+    const stair = stationStair || hospitalStair || farmSteps(player.position.x, player.position.z) || stairwell(player.position.x, player.position.z);
     const onDock = loadingHeight(player.position.x, player.position.z) !== null;
     const onSteps = !!stair || onDock || (Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
       player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4);
@@ -2749,6 +2756,7 @@ function update(timestamp) {
       }
       if (onSteps && !airborne) {
         if (onDock) liftFeet(player, (z, x) => loadingHeight(x, z) ?? 0);
+        else if (hospitalStair) liftFeet(player, z => clinicGround + .18 * THREE.MathUtils.clamp(Math.ceil((hospital.z + 3 - z) / .3), 0, 20));
         else if (stationStair) liftFeet(player, z => -.07 - .2 * THREE.MathUtils.clamp(Math.floor((stationStair.z + 5 - z) * 4), 0, 59));
         else liftFeet(player, stair ? z => -.09 - .18 * THREE.MathUtils.clamp(Math.floor((stair.z + 5 - z) * 4), 0, 19)
           : pilot.stairs.treadHeight);
@@ -2940,6 +2948,7 @@ function update(timestamp) {
     houseLamp.intensity = outside ? 15 : 13;
   } else if (inHome) {
     houseLamp.position.set(pivot.x, player.position.y + (nearFarm ? 1.85 : 2.5), pivot.z);
+    if (inHospital(pivot.x, pivot.z)) houseLamp.position.y = player.position.y + 2.68;
     houseLamp.intensity = inMetro ? 17 : below?.farm ? 12 : below || insideOutpost(pivot.x, pivot.z) ? 24 : nearFarm ? 7 : 13;
   }
   for (const chest of chests) {

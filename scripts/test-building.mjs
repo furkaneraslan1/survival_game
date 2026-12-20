@@ -189,6 +189,49 @@ async function scenario() {
   await updateModels(player.position);
   check(entry.open && entry.hinge.getObjectByName('Door') && !blocked(entry.front, entry.z, .35, .19), 'Door survives streaming');
   setDoor(entry, false);
+  const hx = hospital.x, hz = hospital.z;
+  const wardLoot = lootItems.filter(item => inHospital(item.mesh.position.x, item.mesh.position.z));
+  check(wardLoot.filter(item => item.type === 'medkit').length === 8, 'Hospital first aid reserve');
+  check(wardLoot.filter(item => item.type === 'bandage').length === 10, 'Hospital bandage reserve');
+  const reachedSupplies = new Set();
+  const visitClinic = (x, z, label) => walkTo(hx + x, hz + z, label);
+  stand(hx + 14, 0, hz);
+  visitClinic(5, 0, 'Emergency entrance');
+  check(blocked(hx + 4.8, hz + 3.55, .35, clinicGround), 'Solid reception desk');
+  for (const upstairs of [false, true]) {
+    const y = clinicGround + (upstairs ? clinicRise : 0);
+    for (const x of [5.18, -1.68]) {
+      visitClinic(x, 0, 'Reach room doorway');
+      for (const side of [-1, 1]) {
+        if (!upstairs && side === 1 && x > 0) continue;
+        visitClinic(x, side * 3.34, 'Pass ward doorway');
+        const aisle = upstairs && side < 0 && x > 0 ? 3.78 : x;
+        visitClinic(aisle, side * 3.34, 'Align with supply aisle');
+        visitClinic(aisle, side * 6.92, 'Reach medical counter');
+        for (const item of wardLoot) {
+          const p = item.mesh.position;
+          if (Math.abs(p.y - y - 1.05) > .01 || Math.abs(p.x - hx - x) > 2 || (p.z - hz) * side < 0) continue;
+          visitClinic(p.x - hx, side * 6.92, 'Approach ' + item.type);
+          reachedSupplies.add(item);
+          check(nearbyLoot() === item, 'Pick up ' + item.type + ' on level ' + (upstairs ? 2 : 1));
+        }
+        visitClinic(aisle, side * 6.92, 'Leave medical counter');
+        visitClinic(aisle, side * 3.34, 'Clear bed');
+        visitClinic(x, side * 3.34, 'Turn to doorway');
+        visitClinic(x, 0, 'Return to clinic hall');
+      }
+    }
+    const approach = upstairs ? -4.4 : 4.4;
+    visitClinic(-5.61, 0, 'West stair corridor');
+    visitClinic(-5.61, approach, 'Approach landing');
+    visitClinic(-8, approach, 'Enter landing');
+    visitClinic(-8, -approach, 'Traverse hospital stairs');
+    check(Math.abs(player.position.y - (upstairs ? clinicGround : clinicGround + clinicRise)) < .01, 'Correct hospital floor');
+    visitClinic(-5.61, -approach, 'Leave landing');
+    visitClinic(-5.61, 0, 'Return to hall');
+  }
+  check(reachedSupplies.size === wardLoot.length, 'Every hospital pickup is accessible');
+  visitClinic(12, 0, 'Leave hospital');
   const px = precinct.x, pz = precinct.z;
   stand(px, 0, pz + 12);
   await updateModels(player.position);
@@ -614,6 +657,11 @@ async function scenario() {
   check(medics.filter(({ mesh }) => insideSites(mesh.position.x, mesh.position.z)).length >= 2, 'Hospital corridor medics');
   check(medics.filter(({ mesh }) => !insideSites(mesh.position.x, mesh.position.z)).length >= 2, 'Hospital perimeter medics');
   check(zombies.length <= 23, 'City population limit');
+  updatePopulation();
+  updatePopulation();
+  const doctors = zombies.filter(z => z.site.doctor !== undefined);
+  check(new Set(doctors.map(z => z.mesh.userData.infectedId)).size === 3, 'Three hospital staff variants');
+  check(doctors.some(z => z.mesh.position.y > 3), 'Upper ward guarded');
   for (const medic of [false, true]) {
     const actor = person(true, medic);
     check(clipIs(actor, 'Idle'), 'AN30 infected idle');
@@ -862,6 +910,15 @@ try {
   }
   await page.click('#outside');
   await page.click('#inside');
+  assert.deepEqual(errors, []);
+  await page.goto(new URL('/?roster=DOC01', page.url()).href);
+  await page.locator('nav button').first().waitFor();
+  assert.equal(await page.locator('nav button').count(), 3);
+  for (const name of ['Ward physician', 'Surgeon', 'Emergency doctor']) {
+    assert.equal(await page.innerText('h1'), name);
+    for (const action of await page.locator('footer button').all()) await action.click();
+    await page.keyboard.press('ArrowRight');
+  }
   assert.deepEqual(errors, []);
   await page.goto(new URL('/?roster=INF10', page.url()).href);
   await page.locator('nav button').first().waitFor();
