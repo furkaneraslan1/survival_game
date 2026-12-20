@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const [archive, parts, selection] = await Promise.all(['models', 'parts', 'selection'].map(name =>
+const [archive, parts, selection, motions] = await Promise.all(['models', 'parts', 'selection', 'motions/clips'].map(name =>
   fetch('./catalog/' + name + '.json').then(response => response.json())));
 const groups = {
   all: ['Tüm koleksiyon', 'All assets'], current: ['Harita seçimi', 'Map selection'], houses: ['Tüm binalar', 'All buildings'],
@@ -43,6 +43,10 @@ const models = archive.models.filter(m => archive.project.includes(m.code) || m.
   image: './catalog/images/' + m.code + '.webp'
 }));
 for (const entry of parts) models.push({ ...entry, image: './catalog/used/' + entry.code + '.webp' });
+for (const m of motions.filter(m => selection.includes(m.code))) {
+  models.push({ code: m.code, title: m.title, group: 'people', status: 'active', motion: true,
+    image: './catalog/motions/' + m.code + '-still.webp' });
+}
 const inGroup = (m, id) => id === 'all' || (id === 'current' && selection.includes(m.code)) || m.group === id ||
   (id === 'houses' && ['homes', 'village', 'city', 'legacy'].includes(m.group));
 models.sort((a, b) => Object.keys(groups).indexOf(a.group) - Object.keys(groups).indexOf(b.group) ||
@@ -111,6 +115,7 @@ function details(m) {
     Object.assign(a, { href, target: '_blank', rel: 'noopener' });
     actions.append(a);
   }
+  if (m.motion) link('./animasyon.html?clip=' + m.code, label('play'));
   if (m.url && m.status !== 'past') link('./?model=' + m.code, '3D');
   if (m.visit && m.status === 'active') link('./?' + m.visit, label('visit'));
   if (m.url) link(m.url, 'Sketchfab');

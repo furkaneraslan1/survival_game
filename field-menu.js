@@ -1,5 +1,6 @@
 import { drawCreek } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
+import { bunker } from './sites.js';
 import { t } from './language.js';
 
 export const items = {
@@ -164,6 +165,21 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
     ctx.strokeText(t(id), toMap(x), labelY);
     ctx.fillText(t(id), toMap(x), labelY);
   }
+  // Offset the label west of the road so it survives a player marker on the hatch.
+  const bx = toMap(bunker.x), bz = toMap(bunker.z);
+  ctx.fillStyle = '#ffc36d';
+  ctx.strokeStyle = '#18231e';
+  ctx.beginPath();
+  ctx.moveTo(bx, bz - 8);
+  ctx.lineTo(bx + 8, bz);
+  ctx.lineTo(bx, bz + 8);
+  ctx.lineTo(bx - 8, bz);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+  ctx.textAlign = 'right';
+  ctx.strokeText(t('bunkerLabel'), bx - 13, bz + 5);
+  ctx.fillText(t('bunkerLabel'), bx - 13, bz + 5);
   ctx.restore();
   ctx.translate(toMap(position.x), toMap(position.z));
   ctx.rotate(yaw * -1);

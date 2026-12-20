@@ -6,7 +6,7 @@ const packs = {
   KA: ['KayKit', 'https://kaylousberg.itch.io/kaykit-character-animations'],
 };
 const groups = {
-  all: ['Tümü', 'All'], walk: ['Yürüyüş ve koşu', 'Locomotion'], fight: ['Yakın dövüş', 'Melee'],
+  all: ['Tümü', 'All'], active: ['Oyunda', 'In game'], walk: ['Yürüyüş ve koşu', 'Locomotion'], fight: ['Yakın dövüş', 'Melee'],
   zombie: ['Zombi', 'Zombies'], hit: ['Darbe ve ölüm', 'Hits and death'],
   move: ['Zıplama ve kaçış', 'Jump and evade'], loot: ['Hayatta kalma', 'Survival'],
 };
@@ -26,7 +26,8 @@ const words = {
   lost: ['Seçimler bu oturumda kalacak.', 'Selections will last for this session.'],
 };
 
-const clips = await fetch('./catalog/motions/clips.json').then(response => response.json());
+const [clips, selection] = await Promise.all(['motions/clips', 'selection'].map(name =>
+  fetch('./catalog/' + name + '.json').then(response => response.json())));
 const storage = 'son-nobet.animations.v1';
 let saved;
 try { saved = JSON.parse(localStorage.getItem(storage)); } catch {}
@@ -147,7 +148,7 @@ function render() {
   const query = $('query').value.trim().toLocaleLowerCase(lang ? 'en' : 'tr');
   const pack = $('pack').value;
   visible = clips.filter(m => (!mine || selected.has(m.code)) && (!best || m.pick) &&
-    (group === 'all' || m.group === group) && (!pack || m.pack === pack) &&
+    (group === 'all' || m.group === group || (group === 'active' && selection.includes(m.code))) && (!pack || m.pack === pack) &&
     [m.code, ...m.title, ...m.clips].join(' ').toLocaleLowerCase(lang ? 'en' : 'tr').includes(query));
   $('results').replaceChildren(...visible.map(card));
   $('count').textContent = visible.length;

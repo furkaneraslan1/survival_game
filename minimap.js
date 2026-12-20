@@ -140,6 +140,23 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
         ctx.fill();
       }
     }
+    if (!station && !cellar && Math.hypot(x - bunker.x, z - bunker.z) < 78) {
+      ctx.translate(bunker.x, bunker.z);
+      ctx.strokeStyle = '#18231e';
+      ctx.fillStyle = '#ffc36d';
+      ctx.lineWidth = 2;
+      ctx.save();
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-5, -5, 10, 10);
+      ctx.strokeRect(-5, -5, 10, 10);
+      ctx.restore();
+      ctx.font = 'bold 10px Arial';
+      ctx.textAlign = 'center';
+      const labelX = Math.max(-32, Math.min(32, (x - bunker.x) * .5));
+      const labelY = bunker.z - z < -42 ? 19 : -11;
+      ctx.strokeText(t('bunkerLabel'), labelX, labelY);
+      ctx.fillText(t('bunkerLabel'), labelX, labelY);
+    }
     ctx.restore();
     ctx.strokeStyle = '#c9d3aeaa';
     ctx.lineWidth = 2;
@@ -154,7 +171,7 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
     ctx.fillText(t('north'), 0, -124);
     if (cellar || station) {
       ctx.font = 'bold 20px Arial';
-      ctx.fillText(station ? station.code + ' · METRO' : t('cellar'), 0, 116);
+      ctx.fillText(station ? station.code + ' · METRO' : t(cellar === bunker ? 'bunkerLabel' : 'cellar'), 0, 116);
     }
     ctx.translate((x - centerX) * scale, (z - centerZ) * scale);
     ctx.rotate(-yaw);

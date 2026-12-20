@@ -15,7 +15,7 @@ Run `npm test` to check construction in a headless browser. The test starts a te
 
 ## Current world
 
-Browse the [129 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
+Browse the [136 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
 
 | [North City](http://127.0.0.1:5173/?site=CT56) | [Blackwood farm](http://127.0.0.1:5173/?site=V7) |
 | --- | --- |
@@ -26,6 +26,10 @@ Browse the [129 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current).
 UNI2 workers guard entrances, platforms and tracks. UNI3 medics patrol the hospital corridor and nearby streets. Platform and street populations have separate activation ranges. Repeated facades share geometry, and distant infected skip accessory draws and shadows.
 
 ## Animation previews
+
+The [nine in-game clips](http://127.0.0.1:5173/animasyon.html?group=active) replace survivor walking and running (AN01, AN03), infected walking and idle (AN28, AN30), and death on both rigs (AN13). Press **E** to pick up an item (AN08) or open a chest (AN19). Face a clear ledge 0.65–1.15 m high and press **Space** to climb (AN17). Swing the axe near a tree to chop (AN21). The [tree demo](http://127.0.0.1:5173/?camp) starts with an equipped axe in development.
+
+To rebuild the bundled motion tracks, run `node scripts/bake-selected-motions.mjs <folder>` with the CC0 files `UAL1_Standard.glb` and `UAL2_Standard.glb` in the same folder. The converter samples the source clips at 24 Hz and adapts joint rotations and hip motion to the survivor and both infected skeletons. Only the resulting tracks are loaded in gameplay.
 
 Open the [motion library](http://127.0.0.1:5173/animasyon.html) or [suggested clips](http://127.0.0.1:5173/animasyon.html?best=1). Select a row to play it, adjust speed or scrub through frames, then use **+** and **Copy codes**. Picks stay in this browser and do not change gameplay.
 
@@ -97,6 +101,10 @@ The library uses resized WebP previews from [Sketchfab](https://sketchfab.com/) 
 
 ## Gameplay
 
+Press **M** and look for the amber diamond west of the creek, north of South Farms. The minimap shows the [bunker entrance](http://127.0.0.1:5173/?site=bunker) when nearby. Walk to the hatch and press **E** to descend.
+
+![Bunker location and map legend](assets/bunker-map.webp)
+
 [Start beside Blackwood Creek](http://127.0.0.1:5173/?creek) east of the southern road. The blue line on the map and minimap follows the channel. You can wade across, but deeper water slows you down.
 
 Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?falls=1) and [upper falls](http://127.0.0.1:5173/?falls=2). Walk around either end of the cliff to reach the level campsite above it. Infected slow down in water and cannot climb the rock face. Keep watch along the banks. On the development server, [try building at the upper camp](http://127.0.0.1:5173/?falls=2&camp) with 150 wood.
@@ -155,7 +163,7 @@ Follow the southeast dirt track to the abandoned farm. You can enter the barn th
 
 Download [Human Basic Motions FREE by Kevin Iglesias](https://assetstore.unity.com/packages/3d/animations/human-basic-motions-free-154271) in Unity Package Manager. After `npm ci`, run `python scripts/prepare-motions.py` with Python 3. Pass the downloaded `.unitypackage` path as an argument for a custom cache location. Restart Vite after conversion.
 
-The current set uses the retargeted walk, run and airborne transitions. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
+The optional package supplies jump, fall and landing transitions only. Game physics controls displacement. Keep the package and generated `assets/local/motions.json` private. Builds made without this file use the bundled animations.
 
 ## Unity village scene
 

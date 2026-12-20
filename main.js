@@ -969,10 +969,81 @@ function walkingHeight(x, z, previousHeight) {
   return terrain;
 }
 let airborne = false, verticalSpeed = 0, landing = 0, launchHeight = 0;
+// Short, non-looping actions own movement until the authored contact frame.
+let playerAction = null;
+function startAction(name, duration, target, extra = {}) {
+  const clip = player.userData.characterRig?.clips.get(name);
+  velocity.setScalar(0);
+  player.rotation.y = Math.atan2(player.position.x - target.x, player.position.z - target.z);
+  playerAction = { name, duration, time: 0, target, ...extra };
+  updateWeapon();
+  if (clip) playCharacterClip(player, name, true, clip.duration / duration);
+}
+
+function climbTarget() {
+  const p = player.position;
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  const walls = nearbyWalls(p.x, p.z);
+  // Sample the whole approach, including headroom above the starting position.
+  for (let distance = .1; distance <= 1.3; distance += .1) {
+    const x = p.x + dx * distance, z = p.z + dz * distance;
+    const obstacle = walls.find(w => !w.walkable && w.max.y > p.y + .19 &&
+      x >= w.min.x && x <= w.max.x && z >= w.min.z && z <= w.max.z);
+    if (!obstacle) continue;
+    const top = obstacle.max.y;
+    if (top - p.y < .65 || top - p.y > 1.15) return;
+    const end = distance + .32;
+    const landing = new THREE.Vector3(p.x + dx * end, top, p.z + dz * end);
+    if (!obstacle.containsPoint(landing) || atCliff(landing.x, landing.z)) return;
+    for (let d = 0; d <= end + .1; d += .1) {
+      const px = p.x + dx * Math.min(end, d), pz = p.z + dz * Math.min(end, d);
+      if (blocked(px, pz, .35, top) || walls.some(w => w.min.y > p.y + 1.6 &&
+          w.min.y < top + 1.65 && px > w.min.x - .35 && px < w.max.x + .35 &&
+          pz > w.min.z - .35 && pz < w.max.z + .35)) return;
+    }
+    return landing;
+  }
+}
+
+function advanceAction(dt) {
+  const a = playerAction;
+  const fraction = Math.min(1, (a.time += dt) / a.duration);
+  player.userData.characterRig?.mixer.update(dt);
+  if (a.name === 'Pickup' || a.name === 'OpenChest') {
+    const contact = a.chest ? .47 : .36;
+    handlePoint.copy(a.target);
+    if (a.chest) handlePoint.y += .76 + .34 * THREE.MathUtils.smoothstep(fraction, .42, .7);
+    const weight = 1 - THREE.MathUtils.smoothstep(Math.abs(fraction - contact), .03, .24);
+    reachHandle(player, handlePoint, weight, true);
+  }
+  if (a.name === 'Climb') {
+    const rise = THREE.MathUtils.smoothstep(fraction, .08, .66);
+    player.position.lerpVectors(a.start, a.target, THREE.MathUtils.smoothstep(fraction, .54, .97));
+    player.position.y = THREE.MathUtils.lerp(a.start.y, a.target.y, rise);
+  } else if (a.name === 'OpenChest') {
+    a.chest.lid.rotation.x = THREE.MathUtils.lerp(a.angle, -1.35, THREE.MathUtils.smoothstep(fraction, .38, .72));
+  } else if (!a.loot.taken && fraction >= .36) {
+    collectLoot(a.loot);
+  }
+  if (fraction < 1) return;
+  playerAction = null;
+  updateWeapon();
+  if (a.chest) {
+    activeChest = a.chest;
+    needsRender = true;
+    showMenu('storage');
+  }
+}
+
 function jump() {
   if (underground(player.position) || inBunker(player.position.x, player.position.z, player.position.y)) return;
-  if (airborne || mounted || doorMotion || meleeSwing !== null || vitals.exhausted || vitals.stamina < 12) return;
+  if (playerAction || airborne || mounted || doorMotion || meleeSwing !== null || vitals.exhausted || vitals.stamina < 12) return;
   vitals.stamina -= 12;
+  const ledge = !buildMode && !keys.KeyS && climbTarget();
+  if (ledge) {
+    startAction('Climb', .68, ledge, { start: player.position.clone() });
+    return;
+  }
   launchHeight = player.position.y;
   verticalSpeed = 7.15;
   const takeoff = player.userData.characterRig?.clips.get('Jump');
@@ -1095,6 +1166,7 @@ function wearPack(type) {
 let equipped = null, animationTime = 0;
 let mounted = null;
 let selectedSlot = 0, openMenu = null, inventoryMessage = '';
+let chopTree = null;
 let meleeSwing = null, meleeAim = 0, lastBite = -Infinity;
 let wood = 0, buildMode = null, buildRotation = 0, noticeUntil = 0;
 let yaw = 0, pitch = .16, health = MAX_HEALTH, score = 0, wave = 1, populationTick = 0, playing = false;
@@ -1248,7 +1320,7 @@ undoButton.addEventListener('click', () => {
   fillBuildMenu();
 });
 function showMenu(name) {
-  if (name === 'build' && (mounted || doorMotion)) return;
+  if (playerAction || (name === 'build' && (mounted || doorMotion))) return;
   if (!playing && !openMenu) return;
   if (name !== 'storage') closeChest();
   openMenu = name;
@@ -1310,7 +1382,7 @@ resumeButton.addEventListener('click', resumeGame);
 function updateWeapon() {
   meleeSwing = null;
   for (const [type, tool] of Object.entries(heldTools)) {
-    tool.visible = !mounted && !doorMotion?.reach && equipped === type;
+    tool.visible = !playerAction && !mounted && !doorMotion?.reach && equipped === type;
   }
   weaponEl.textContent = t(equipped || 'unarmed');
   knifeArm.rotation.set(0, 0, 0);
@@ -1516,7 +1588,7 @@ function updateMountedBicycle(dt) {
   }
 }
 function interact() {
-  if (airborne || doorMotion) return;
+  if (playerAction || airborne || doorMotion || meleeSwing !== null) return;
   if (mounted) {
     dismountBicycle();
     return;
@@ -1538,10 +1610,7 @@ function interact() {
   }
   const { chest, door, loot } = interactionTarget();
   if (chest) {
-    activeChest = chest;
-    chest.lid.rotation.x = -1.35;
-    needsRender = true;
-    showMenu('storage');
+    startAction('OpenChest', .92, chest.group.position, { chest, angle: chest.lid.rotation.x });
     return;
   }
   if (door) {
@@ -1549,7 +1618,7 @@ function interact() {
     return;
   }
   if (loot) {
-    collectLoot(loot);
+    if (!pickupMessage(loot.type)) startAction('Pickup', .65, loot.mesh.position, { loot });
     return;
   }
   const bike = nearbyBicycle();
@@ -2063,6 +2132,8 @@ function placePlayer() {
   pitch = .16;
 }
 function reset() {
+  playerAction = null;
+  deathTime = 0;
   airborne = false;
   verticalSpeed = landing = 0;
   velocity.setScalar(0);
@@ -2193,7 +2264,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('keyup', event => { keys[event.code] = false; });
 window.addEventListener('blur', clearKeys);
 document.addEventListener('mousedown', event => {
-  if (event.button !== 0 || !playing || airborne || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
+  if (event.button !== 0 || !playing || playerAction || airborne || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
   if (buildMode) {
     tryBuild();
     return;
@@ -2244,7 +2315,7 @@ function treeTarget(forward) {
     if (tree.hits >= 3) continue;
     const dx = tree.x - x, dz = tree.z - z;
     const distance = Math.hypot(dx, dz);
-    if (distance >= nearest || dx * forward.x + dz * forward.z < distance * .72) continue;
+    if (distance - tree.radius > 1.55 || distance >= nearest || dx * forward.x + dz * forward.z < distance * .72) continue;
     const eye = new THREE.Vector3(x, y + 1.15, z);
     const line = new THREE.Vector3(dx, tree.y - y, dz).normalize();
     if (obstacleDistance(lootRay.set(eye, line)) < distance) continue;
@@ -2283,10 +2354,11 @@ function updateMelee(dt, forward) {
   }
   const previous = meleeSwing;
   if (previous === 0) {
-    const attack = swinging ? 'Slash' : 'Stab';
+    const target = meleeTarget(forward);
+    chopTree = target?.tree;
+    const attack = chopTree ? 'Chop' : swinging ? 'Slash' : 'Stab';
     const clip = player.userData.characterRig?.clips.get(attack);
     playCharacterClip(player, attack, true, clip ? clip.duration / timing.duration : 1);
-    const target = meleeTarget(forward);
     const point = target?.mesh?.position || (target?.tree && new THREE.Vector3(target.tree.x, target.tree.y, target.tree.z));
     if (point) {
       const offset = point.clone().sub(player.position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -yaw);
@@ -2296,7 +2368,9 @@ function updateMelee(dt, forward) {
     }
   }
   meleeSwing += dt;
-  const { impact, duration } = timing;
+  const chopping = chopTree && player.userData.characterRig?.name === 'Chop';
+  const duration = timing.duration;
+  const impact = chopping ? duration * .26 : timing.impact;
   const reach = meleeSwing <= impact
     ? THREE.MathUtils.smoothstep(meleeSwing, .045, impact)
     : 1 - THREE.MathUtils.smoothstep(meleeSwing, impact + .04, duration);
@@ -2304,11 +2378,31 @@ function updateMelee(dt, forward) {
   knifeArm.rotation.set((swinging ? .24 + reach * 1.6 : 1.05 + reach * .52) - windup * .9,
     meleeAim * reach, -.15 * (1 - reach) - windup * .26);
   knifeArm.position.z = THREE.MathUtils.lerp(.07, -.36, reach);
-  poseHeldTool(player, reach, windup);
+  if (!chopping) poseHeldTool(player, reach, windup);
+  else {
+    // Close the last fraction of a step through the usual collision checks.
+    const dx = chopTree.x - player.position.x, dz = chopTree.z - player.position.z;
+    const range = Math.hypot(dx, dz);
+    const gap = range - chopTree.radius - 1.14;
+    if (gap > 0 && previous < impact && velocity.lengthSq() < .04 && !airborne) {
+      moveOnGround(player.position, chopStep.set(dx, 0, dz).setLength(Math.min(gap, dt * 1.85)));
+    }
+    chopPoint.set(chopTree.x, player.position.y + 1.02, chopTree.z);
+    chopPoint.addScaledVector(chopStep.set(dx, 0, dz).normalize(), -chopTree.radius - .5);
+    reachHandle(player, chopPoint, reach);
+  }
   followGrip();
+  if (chopping && hand) {
+    const angle = Math.atan2(player.position.x - chopTree.x, player.position.z - chopTree.z);
+    chopRotation.setFromEuler(chopAngles.set(.06, angle, Math.PI / 2, 'YXZ'));
+    knifeArm.getWorldQuaternion(toolGrip).invert();
+    tool.quaternion.slerp(toolGrip.multiply(chopRotation), reach);
+  }
   if (previous < impact && meleeSwing >= impact) {
     const target = meleeTarget(forward);
     if (target?.tree) {
+      if (target.tree !== chopTree || Math.hypot(chopTree.x - player.position.x,
+        chopTree.z - player.position.z) - chopTree.radius > 1.32) return;
       if (forest.cutTree(target.tree, player.position)) {
         updateWood(3);
         setNotice('woodCollected');
@@ -2368,6 +2462,7 @@ function updateCorpses(dt) {
   }
 }
 
+let deathTime = 0;
 function bitePlayer() {
   lastBite = animationTime;
   health = Math.max(0, health - BITE_DAMAGE);
@@ -2375,11 +2470,14 @@ function bitePlayer() {
   if (health > 0) return;
 
   playing = false;
+  playerAction = null;
+  for (const tool of Object.values(heldTools)) tool.visible = false;
+  clearKeys();
   document.exitPointerLock();
   setBuildMode(null);
   screen = 'death';
-  updateStartScreen();
-  overlay.classList.remove('hidden');
+  playCharacterClip(player, 'Death', true);
+  deathTime = 1.7;
 }
 const clock = new THREE.Timer();
 let shoulderBlend = 0, cameraBoom = 4.65;
@@ -2413,12 +2511,23 @@ const view = new THREE.Frustum();
 const projection = new THREE.Matrix4();
 const actorBounds = new THREE.Sphere(new THREE.Vector3(), 1.85);
 const toolGrip = new THREE.Quaternion();
+const chopPoint = new THREE.Vector3(), chopStep = new THREE.Vector3();
+const chopRotation = new THREE.Quaternion(), chopAngles = new THREE.Euler();
 const gripFacing = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.16, .08, .24));
 let needsRender = true;
 function update(timestamp) {
   requestAnimationFrame(update);
   clock.update(timestamp);
   const dt = Math.min(clock.getDelta(), .05);
+  if (deathTime > 0) {
+    player.userData.characterRig?.mixer.update(dt);
+    deathTime = Math.max(0, deathTime - dt);
+    needsRender = true;
+    if (!deathTime) {
+      updateStartScreen();
+      overlay.classList.remove('hidden');
+    }
+  }
   if (!playing && !needsRender) return;
   needsRender = false;
   if (playing) {
@@ -2430,7 +2539,7 @@ function update(timestamp) {
     if (keys.KeyD) movement.add(right);
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
-    const moving = !mounted && !doorMotion && movement.lengthSq() > 0;
+    const moving = !playerAction && !mounted && !doorMotion && movement.lengthSq() > 0;
     const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
     const stair = stationStair || farmSteps(player.position.x, player.position.z) || stairwell(player.position.x, player.position.z);
     const onDock = loadingHeight(player.position.x, player.position.z) !== null;
@@ -2439,7 +2548,10 @@ function update(timestamp) {
     const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps,
       Boolean(mounted && Math.abs(mounted.bike.speed) > .5));
     showVitals();
-    if (mounted) {
+    if (playerAction) {
+      advanceAction(dt);
+      if (!playing) return;
+    } else if (mounted) {
       updateMountedBicycle(dt);
     } else if (doorMotion) {
       advanceDoor(dt);
@@ -2492,7 +2604,7 @@ function update(timestamp) {
       }
     }
     interaction.classList.toggle('riding', Boolean(mounted));
-    if (doorMotion) {
+    if (playerAction || doorMotion) {
       interaction.textContent = '';
     } else if (mounted) {
       interaction.textContent = mounted.phase === 'Ride'

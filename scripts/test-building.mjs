@@ -204,10 +204,36 @@ async function scenario() {
   }
   stand(-19.1, 0, 248.45, Math.PI);
   check(!blocked(-19.1, 248.45, .35, 0) && !nearbyChest(), 'Cabin wall blocks chest access');
+  const rig = player.userData.characterRig;
+  function clipIs(actor, name) {
+    const current = actor.userData.characterRig;
+    return current.name === name && current.active.getClip() === current.clips.get(name);
+  }
+  for (const [speed, name] of [[3.45, 'Walk'], [6.2, 'Run']]) {
+    updateCharacterModel(player, .05, true, speed > 4, 1, false, 0, speed);
+    check(clipIs(player, name), 'Selected gait ' + name);
+  }
+  check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7, 'AN01 and AN03 replace bundled gaits');
+  stand(-22.5, .04, 250.62);
+  interact();
+  check(clipIs(player, 'Pickup') && !inventory.length, 'Reach before pickup');
+  for (let i = 0; i < 14 && playerAction; i++) advanceAction(.05);
+  check(inventory.length === 1 && inventory[0] === 'food', 'Collect exactly once at hand contact');
+  inventory.length = 0;
+  stand(31.4, .12, 11.93, -Math.PI / 2);
+  jump();
+  check(clipIs(player, 'Climb') && !airborne, 'Climb a low ledge');
+  for (let i = 0; i < 15 && playerAction; i++) advanceAction(.05);
+  check(Math.abs(player.position.y - .84) < .01 && !playerAction, 'Finish on top of ledge');
   const originalCount = chests.length;
   stand(31.4, .12, 11.93, -Math.PI / 2);
   const ruin = interactionTarget().chest;
   check(ruin?.contents.includes('axe'), 'Reach the ruined house chest');
+  interact();
+  check(clipIs(player, 'OpenChest') && !activeChest, 'Start opening before storage menu');
+  advanceAction(.5);
+  check(ruin.lid.rotation.x < 0 && ruin.lid.rotation.x > -1.35, 'Chest lid moves with hand');
+  playerAction = null;
   activeChest = ruin;
   renderChest();
   const axe = document.querySelector('#chest-items img');
@@ -261,7 +287,7 @@ async function scenario() {
     }
   }
   const picks = await fetch('/catalog/selection.json').then(r => r.json());
-  check(picks.length === 129 && new Set(picks).size === 129, 'Unique map selections');
+  check(picks.length === 136 && new Set(picks).size === 136, 'Unique map selections');
   check(lootItems.some(item => item.type === 'axe' && item.variant && item.mesh.position.y < -7), 'KIT2 on metro shelf');
   check(assets.largePack !== assets.expeditionPack, 'KIT16 and E3 use different models');
   check(new Set(shelters.map(h => h.style)).size === 3, 'All selected forest huts');
@@ -313,6 +339,15 @@ async function scenario() {
   check(medics.filter(({ mesh }) => insideSites(mesh.position.x, mesh.position.z)).length >= 2, 'Hospital corridor medics');
   check(medics.filter(({ mesh }) => !insideSites(mesh.position.x, mesh.position.z)).length >= 2, 'Hospital perimeter medics');
   check(zombies.length <= 23, 'City population limit');
+  for (const medic of [false, true]) {
+    const actor = person(true, medic);
+    check(clipIs(actor, 'Idle'), 'AN30 infected idle');
+    updateCharacterModel(actor, .1, true);
+    check(clipIs(actor, 'Walk'), 'AN28 infected walk');
+    playCharacterClip(actor, 'Death', true);
+    check(clipIs(actor, 'Death'), 'AN13 infected death');
+    removeZombieMesh(actor);
+  }
   return results;
 }
 

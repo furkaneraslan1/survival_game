@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import motionUrl from './assets/selected-motions.json?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import survivorUrl from './unity/Assets/Characters/Survivor.glb?url';
@@ -7,6 +8,7 @@ import zombieMedicUrl from './unity/Assets/Characters/ZombieMedic.glb?url';
 
 const canonical = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const clipNames = {
+  pickup: 'Pickup', openchest: 'OpenChest', chop: 'Chop', climb: 'Climb',
   hit: 'Hit', idle: 'Idle', zombieidle: 'Idle',
   walk: 'Walk', zombieshamble: 'Walk',
   run: 'Run', sprint: 'Sprint', stab: 'Stab', slash: 'Slash', death: 'Death',
@@ -26,6 +28,10 @@ const modelDimensions = new WeakMap();
 
 export async function loadCharacterKit() {
   const loader = new GLTFLoader();
+  const motionsReady = fetch(motionUrl).then(response => response.json()).catch(error => {
+    console.warn('Using bundled animations', error);
+    return {};
+  });
   const kit = await Promise.all([survivorUrl, zombieUrl, zombieMedicUrl].map(async url => {
     try {
       return await loader.loadAsync(url);
@@ -34,11 +40,19 @@ export async function loadCharacterKit() {
       return null;
     }
   }));
+  const selected = await motionsReady;
+  for (const [i, key] of ['Survivor', 'Zombie', 'ZombieMedic'].entries()) {
+    if (!kit[i] || !selected[key]) continue;
+    // AnimationMixer caches by UUID. The deterministic bake omits generated IDs.
+    const clips = selected[key].map(data =>
+      THREE.AnimationClip.parse({ ...data, uuid: THREE.MathUtils.generateUUID() }));
+    kit[i].animations = [...clips, ...kit[i].animations.filter(old => !clips.some(c => c.name === old.name))];
+  }
   const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
   const load = motions['./assets/local/motions.json'];
   if (kit[0] && load) {
     try {
-      const clips = (await load()).filter(clip => ['Walk', 'Run', 'Jump', 'Fall', 'Land'].includes(clip.name)).map(data => THREE.AnimationClip.parse(data));
+      const clips = (await load()).filter(clip => ['Jump', 'Fall', 'Land'].includes(clip.name)).map(data => THREE.AnimationClip.parse(data));
       kit[0].animations.unshift(...clips);
     } catch (error) {
       console.warn('Using bundled survivor animations', error);
@@ -180,11 +194,11 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     // Measured stance speeds of the retargeted clips in metres per second.
     // Hysteresis keeps stamina and shallow turns from alternating gaits.
     const sprint = rig.clips.has('Sprint') && speed > (rig.name === 'Sprint' ? 4.75 : 5.15);
-    const jog = speed > (rig.name === 'Run' ? 2.55 : 2.9);
+    const jog = speed > (rig.name === 'Run' ? 3.65 : 3.85);
     const gait = sprint ? 'Sprint' : jog ? 'Run' : 'Walk';
     playCharacterClip(actor, gait);
-    const strideSpeed = sprint ? 6.2 : jog ? 4.2 : 2.15;
-    rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.35));
+    const strideSpeed = jog ? 6.2 : 2.35;
+    rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.55));
   } else if (!rig.oneShot || !rig.active?.isRunning()) {
     const sprint = running && rig.clips.has('Run');
     playCharacterClip(actor, moving ? (sprint ? 'Run' : 'Walk') : 'Idle');
