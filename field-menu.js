@@ -180,6 +180,17 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target
       ctx.strokeRect(toMap(x - width / 2) + 1, toMap(z - depth / 2) + 1, width * scale - 2, depth * scale - 2);
     }
   }
+  for (const camp of buildings.filter(b => b.camp)) {
+    const x = toMap(camp.x), z = toMap(camp.z);
+    ctx.save();
+    ctx.strokeStyle = '#22291b';
+    ctx.lineWidth = 4;
+    ctx.fillStyle = '#ffcd77';
+    ctx.font = 'bold 13px Arial';
+    ctx.strokeText('⌂ BASE', x + 6, z - 8);
+    ctx.fillText('⌂ BASE', x + 6, z - 8);
+    ctx.restore();
+  }
   // Mark level building sites with a tent on the forest map.
   for (const [x, z] of clearings) {
     const cx = toMap(x), cz = toMap(z);

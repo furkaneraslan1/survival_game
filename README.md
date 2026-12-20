@@ -13,7 +13,26 @@ npm run dev
 
 Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `dist/`, run `npm run build`.
 
-Run `npm test` for terrain unit tests and the browser gameplay suite. Use `npm run test:unit` to run only the Node tests. The test starts a temporary Vite server and uses installed Edge on Windows or Chrome elsewhere. Set `BROWSER_PATH` to use another Chromium executable.
+Run `npm test` for generation, construction, map and terrain unit tests and the browser gameplay suite. Use `npm run test:unit` to run only the Node tests. The test starts a temporary Vite server and uses installed Edge on Windows or Chrome elsewhere. Set `BROWSER_PATH` to use another Chromium executable.
+
+Use `$env:WORLD_SEED="winter"` in PowerShell before `npm test` to replay the browser checks on another layout. The suite searches for routes from the perimeter of surface sites to valid bed placements. It checks underground stairs, transfers, construction and exits separately.
+
+## Seeded worlds and shelters
+
+Try [a forest lodge in winter](http://127.0.0.1:5173/?shelter=4&seed=winter) or [the same lodge slot in 827](http://127.0.0.1:5173/?shelter=4&seed=827). **New world** rolls a fresh seed. **Load seed** replays a layout. The default seed is `827`. Progress lasts for the current run.
+
+The seed controls hill profiles, village approach roads, forest placement, eight two-room lodges, residential plans, village basements, supply distribution and roaming infected spawns. Town centres, river routes, transit, shops, the starter apartment and civic landmarks keep their positions. City and village homes use compatible prebuilt plans. The player starts at a random road location unless a visit link specifies a destination.
+
+![Generated lodge, reinforced entrance and sleeping area](assets/seeded-shelter.webp)
+
+| Control | Interaction |
+| --- | --- |
+| **B** | Fit partitions, doorways, rails, windows, beds and storage to the current floor. Look down to build closer. Use **R** to rotate. |
+| **0** while building | Select a shelter bed for 4 wood. The map shows BASE. Beds suppress new spawns within 7 m on the same level. Existing infected can still enter. |
+| **H** near a bed | Restore stamina for 5 food and 5 water when the area is clear. |
+| **E** / **F** at a door | Open or close with E. Reinforce a closed door for 2 wood with F. Remove the boards with F to recover 1 wood. Boards absorb six strikes before the latch takes three more. |
+| **G** at an empty supply chest | Recover 2 wood once per world chest. The chest remains usable. |
+
 
 ## Current world
 
@@ -236,7 +255,7 @@ Follow the eastern branch upstream to the [lower falls](http://127.0.0.1:5173/?f
 - Search intact houses and doorless ruins for supplies. Cut down a tree with three axe strikes to receive 3 wood automatically.
 - Search furniture and chests instead of the ground. Only homes, including [cabins](http://127.0.0.1:5173/?site=B2), and [old cottages](http://127.0.0.1:5173/?ruin) contain pre-placed chests. Face one and press **E**. The chest and **Tab** inventory use matching thumbnails rendered from the game models. Click an item on either side to transfer it. Close with **E** or **Esc**. Contents last until the run ends.
 - Open **B** and select **Storage chest** or press **9** while building. Each chest costs 6 wood and holds 12 items. Place one on dry ground or on a floor over water. Empty it before undoing placement.
-- Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. While building, use **1–9** to switch pieces. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
+- Press **B** for floors (2 wood), walls or window walls (3), doorways (4), stairs or roofs (5), and railings or windows (1). Click to place, **R** to rotate and **X** to stop. While building, use **1–9** or **0** to switch pieces. Aim down to build closer. Face a plain wall or a window opening and select **Window** to fit a fixed glass pane.
 - Press **Z** while building or use **Undo** in the build menu within six metres of the last piece to recover its wood. Undoing a window restores the original wall. Keep stair entrances and landings clear. If the tile ahead has no roof supports, the roof preview snaps to the supported room you are standing in.
 - [Build over the creek with 150 wood](http://127.0.0.1:5173/?creek&build) on the development server. Extend floors from the bank, then place stairs on a floor. Pilings are included over water. Climb the stairs and face forward to snap the first upper floor to the landing. Repeat up to eight levels. Roofs need two opposing walls.
 - The north-up minimap tracks the player, roads, tree cover, buildings, bicycles and clearings. Cyan stair icons mark huts with cellars. Walk down the stairs to switch the minimap to the cellar plan. The green strip marks the exit.
@@ -292,7 +311,7 @@ The browser and Unity use the same character models. The shared GLBs include an 
 - Zombie idle, walk, and scratch motion incorporates clips from the free CC0 edition of Quaternius’s Universal Animation Library 2, retargeted to the infected characters. [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2)
 - Blackwood uses five baked variants of pine, oak, aspen and ash from Daniel Greenheck’s [EZ-Tree](https://github.com/dgreenheck/ez-tree) 1.1.0 ([MIT](assets/EZ-Tree-LICENSE.txt)). Ground cover reuses the ash leaves. Bark sources include [TextureCan pine](https://www.texturecan.com/details/588/), [TextureCan birch](https://www.texturecan.com/details/221/) and [Poly Haven brown bark](https://polyhaven.com/a/bark_brown_02).
 - The meadow and terrain normal layer use GroundGrass 01 and GroundDirt 01 from [Texture Pack: Dirt Ground 01](https://juliovii.itch.io/ftp-dirt-ground) by JulioVII ([CC BY](https://creativecommons.org/licenses/by/4.0/)). Selected base color and OpenGL normal maps were resized, converted to WebP and blended with forest litter in the terrain shader.
-- The three forest huts combine Quaternius Medieval Village MegaKit details with furniture, storage, shelves, wall sections and torch fixtures from [KayKit Dungeon Pack](https://kaylousberg.itch.io/kaykit-dungeon-pack) by Kay Lousberg ([CC0 models](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)). These parts share a compressed GLB streamed at 128 m. The walkable stair openings, timber shells and basements are built in the browser.
+- The forest huts combine Quaternius Medieval Village MegaKit details with furniture, storage, shelves, wall sections and torch fixtures from [KayKit Dungeon Pack](https://kaylousberg.itch.io/kaykit-dungeon-pack) by Kay Lousberg ([CC0 models](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)). These parts share a compressed GLB streamed at 128 m. The walkable stair openings, timber shells and basements are built in the browser.
 - The terrain combines leaf litter and forest mud at Blackwood and the four outer camps with dry soil on rural tracks. City streets use cracked asphalt, sidewalks use dirty concrete and village squares use cobblestone.
 - Trees in the Unity export, stumps, rocks, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.
 - Quayside uses new residential meshes generated by `scripts/make-city.mjs` and preserves the layout measurements of the previous [Midnight Streets](https://jericowalang.itch.io/midnight-streets-houses-shops) integration by Jerico. The previous pack is not loaded in gameplay. The geometry generator and collision system share `city-plans.mjs`. Its single PBR atlas uses CC0 [brick](https://polyhaven.com/a/brick_wall_006), [plaster](https://polyhaven.com/a/damaged_plaster), [concrete](https://polyhaven.com/a/concrete_wall_005) and [wood](https://polyhaven.com/a/weathered_brown_planks) from Poly Haven.

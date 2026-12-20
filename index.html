@@ -32,6 +32,11 @@
     <div class="panel">
       <h1 data-text="title">Last Watch</h1>
       <p id="message"></p>
+      <form id="seed-form" class="world-choice">
+        <div>World <strong id="world-seed"></strong> <a id="new-world">New world ↻</a></div>
+        <input id="seed-input" maxlength="48" aria-label="World seed" placeholder="Enter seed" autocomplete="off">
+        <button type="submit">Load seed</button>
+      </form>
       <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
       <a class="model-library" href="./?designs">Landscape studies ↗</a>
       <a class="model-library" href="./?survivor">Survivor animations ↗</a>

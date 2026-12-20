@@ -1,3 +1,4 @@
+import { forestPlans } from './generation.mjs';
 import { readShelters } from './shelter-settings.js';
 import { fitModel, selectedUrl } from './selected-models.js';
 import * as THREE from 'three';
@@ -13,6 +14,8 @@ export const shelters = layouts.map(([style, basement], site) => {
   return { x, z, style: uniqueStyles ? style : site, site, basement, cellar: basement > 0,
     bay: basement === 1 ? -4 : -6, supplies: basement === 1 ? 'medkit' : 'smallPack' };
 });
+export const lodges = forestPlans();
+shelters.push(...lodges);
 const depth = 3.6;
 export function nearShelter(x, z) {
   return shelters.some(s => Math.abs(x - s.x) < 8 && z > s.z - 12 && z < s.z + 20);
@@ -35,19 +38,20 @@ export function shelterFloor(x, z, previous) {
   return null;
 }
 
-export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurniture, mapBuildings,
+export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurniture, mapBuildings, addCollider,
   placeLoot, masonry, floorboards, furnitureWood, shingles, tileRoof, clue }) {
   const beam = furnitureWood.clone();
   beam.color.setHex(0x85634b);
   const stone = masonry.clone();
   stone.color.setHex(0x9c998c);
-  const sites = shelters.map(({ x, z, cellar, bay, supplies, style: i, site, basement }) => {
+  const sites = shelters.map(hut => {
+    const { x, z, cellar, bay, supplies, style: i, site, basement } = hut;
     const shell = new THREE.Group();
     shell.position.set(x, 0, z);
     scene.add(shell);
-    const rear = cellar ? -2 : 1;
+    const rear = hut.rear ?? (cellar ? -2 : 1);
     const mid = (8 + rear) / 2;
-    const half = i === 1 ? 4.5 : i === 2 ? (cellar ? 3.65 : 3) : 4;
+    const half = hut.half ?? (i === 1 ? 4.5 : i === 2 ? (cellar ? 3.65 : 3) : 4);
     const wood = floorboards.clone();
     wood.color.setHex([0xb98c68, 0x829589, 0x9c7361][i]);
     const props = [];
@@ -58,7 +62,7 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
     function prop(name, px, y, pz, scale = 1, angle = 0) {
       props.push({ name, px, y, pz, scale, angle });
     }
-    mapBuildings.push({ x, z: z + mid, width: half * 2, depth: 8 - rear, enterable: true, cellar });
+    mapBuildings.push({ x, z: z + mid, width: half * 2, depth: 8 - rear, enterable: true, hut: true, cellar });
 
     const cap = new THREE.Group();
     gabledRoof(0, mid, half * 2, 8 - rear, 3.15, cap, i === 1 ? tileRoof : shingles, wood);
@@ -96,6 +100,17 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
       for (const py of [.24, 2.97]) piece(edge, py, mid, .24, .16, 8 - rear, beam, false);
       piece(side * 1.03, 1.19, 8, .16, 2.38, .3, beam);
     }
+    if (hut.generated) {
+      // Both rooms share a 1.8 m opening. Keep furnishings past the turning space.
+      for (const side of [-1, 1]) {
+        const end = hut.gap + side * .9;
+        piece((side * half + end) / 2, 1.57, mid, half - side * end, 3.14, .14, wood);
+        piece(end, 1.2, mid, .13, 2.4, .21, beam);
+      }
+      piece(hut.gap, 2.77, mid, 1.8, .74, .14, wood);
+      prop('bed_floor', half - 1.55, 0, rear + 1.58, .9);
+      solidBounds(x + half - 1.55, .28, z + rear + 1.58, 1.75, .56, 2.3);
+    }
     prop('DoorFrame_Flat_WoodDark', 0, .02, 8.08, [1.39, 1.06, 1]);
     prop('Prop_Chimney', -half * .55, 2.6, rear + 1.4, i === 1 ? .98 : .82);
     piece(-1.29, 2.02, 8.31, .19, .33, .2, clue, false);
@@ -116,7 +131,7 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
     const table = half - 1;
     prop('table_medium', table, 0, 6.2, .84);
     solidBounds(x + table, .42, z + 6.2, 1.62, .84, 1.62);
-    placeLoot(['water', 'food', 'axe'][site], x + table - .4, z + 6.2, .88);
+    placeLoot(hut.generated ? supplies : ['water', 'food', 'axe'][site], x + table - .4, z + 6.2, .88);
     prop(i === 2 ? 'bed_floor' : 'crates_stacked', -table, 0, rear + 1.6, .75);
     solidBounds(x - table, .55, z + rear + 1.6, 1.45, 1.1, 1.7);
     if (cellar) {
@@ -162,6 +177,14 @@ export function addShelters(scene, { box, gabledRoof, solidBounds, batchFurnitur
     }
     batchFurniture(shell);
     shell.add(cap);
+    const hinge = new THREE.Group();
+    hinge.position.set(-.925, .02, 8);
+    shell.add(hinge);
+    const door = box(1.85, 2.28, .105, wood, .925, 1.14, 0, hinge);
+    for (const h of [.27, 1.94]) box(1.82, .15, .15, beam, .925, h, 0, hinge);
+    box(.11, .11, .22, clue, 1.66, 1.05, 0, hinge);
+    hut.entry = { front: x, z: z + 8, hinge, door, base: 0, swing: 1, normal: { x: 0, z: 1 },
+      open: false, doorBounds: addCollider(door) };
     streamModel(shelterUrl, x, z, 128, models => {
       const decor = new THREE.Group();
       for (const { name, px, y, pz, scale, angle } of props) {

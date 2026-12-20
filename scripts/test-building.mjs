@@ -152,9 +152,95 @@ async function scenario() {
     for (let i = 0; i < count; i++) moveOnGround(p, step);
     check(Math.hypot(p.x-x, p.z-z)<.02 && !airborne, label + ' at ' + p.toArray());
   };
+  const closed = doors.filter(door => !door.open);
+  for (const door of closed) setDoor(door, true);
+  // Flood from the perimeter using the player's real clearance and step limit.
+  for (const b of mapBuildings) {
+    if (b.built || b.metro || (b.cellar && !b.hut)) continue;
+    const name = [b.code, b.x, b.z].join('/');
+    const w = Math.ceil(b.width * 2) + 4, d = Math.ceil(b.depth * 2) + 4;
+    const seen = new Set(), queue = [];
+    function visit(i, j, base) {
+      const k = i * 1000 + j;
+      if (Math.abs(i) > w || Math.abs(j) > d || seen.has(k)) return;
+      const x = b.x + i / 4, z = b.z + j / 4;
+      const y = walkingHeight(x, z, base);
+      if (Math.abs(base - y) > .45 || !canWalkAt(x, z, base)) return;
+      seen.add(k);
+      queue.push([i, j, x, y, z]);
+    }
+    for (const sign of [-1, 1]) {
+      for (let i = -w; i <= w; i++) visit(i, sign * d, 0);
+      for (let j = -d; j <= d; j++) visit(sign * w, j, 0);
+    }
+    let success = false;
+    for (const [i, j, x, y, z] of queue) {
+      visit(i - 1, j, y);
+      visit(i + 1, j, y);
+      visit(i, j - 1, y);
+      visit(i, j + 1, y);
+      if (i % 2 || j % 2 || roomAt(x, z, y) !== b) continue;
+      player.position.set(x, y, z);
+      pitch = .55;
+      for (let r = 0; r < 4 && !success; r++) {
+        yaw = r * Math.PI / 2;
+        for (buildRotation = 0; buildRotation <= 1; buildRotation++) {
+          if (!buildSite('camp').issue) {
+            success = true;
+            break;
+          }
+        }
+      }
+      if (success) break;
+    }
+    check(success, 'Reach an indoor bed site from outside ' + name);
+  }
+  for (const door of closed) setDoor(door, false);
+  buildRotation = 0;
+  function testUndergroundCamp(label) {
+    const p = player.position;
+    check(p.y < -2 && !!roomAt(p.x, p.z, p.y), 'Recognise ' + label);
+    for (let r = 0; r < 8; r++) {
+      yaw = r * Math.PI / 4;
+      for (const tilt of [.5, .2, .75]) for (const rotation of [0, 1]) {
+        pitch = tilt;
+        buildRotation = rotation;
+        if (buildSite('camp').issue) continue;
+        const camp = place('camp', rotation);
+        check(camp.base === p.y && undoBuild(), 'Place and remove camp in ' + label);
+        setBuildMode(null);
+        return;
+      }
+    }
+    throw Error('No camp near ' + label + ' at ' + p.toArray());
+  }
+  stand(bunkerRoom.x, 0, bunkerRoom.z + 1.5);
+  await updateModels(player.position);
+  check(useBunker(player.position), 'Enter bunker');
+  testUndergroundCamp('bunker');
+  check(useBunker(player.position), 'Exit bunker');
   for (const h of shelters) {
     stand(h.x, 0, h.z + 9);
+    check(nearbyDoor() === h.entry && blocked(h.x, h.z + 8), 'Closed forest door');
+    setDoor(h.entry, true);
     walkTo(h.x, h.z + 6.5, 'Hut ' + h.style);
+    check(roomAt(h.x, h.z + 6.5, 0)?.hut, 'Hut allows interior construction');
+    if (h.generated) {
+      const mid = (8 + h.rear) / 2;
+      walkTo(h.x, h.z + mid + 1, 'Clear front room');
+      walkTo(h.x + h.gap, h.z + mid + 1, 'Align with opening');
+      walkTo(h.x + h.gap, h.z + mid - 1, 'Reach rear room');
+      walkTo(h.x, h.z + mid - 1, 'Reach rear aisle');
+      stand(h.x, 0, h.z + mid - 1, 0, .45);
+      place('camp');
+      check(undoBuild(), 'Pack forest camp');
+    }
+    if (h.cellar) {
+      walkTo(h.x, h.z - 2, 'Walk down cabin stairs');
+      testUndergroundCamp('hut cellar');
+      walkTo(h.x, h.z + 6.5, 'Return from hut cellar');
+    }
+    setDoor(h.entry, false);
   }
   for (const shop of mapBuildings.filter(b => ['ST5', 'ST6'].includes(b.code))) {
     stand(shop.x, 0, shop.z + 7);
@@ -190,6 +276,52 @@ async function scenario() {
   check(entry.open && entry.hinge.getObjectByName('Door') && !blocked(entry.front, entry.z, .35, .19), 'Door survives streaming');
   setDoor(entry, false);
   const hx = hospital.x, hz = hospital.z;
+  check(mapBuildings.every(b => b.enterable || b.built), 'Every mapped site has an entrance');
+  const balance = wood;
+  updateWood(40);
+  for (const base of [clinicGround, clinicGround + clinicRise]) {
+    stand(hx + 2, base, hz, Math.PI / 2);
+    const storage = place('storage');
+    check(storage.base === base && storage.chest.built, 'Store items on the actual hospital floor');
+    reject('camp');
+    check(undoBuild(), 'Remove empty indoor chest');
+    const camp = place('camp');
+    check(campsites.has(camp) && mapBuildings.includes(camp.marker), 'Mark active shelter');
+    stand(hx + .75, base, hz);
+    setBuildMode(null);
+    vitals.stamina = 2;
+    vitals.exhausted = true;
+    useCamp();
+    check(vitals.stamina === 100 && !vitals.exhausted, 'Rest beside a sheltered bed');
+    check(undoBuild() && !campsites.size && !mapBuildings.includes(camp.marker), 'Dismantle shelter');
+    stand(hx + 2, base, hz, Math.PI / 2);
+    const partition = place('doorway');
+    check(blocked(partition.x, partition.z, .35, base), 'Close off ward');
+    setBuildMode(null);
+    stand(partition.x + 1, base, hz, Math.PI / 2);
+    reinforceDoor();
+    check(partition.door.strength === 6 && partition.door.boards.parent === scene, 'Reinforce a closed door');
+    interact();
+    check(!doorMotion && !partition.door.open, 'Boards prevent opening');
+    reinforceDoor();
+    check(!partition.door.boards, 'Reclaim boards');
+    updateWood(1);
+    const attacker = { mesh: new THREE.Group() };
+    attacker.mesh.position.set(partition.x - .65, base, hz);
+    for (let strike = 0; strike < 3; strike++) {
+      partition.door.nextHit = 0;
+      check(assaultDoor(attacker), 'Strike partition from the other side');
+    }
+    check(partition.door.open, 'Force latch after three strikes');
+    walkTo(hx - 1.6, hz, 'Walk through new partition');
+    check(undoBuild(), 'Dismantle interior door');
+    stand(hx + 4.8, base, hz, Math.PI, -.3);
+    if (base === clinicGround) reject('storage');
+  }
+  check(wood === balance + 40, 'Indoor undo refunds all wood');
+  updateWood(-40);
+  setBuildMode(null);
+  Object.assign(vitals, freshVitals());
   const wardLoot = lootItems.filter(item => inHospital(item.mesh.position.x, item.mesh.position.z));
   check(wardLoot.filter(item => item.type === 'medkit').length === 8, 'Hospital first aid reserve');
   check(wardLoot.filter(item => item.type === 'bandage').length === 10, 'Hospital bandage reserve');
@@ -259,6 +391,7 @@ async function scenario() {
     showPlatform(player.position);
     check(player.position.y === platformY && stop.platform.getObjectByName('MT11') &&
       stations.filter(s => s.platform.visible).length === 1, 'One active MT11 at ' + stop.code);
+    testUndergroundCamp(stop.code);
     for (const sign of [-1, 1]) {
       const north = sign < 0 ? 12 : 48;
       walkTo(x + 1, az - north, 'Follow platform');
@@ -417,6 +550,7 @@ async function scenario() {
     stand(c.x, 0, c.z+4);
     walkTo(c.x, c.z-6.5, 'Enter cellar');
     check(player.position.y < -4 && farmBasement(c.x, c.z-6.5, player.position.y), 'Reach cellar room');
+    testUndergroundCamp('farm cellar');
     walkTo(c.x, c.z+4, 'Exit cellar');
     check(Math.abs(player.position.y)<.1, 'Back on street');
   }
@@ -750,8 +884,11 @@ try {
     await route.fulfill({ response, body });
   });
   await page.addInitScript(() => localStorage.setItem('son-nobet-language', 'tr'));
-  await page.goto(server.resolvedUrls.local[0] + '?creek&build');
+  const seed = process.env.WORLD_SEED || '827';
+  await page.goto(server.resolvedUrls.local[0] + '?creek&build&seed=' + encodeURIComponent(seed));
   await page.waitForFunction(() => window.scenario);
+  assert.equal(await page.innerText('#world-seed'), seed);
+  assert.notEqual(new URL(await page.getAttribute('#new-world', 'href')).searchParams.get('seed'), seed);
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.equal(await page.locator('[data-language]').count(), 0);
   assert.equal(await page.locator('#undo-build span').textContent(), 'Undo');
@@ -759,12 +896,12 @@ try {
   await page.waitForFunction(() => window.inputReady());
   await page.keyboard.press('b');
   const menu = page.locator('#build-options button');
-  assert.equal(await menu.count(), 9);
+  assert.equal(await menu.count(), 10);
   await menu.nth(6).click();
   await page.waitForFunction(() => window.inputReady());
   const selected = page.locator('#build-shortcuts .selected');
   assert.match(await page.locator('#build-caption').textContent(), /Floor.*Undo/);
-  for (const key of '123456897') {
+  for (const key of '1234568907') {
     await page.keyboard.press('Digit' + key);
     assert.equal(await selected.textContent(), key);
   }

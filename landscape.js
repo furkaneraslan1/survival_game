@@ -1,3 +1,4 @@
+import { randomFor, terrainProfile, approachBend } from './generation.mjs';
 import { valleys, valleyAt, fallsClearing, streamX, streamWidth, groveStart, groveEnd } from './valleys.mjs';
 import { forestZone, soilBlend, roadCode } from './terrain-regions.mjs';
 import { regionTexture } from './region-textures.js';
@@ -7,7 +8,7 @@ import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearF
 import { stations } from './metro.js';
 import { nearSites, northGrade, forestGrade } from './sites.js';
 import { nearOutpost } from './selected-models.js';
-import { nearShelter, shelters, stairwell } from './shelters.js';
+import { nearShelter, shelters, stairwell, lodges } from './shelters.js';
 import meadowUrl from './assets/meadow.webp?url';
 import normalUrl from './assets/soil-normal.webp?url';
 import { firstRegionalTree, nearbyGrove, groundCover, trunkRadii } from './woodland.js';
@@ -118,11 +119,12 @@ const links = towns.filter(t => Math.abs(t.x) > 400 && Math.abs(t.x) < 700);
 for (const { x, z } of links) {
   roads.push({ width: 5, points: sampleRoute(x + Math.sign(x) * 31, outerRoadX(Number(x > 0), z), px => [px, z]) });
 }
+const bends = new Map(towns.map(t => [t, approachBend(t.id)]));
 function townRoadZ(town, x) {
   const start = roadCenter(town.connection);
   const outskirts = town.x - Math.sign(town.x) * 34;
   const t = THREE.MathUtils.clamp((x - start) / (outskirts - start), 0, 1);
-  return THREE.MathUtils.lerp(town.connection, town.z, t) + 12 * Math.sin(2 * Math.PI * t);
+  return THREE.MathUtils.lerp(town.connection, town.z, t) + bends.get(town)(t);
 }
 // Continue the north and south village streets to the new cross-country routes.
 const extensions = outerTowns.map(({ x, z }) => {
@@ -220,6 +222,7 @@ export function onBridge(x, z) {
 export function elevation(x, z) {
   return onBridge(x, z) && creekDepth(x, z) ? waterLevel(x, z) + .12 : terrainHeight(x, z);
 }
+const ridges = terrainProfile();
 function terrainHeight(x, z) {
   const depth = creekDepth(x, z);
   if (depth) return riverTerrain(x, z, 0) - depth;
@@ -256,8 +259,13 @@ function terrainHeight(x, z) {
   }
   const yard = Math.max(Math.abs(x - garages.x), Math.abs(z - garages.z + 2));
   grade *= THREE.MathUtils.smoothstep(yard, 13, 21);
-  const height = northGrade(x, z) * grade * main * district * (9 + 6 * Math.sin(x / 46 + z / 81) +
-    4 * Math.cos(z / 46) + 1.4 * Math.sin(x / 19 - z / 23));
+  if (Math.abs(Math.abs(x) - 343) < 90) {
+    for (const hut of lodges) {
+      const distance = Math.max(Math.abs(x - hut.x), Math.abs(z - hut.z));
+      grade = Math.min(grade, THREE.MathUtils.smoothstep(distance, 16, 44));
+    }
+  }
+  const height = northGrade(x, z) * grade * main * district * ridges(x, z);
   return forestGrade(x, z) * riverTerrain(x, z, height);
 }
 
@@ -505,10 +513,7 @@ export function addLandscape(scene, assets, templates) {
   const cutTrees = new Set();
   const existingTrees = 24500;
   const treeCount = existingTrees + valleys.length * 720;
-  const random = (() => {
-    let seed = 827;
-    return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  })();
+  const random = randomFor('forest');
   for (let i = 0; i < treeCount; i++) {
     let x, z, attempts = 0;
     do {

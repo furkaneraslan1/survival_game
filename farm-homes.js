@@ -1,3 +1,4 @@
+import { villagePlan, shuffled } from './generation.mjs';
 import * as THREE from 'three';
 import { fitModel, selectedUrl } from './selected-models.js';
 import { streamModel } from './streaming.js';
@@ -33,8 +34,11 @@ export function planFarms(towns, lots) {
   }
   for (const [i, town] of towns.entries()) {
     const group = lots.filter(lot => lot.town === town.id);
+    const plans = villagePlan(town.id);
+    const supplies = shuffled(group.map(lot => lot.loot), 'supplies:' + town.id);
     for (const [slot, lot] of group.entries()) {
-      lot.model = 'F' + (1 + (i + [0, 1, 2, 4, 3, 4][slot]) % 5);
+      lot.model = plans[slot];
+      lot.loot = supplies[slot];
       // Align entrances to the nearest lane and keep footprints off the square.
       const offset = [-34, -14, -10, 14, 14, 34][slot];
       lot.x = town.x + offset;
@@ -43,7 +47,7 @@ export function planFarms(towns, lots) {
       if (slot === 5) {
         const x = Math.round((lot.x - 1.25) / 2.5) * 2.5 + 1.25;
         const z = Math.round((town.z + 19) / 2.5) * 2.5;
-        cellars.push({ x, z, room: ['U1', 'U2', 'U6', 'U8', 'U10'][i % 5],
+        cellars.push({ x, z, room: shuffled(['U1', 'U2', 'U6', 'U8', 'U10'], 'cellars')[i % 5],
           entrance: i % 2 ? 'U5' : 'U4', farm: true });
       }
     }

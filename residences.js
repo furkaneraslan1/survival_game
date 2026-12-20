@@ -1,3 +1,4 @@
+import { shuffled } from './generation.mjs';
 import * as THREE from 'three';
 import { streamModel } from './streaming.js';
 import { city } from './landscape.js';
@@ -14,8 +15,8 @@ export async function loadResidences(parent, { solidBounds, addCollider, mapBuil
   const leaf = new THREE.Mesh(new THREE.BoxGeometry(.98, 2.13, .1).translate(.49, 1.065, 0));
   let showcase;
   const doors = [], buildings = [], cells = new Map();
-  const goods = ['water', 'bandage', 'bread', 'salvage', 'soda', 'smallPack', 'apple', 'knife',
-    'milk', 'medkit', 'axe', 'chocolate', 'largePack'];
+  const goods = shuffled(['water', 'bandage', 'bread', 'salvage', 'soda', 'smallPack', 'apple', 'knife',
+    'milk', 'medkit', 'axe', 'chocolate', 'largePack'], 'city-goods');
   function add(x, z, id, lot) {
     const plan = designs[id];
     const { span, depth, units = 1, levels = 1, partition, passages, dividers } = plan;

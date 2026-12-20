@@ -134,7 +134,7 @@
   border: 1px solid #596248;
   pointer-events: none;
 }
-#build-shortcuts { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+#build-shortcuts { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 #build-shortcuts span {
   display: flex;
   justify-content: center;
@@ -330,3 +330,20 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
 #dev-panel #dev-go { color: #182117; background: #c3df82; }
 #dev-status { color: #dce8af; line-height: 1.4; }
 #map-view:has(.editing) #world-map:not(:active) { cursor: crosshair; }
+
+.world-choice { margin: 0 0 15px; font-size: 13px; color: #c5cfbb; overflow-wrap: anywhere; }
+.world-choice strong { font-family: monospace; color: white; }
+#new-world { color: #cee79f; margin-left: 18px; }
+
+#seed-input, #seed-form button {
+  background: #16201de6;
+  color: #e7efd9;
+  padding: 7px 10px;
+  border: 1px solid #6e7e64;
+  margin-top: 8px;
+  font: inherit;
+  letter-spacing: normal;
+}
+#seed-input { width: 134px; }
+#seed-form button { cursor: pointer; color: #c3df82; }
+#seed-form button:hover { background: #435634; }

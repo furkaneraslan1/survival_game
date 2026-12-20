@@ -1,3 +1,4 @@
+import { cityPlan } from './generation.mjs';
 import { streetSigns, streetTrees, decorateShop } from './city-details.js';
 import { plans } from './city-plans.mjs';
 import { precinct, addPrecinct, insidePrecinct, precinctFloor } from './police.js';
@@ -96,14 +97,14 @@ export async function addCity(scene, context) {
   // Frontages include roof and doorway cutouts. Keep each tied to its floor plan.
   // Low-rise edges, apartment avenues around transit, retail at intersections.
   // Negative cells reserve the hospital, stations and North 17.
-  const blocks = [
+  const blocks = cityPlan([
     [ 0, 'ST5', 51,  3,  4,  5,  6,  7,  8,  9],
-    [47,    -1, 12, 13, 14, 15, 23, 'ST6', 51, 11],
+    [47,    -1, 12, 13, 14, 15, 23, 'ST6', -1, 11],
     [ 3,    15, 22, 23, 'ST5', 56, 12, 27,  4, 13],
     [59,     5,  4, 12, -1, -1, 15, 22, 'ST6', 47],
     [ 7,    47, 'ST5', 23, 56,  5,  4, 51, -1,  8],
-    [11,    51, 52,  6, -1, 'ST6', 56,  3,  7, 59],
-  ];
+    [11,    51, 52,  6, -1, 'ST6', 'demo',  3,  7, 59],
+  ]);
   const columns = city.halfWidth * 2 / city.block;
   const rows = city.halfDepth * 2 / city.block;
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
@@ -185,7 +186,7 @@ export async function addCity(scene, context) {
     if (station || (x === hospital.x && z === hospital.z)) continue;
     if (x === block17.x && z === block17.z) continue;
     if (x === precinct.x && z === precinct.z) continue;
-    const frontage = blocks[row][col];
+    const frontage = blocks[row][col] === 'demo' ? 56 : blocks[row][col];
     if (typeof frontage === 'string') shop(x, z, frontage === 'ST5' ? 4 : 5);
     else homes.add(x, z, plans[frontage], frontage);
   }

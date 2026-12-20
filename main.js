@@ -1,3 +1,5 @@
+import { salvageChest, strikeDoor, facingDoor, interiorSite, fitsRoom, campCovers, restAtCamp } from './interiors.mjs';
+import { randomFor, worldSeed } from './generation.mjs';
 import { clinicStairs, clinicEntrance, ground as clinicGround, rise as clinicRise, inHospital } from './hospital.js';
 import { createDevTools } from './dev-tools.js';
 import { rockBarrier } from './valleys.mjs';
@@ -149,6 +151,7 @@ const mapBuildings = [];
 const lootItems = [];
 const structures = new Map();
 const builtDoors = [];
+const campsites = new Set();
 const buildHistory = [];
 const chests = [];
 let activeChest = null;
@@ -188,6 +191,7 @@ function batchFurniture(group) {
 const chestCapacity = 12;
 const chestShell = new THREE.Group();
 const chestLid = new THREE.Group();
+const blanket = mat(0x536d61);
 const iron = new THREE.MeshStandardMaterial({ color: 0x333b38, metalness: .55, roughness: .52 });
 box(1.24, .08, .8, doorWood, 0, .04, 0, chestShell);
 for (const side of [-1, 1]) {
@@ -553,7 +557,7 @@ const { district: skyline, cityStart, cityDoors, cityFloorAt, updateBlocks } = a
 const pilot = addApartment(scene, { assets, textures: villageTextures, box, solidBounds, addCollider,
   placeLoot, mapBuildings, floorboards, furnitureWood, storey: STOREY });
 const updateShelters = exportingVillage ? () => false : addShelters(scene, {
-  box, gabledRoof, solidBounds, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
+  box, gabledRoof, solidBounds, addCollider, batchFurniture, mapBuildings, placeLoot, masonry, floorboards,
   furnitureWood, shingles, tileRoof, clue,
 });
 if (!exportingVillage) addMetro(scene, { box, solidBounds, mapBuildings, placeLoot, batchFurniture });
@@ -561,9 +565,10 @@ const updateSites = exportingVillage ? null : addSites(scene, { solidBounds, map
 if (!exportingVillage) addOutpost(scene, { solidBounds, mapBuildings, placeLoot });
 const workshopSite = exportingVillage ? null : addWorkshop(scene, { ...farmContext, addCollider, chests });
 if (!exportingVillage) addGarages(scene, farmContext);
-const ruralDoors = workshopSite ? [...houses, workshopSite.entry] : houses;
+const ruralDoors = workshopSite ? [...houses, workshopSite.entry, ...shelters.map(h => h.entry)] : houses;
 const urbanDoors = [pilot.door, ...cityDoors, ...houses.filter(h => inCity(h.x, h.z))];
 const doors = [...ruralDoors, pilot.door, ...cityDoors];
+for (const entry of doors) entry.doorBounds.entry = entry;
 if (exportingVillage) {
   await updateModels(scene.position, true);
   const gameplayObjects = new Set([sky, distantHomes, sun.target, ...lootItems.map(item => item.mesh), ...chests.map(c => c.group)]);
@@ -588,6 +593,7 @@ const buildPieces = {
   floor: { cost: 2, height: .14, depth: BUILD_TILE },
   roof: { cost: 5, height: .19, depth: BUILD_TILE },
   storage: { cost: 6, height: .72, depth: .85 },
+  camp: { cost: 4, height: .35, depth: 1.86 },
 };
 const buildDirections = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const buildTypes = Object.keys(buildPieces);
@@ -599,6 +605,7 @@ const buildIcons = {
   rail: 'M3 9H25M3 16H25M5 7V23M23 7V23M11 9V16M17 9V16',
   stairs: 'M2 23H26V4H20V9H14V14H8V19H2ZM8 19H26M14 14H26M20 9H26',
   floor: 'M2 15L14 8L26 15L14 22ZM2 15V18L14 25L26 18V15M6 13L18 20M10 10L22 17',
+  camp: 'M7 4H21V25H7ZM7 11H21M10 7H18M10 20H18',
   storage: 'M2 7H26V23H2ZM2 12H26M7 7V23M21 7V23M12 11H16V15H12Z',
   roof: 'M2 16L12 6H18L26 16H2ZM6 16V21H22V16M10 16L17 6M15 16L20 10',
 };
@@ -614,7 +621,7 @@ const shortcuts = document.querySelector('#build-shortcuts');
 const undoButton = document.querySelector('#undo-build');
 buildTypes.forEach((type, index) => {
   const cell = document.createElement('span');
-  cell.append(String(index + 1), buildIcon(type));
+  cell.append(String((index + 1) % 10), buildIcon(type));
   shortcuts.append(cell);
 });
 function refreshShortcuts() {
@@ -639,7 +646,13 @@ function buildMesh(group, type, material, collidable = false) {
     else piece.castShadow = false;
     return piece;
   };
-  if (type === 'storage') {
+  if (type === 'camp') {
+    add(.88, .16, 1.86, 0, .08, 0);
+    box(.74, .13, .38, collidable ? trim : material, 0, .225, -.66, group);
+    box(.86, .09, 1.14, collidable ? blanket : material, 0, .2, .34, group);
+    for (const z of [.05, .65]) box(.87, .02, .055, collidable ? trim : material, 0, .25, z, group);
+    if (collidable) batchFurniture(group);
+  } else if (type === 'storage') {
     add(1.29, height, depth, 0, height / 2, 0);
     add(.17, .19, .09, 0, .54, .46);
   } else if (type === 'stairs') {
@@ -705,7 +718,17 @@ function createStructure(site) {
   group.position.set(x, y, z);
   group.rotation.y = rotation;
   scene.add(group);
+  group.userData.construction = true;
   const limit = walls.length;
+  if (type === 'camp') {
+    buildMesh(group, type, floorboards, true);
+    const marker = { x, z, width: .88, depth: 1.86, built: true, camp: true };
+    const camp = { ...site, group, marker, bounds: walls.slice(limit) };
+    campsites.add(camp);
+    mapBuildings.push(marker);
+    structures.set(key, camp);
+    return;
+  }
   if (type === 'storage') {
     const chest = placeChest(x, z, y, [], rotation, group);
     structures.set(key, { ...site, group, chest, bounds: walls.slice(limit) });
@@ -723,6 +746,7 @@ function createStructure(site) {
     door = { front: x, z, base, hinge, door: leaf, open: false, swing: 1, doorBounds: addCollider(leaf),
       normal: { x: -site.dx, z: -site.dz } };
     builtDoors.push(door);
+    door.doorBounds.entry = door;
   }
   if (type === 'floor' || type === 'roof') {
     marker = { x, z, width: BUILD_TILE, depth: BUILD_TILE, enterable: true, built: true };
@@ -840,11 +864,76 @@ function rotateDoor(door, angle) {
   door.doorBounds.setFromObject(door.door);
   door.sync?.();
 }
+function unboard(door) {
+  if (door.boards) removeGeometryGroup(door.boards);
+  door.boards = null;
+  door.strength = 0;
+}
+function reinforceDoor() {
+  if (mounted || buildMode || airborne || playerAction || doorMotion || meleeSwing !== null) return;
+  const door = interactionTarget().door;
+  if (!door || door.open || door.hinge.rotation.y !== 0) return;
+  const center = door.doorBounds.getCenter(new THREE.Vector3());
+  center.y = player.position.y;
+  const approach = center.clone().lerp(player.position, .36);
+  if (!clearMeleePath(player.position, approach)) return;
+  if (door.boards) {
+    unboard(door);
+    updateWood(1);
+    setNotice('boardsRemoved');
+    return;
+  }
+  if (wood < 2) return setNotice('woodCost', 2);
+  const boards = new THREE.Group();
+  const size = door.doorBounds.getSize(new THREE.Vector3());
+  boards.position.copy(center);
+  boards.position.y = door.base ?? 0;
+  boards.rotation.y = size.z > size.x ? Math.PI / 2 : 0;
+  boards.userData.construction = true;
+  for (const side of [-1, 1]) {
+    const plank = box(Math.max(size.x, size.z) + .28, .18, Math.min(size.x, size.z) + .11,
+      floorboards, 0, 1.17 + side * .31, 0, boards);
+    plank.rotation.z = side * .16;
+  }
+  scene.add(boards);
+  door.strength = 6;
+  door.boards = boards;
+  door.hits = 0;
+  updateWood(-2);
+  setNotice('reinforced');
+}
+function assaultDoor(zombie) {
+  const p = zombie.mesh.position;
+  for (const wall of nearbyWalls(p.x, p.z)) {
+    const door = wall.entry;
+    if (!door || doorMotion?.door === door || !facingDoor(door, p, player.position)) continue;
+    const result = strikeDoor(door, animationTime);
+    if (result === 'wait') return false;
+    zombie.stunned = animationTime + .7;
+    playCharacterClip(zombie.mesh, 'Idle_Attack', true);
+    if (result === 'break') {
+      unboard(door);
+      setNotice('boardsBroken');
+    } else if (result === 'open') {
+      const normal = door.normal;
+      door.swing = door.side ? -Math.sign(p.x - door.front) : normal ?
+        Math.sign((p.x - door.front) * normal.x + (p.z - door.z) * normal.z) : Math.sign(p.z - door.z);
+      setDoor(door, true);
+      if (touchesDoor(door, player.position) || zombies.some(z => touchesDoor(door, z.mesh.position))) setDoor(door, false);
+      else setNotice('doorForced');
+    }
+    return true;
+  }
+  return false;
+}
 function setDoor(door, open) {
+  if (open) unboard(door);
+  door.hits = 0;
   door.open = open;
   rotateDoor(door, open ? (door.swing ?? -door.side) * Math.PI / 2 : 0);
 }
 function beginDoor(door) {
+  if (door.boards) return setNotice('unboardFirst');
   if (doorMotion || meleeSwing !== null) return;
   const normal = door.normal;
   const side = Math.sign(normal ? (player.position.x - door.front) * normal.x +
@@ -911,6 +1000,7 @@ function advanceDoor(dt) {
   }
   if (t === 1) {
     door.open = !door.open;
+    door.hits = 0;
     finishDoor();
   }
 }
@@ -1274,6 +1364,7 @@ const message = document.querySelector('#message');
 let screen = 'intro';
 
 function updateStartScreen() {
+  document.querySelector('#seed-form').hidden = screen === 'pause';
   message.textContent = t(screen, screen === 'death' ? score : undefined);
   startLabel.textContent = t({ intro: 'start', pause: 'resume', death: 'retry' }[screen]);
 }
@@ -1816,8 +1907,54 @@ function windowSite() {
   }
   return { x, y, z, rotation: 0, issue: 'needWindowWall' };
 }
+function roomAt(x, z, y) {
+  if (inBunker(x, z, y)) return bunkerRoom;
+  if (y < -7) return metroFloor(x, z, y) !== null ? 'metro' : null;
+  if (y < -.3) return farmBasement(x, z, y) || cellarAt(x, z, y);
+  return farmInside(x, z) || mapBuildings.find(b => !b.built && !b.metro && (!b.cellar || b.hut) &&
+    Math.abs(x - b.x) <= b.width / 2 && Math.abs(z - b.z) <= b.depth / 2);
+}
+
+function roomSite(type, room) {
+  const p = player.position;
+  const site = interiorSite(type, p, yaw, pitch, buildRotation, walkingHeight);
+  const { x, y, z, rx, rz } = site;
+  const contains = (a, b, h) => room ? roomAt(a, b, h) === room :
+    !roomAt(a, b, h) && Math.abs(a) < worldLimit && Math.abs(b) < worldLimit &&
+    !blocked(a, b, .12, h) && (creekDepth(a, b) < .12 || h > waterLevel(a, b)) && !atCliff(a, b);
+  const people = [p, ...zombies.map(zombie => zombie.mesh.position)];
+  const overlap = point => Math.abs(point.y - y) < 1.85 &&
+    Math.abs(point.x - x) < rx + .22 && Math.abs(point.z - z) < rz + .22;
+  site.issue = '';
+  if (structures.has(site.key)) site.issue = 'buildOccupied';
+  else if (airborne || Math.abs(p.y - y) > .15 ||
+      !fitsRoom(site, walkingHeight, contains, nearbyWalls(x, z), people, buildPieces[type].height) ||
+      !clearMeleePath(p, new THREE.Vector3(x, y, z)) ||
+      lootItems.some(item => !item.taken && overlap(item.mesh.position)) ||
+      [...doors, ...builtDoors].some(d => Math.abs((d.base ?? 0) - y) < .8 &&
+        Math.abs(d.front - x) < rx + .95 && Math.abs(d.z - z) < rz + .95)) site.issue = 'buildBlocked';
+  return site;
+}
+function nearbyCamp() {
+  for (const camp of campsites) {
+    if (camp.group.position.distanceTo(player.position) < 2.3 &&
+        Math.abs(player.position.y - camp.y) < .4 && clearMeleePath(player.position, camp.group.position)) return camp;
+  }
+}
+function useCamp() {
+  if (mounted || airborne || playerAction || doorMotion || buildMode) return;
+  const camp = nearbyCamp();
+  if (!camp) return;
+  const danger = zombies.some(z => campCovers(camp, z.mesh.position));
+  setNotice(restAtCamp(vitals, danger));
+  showVitals();
+}
 function buildSite(type) {
   if (type === 'window') return windowSite();
+  const room = roomAt(player.position.x, player.position.z, player.position.y);
+  if (type === 'camp' || (room && ['storage', 'wall', 'doorway', 'windowWall', 'rail'].includes(type))) {
+    return roomSite(type, room);
+  }
   const tile = BUILD_TILE;
   const here = player.position;
   const col = Math.floor(here.x / tile), line = Math.floor(here.z / tile);
@@ -1875,12 +2012,15 @@ function buildSite(type) {
   const tree = forest.treesNear(cx, cz, (margin + .42) * Math.SQRT2).some(tree =>
     tree.hits < 3 && Math.abs(tree.x - cx) < margin + tree.radius && Math.abs(tree.z - cz) < margin + tree.radius);
   const storage = type === 'storage';
+  const overlapsCamp = type !== 'roof' && [...campsites].some(c => Math.abs(c.y - y) < 1.8 &&
+    Math.abs(c.x - x) < c.rx + (isWall && dx ? .11 : tile / 2) &&
+    Math.abs(c.z - z) < c.rz + (isWall && dz ? .11 : tile / 2));
   const occupied = (isWall || storage) && [player, ...zombies.map(zombie => zombie.mesh)].some(({ position }) =>
     Math.abs(position.y - base) < 1.6 &&
     Math.abs(position.x - x) < (storage ? (dx ? .79 : 1.01) : dx ? .53 : margin) &&
     Math.abs(position.z - z) < (storage ? (dz ? .79 : 1.01) : dz ? .53 : margin));
   let issue = '';
-  if (structures.has(key)) issue = 'buildOccupied';
+  if (structures.has(key) || overlapsCamp) issue = 'buildOccupied';
   else if (inBunker(cx, cz, player.position.y) || underground(player.position) || aboveCellar || villageHouse || insideFarm(cx, cz, margin) || road || tree || occupied ||
       Math.abs(cx) + margin > worldLimit || Math.abs(cz) + margin > worldLimit ||
       rockBarrier(cx, cz, margin) || atCliff(cx, cz) || level >= maxLevels || airborne ||
@@ -1928,12 +2068,16 @@ function undoBuild() {
   // upgrade restores the original wall, including its collision geometry.
   buildHistory.pop();
   structures.delete(key);
+  campsites.delete(piece);
   if (piece.chest) {
     chests.splice(chests.indexOf(piece.chest), 1);
     scene.remove(piece.group);
   } else removeGeometryGroup(piece.group);
   if (piece.marker) mapBuildings.splice(mapBuildings.indexOf(piece.marker), 1);
-  if (piece.door) builtDoors.splice(builtDoors.indexOf(piece.door), 1);
+  if (piece.door) {
+    unboard(piece.door);
+    builtDoors.splice(builtDoors.indexOf(piece.door), 1);
+  }
   for (const bounds of piece.bounds) {
     walls.splice(walls.indexOf(bounds), 1);
     for (const bucket of wallCells.values()) {
@@ -1955,6 +2099,7 @@ const strains = {
   brute: { hp: 4, speed: 1.27, range: 20, width: 1.38, height: 1.13 },
 };
 function createPopulation() {
+  const random = randomFor('infected');
   const sites = [
     ['Z5', 32, -270], ['Z6', 0, -278], ['Z5', -32, -254], ['Z6', -22, 480],
     ['Z5', 12, 473], ['Z6', -10, 234],
@@ -1991,6 +2136,7 @@ function createPopulation() {
   const areas = [
     [-19, 480, 9], [17, 448, 7],
     ...houseLots.map(({ x, z }) => [x, z, 6]),
+    ...shelters.filter(h => h.generated).map(h => [h.x, h.z, 4]),
     ...mapBuildings.filter(b => inCity(b.x, b.z)).map(b => [b.x, b.z, 8]),
     ...Array.from({ length: 9 }, (_, i) => [woods.x + (i % 3 - 1) * 82,
       woods.z + (Math.floor(i / 3) - 1) * 60, 8]),
@@ -1999,13 +2145,13 @@ function createPopulation() {
   const nextLook = { walker:0, brute:0, howler:0, ambusher:0 };
   for (const [cx, cz, count] of areas) {
     for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 9 + Math.random() * 29;
+      const angle = random() * Math.PI * 2;
+      const radius = 9 + random() * 29;
       const x = cx + Math.sin(angle) * radius;
       const z = cz + Math.cos(angle) * radius;
       if (Math.abs(x) >= worldLimit || Math.abs(z) >= worldLimit || blocked(x, z, .75) ||
           atCliff(x, z) || creekDepth(x, z) > .12 || ledges.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 19)) continue;
-      const roll = Math.random();
+      const roll = random();
       if (metroStair(x, z) || guards.some(s => Math.abs(s.x - x) < 2 && Math.abs(s.z - z) < 2)) continue;
       const kind = roll > .86 ? 'brute' : roll > .76 ? 'howler' : roll > .61 ? 'ambusher' : 'walker';
       sites.push({ x, z, phase: angle, kind, look:appearance(kind,nextLook[kind]++), medic: false, active: false, dead: false });
@@ -2040,6 +2186,7 @@ function updatePopulation() {
     if (Math.abs(dx) > 58 || Math.abs(dz) > 58) continue;
     const distance = Math.sqrt(dx * dx + dz * dz);
     if (distance > 58 || (!site.demo && distance < (site.priority ? 3 : 18))) continue;
+    if (campsites.size && [...campsites].some(c => campCovers(c, site))) continue;
     if (site.priority || zombies.length < cap) nearby.push({ site, distance });
   }
   nearby.sort((a, b) => Number(!!b.site.priority) - Number(!!a.site.priority) || a.distance - b.distance);
@@ -2293,13 +2440,19 @@ function reset() {
   wallCells.clear();
   walls.forEach(indexWall);
   structures.clear();
+  campsites.clear();
   buildHistory.length = 0;
+  for (const entry of [...doors, ...builtDoors]) {
+    unboard(entry);
+    entry.nextHit = 0;
+  }
   builtDoors.length = 0;
   activeChest = null;
   for (let i = chests.length - 1; i >= 0; i--) {
     const chest = chests[i];
     if (chest.built) chests.splice(i, 1);
     else {
+      chest.salvaged = false;
       chest.contents = [...chest.initial];
       chest.lid.rotation.x = 0;
     }
@@ -2328,6 +2481,19 @@ function reset() {
   updateHealth();
   scoreEl.textContent = score; waveEl.textContent = wave;
 }
+const worldLink = document.querySelector('#new-world');
+const nextWorld = new URL(location.href);
+nextWorld.searchParams.set('seed', crypto.getRandomValues(new Uint32Array(1))[0].toString(36));
+worldLink.href = nextWorld.href;
+document.querySelector('#world-seed').textContent = worldSeed;
+const seedInput = document.querySelector('#seed-input');
+document.querySelector('#seed-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const value = seedInput.value.trim();
+  if (!value || value === worldSeed) return;
+  nextWorld.searchParams.set('seed', value);
+  location.assign(nextWorld.href);
+});
 const startButton = document.querySelector('#start');
 startButton.disabled = false;
 startButton.addEventListener('click', () => {
@@ -2351,6 +2517,7 @@ document.addEventListener('mousemove', event => {
   pitch = THREE.MathUtils.clamp(pitch + event.movementY * .0025, -Math.PI / 2 + .025, Math.PI / 2 - .025);
 });
 document.addEventListener('keydown', event => {
+  if (event.target.id === 'seed-input') return;
   if (devTools && (playing || openMenu) && event.code === 'F2') {
     event.preventDefault();
     if (event.repeat) return;
@@ -2400,8 +2567,17 @@ document.addEventListener('keydown', event => {
     jump();
   }
   if (event.code === 'KeyE') interact();
-  if (buildMode && /^Digit[1-9]$/.test(event.code)) {
-    setBuildMode(buildTypes[Number(event.code.slice(-1)) - 1]);
+  if (event.code === 'KeyH') useCamp();
+  if (event.code === 'KeyF') reinforceDoor();
+  if (event.code === 'KeyG' && !playerAction && !mounted && !buildMode && !doorMotion && !airborne) {
+    const gain = salvageChest(interactionTarget().chest);
+    if (gain) {
+      updateWood(gain);
+      setNotice('salvagedWood', gain);
+    }
+  }
+  if (buildMode && /^Digit[0-9]$/.test(event.code)) {
+    setBuildMode(buildTypes[(Number(event.code.slice(-1)) + 9) % 10]);
     return;
   }
   if (event.code === 'Digit1' || event.code === 'Digit2') {
@@ -2664,7 +2840,7 @@ function renderUnderground() {
     sun.visible = false;
   }
   for (const root of scene.children) {
-    if (root.visible && !root.isLight && root !== bunkerRoom.model && !undergroundRoots.has(root)) {
+    if (root.visible && !root.isLight && root !== bunkerRoom.model && root !== buildGhost && !root.userData.construction && !undergroundRoots.has(root)) {
       root.visible = false;
       surfaceObjects.push(root);
     }
@@ -2811,6 +2987,12 @@ function update(timestamp) {
         : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
         : vehicle ? 'E · ' + t(vehicle.quad ? 'mountQuad' : 'mountBike') : tree ? t('treeProgress', tree.hits) : '';
+      if (nearDoor && !nearDoor.open && !hatch && !action) {
+        if (nearDoor.boards) interaction.textContent = t('unboard', nearDoor.strength);
+        else interaction.textContent += t('boardDoor');
+      }
+      if (chest && !chest.built && !chest.contents.length && !chest.salvaged) interaction.textContent += t('looseBoards');
+      if (nearbyCamp()) interaction.textContent += (interaction.textContent ? '   ·   ' : '') + t('restHere');
     }
     populationTick -= dt;
     if (populationTick <= 0) {
@@ -2865,6 +3047,7 @@ function update(timestamp) {
       }
       const travel = Math.hypot(mesh.position.x - startX, mesh.position.z - startZ);
       const stepping = travel > .04 * tick;
+      if (chasing && canReachPlayer && !stepping && zombie.biteTime <= 0 && assaultDoor(zombie)) continue;
       const pace = stepping ? THREE.MathUtils.clamp(travel / (tick * 1.12 * mesh.scale.z), .25, 1.55) : 1;
       if (!updateCharacterModel(mesh, tick, stepping, false, pace)) {
         animatePerson(mesh, stepping, animationTime + zombie.speed, tick, true);
