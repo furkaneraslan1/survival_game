@@ -16,7 +16,7 @@ document.body.innerHTML = `
       <nav></nav><div id="variants"></div>
       <label for="codes">YOUR PICKS</label>
       <div class="picks"><textarea rows="2" id="codes" readonly></textarea><button id="copy">Copy</button></div>
-      <p>Choices stay in this browser. Share the codes to use them in the game.</p>
+      <p>Choices stay in this browser. Visit the active design in the world.</p><a id="visit"></a>
     </aside>
   </main>`;
 const $ = selector => document.querySelector(selector);
@@ -74,6 +74,9 @@ function show() {
   renderer.shadowMap.needsUpdate = true;
   dirty = true;
   $('#codes').value = picks.flatMap((set, g) => [...set].map(i => code(g, i))).join(' + ');
+  const active = code(group, values[group]);
+  $('#visit').href = './?region=' + active;
+  $('#visit').textContent = 'Visit ' + active + ' in game ↗';
   $('#codes').placeholder = 'No picks yet';
   $('#copy').disabled = !$('#codes').value;
   $('#copy').textContent = 'Copy';

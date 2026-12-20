@@ -13,15 +13,26 @@ npm run dev
 
 Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `dist/`, run `npm run build`.
 
-Run `npm test` to check construction in a headless browser. The test starts a temporary Vite server and uses installed Edge on Windows or Chrome elsewhere. Set `BROWSER_PATH` to use another Chromium executable.
+Run `npm test` for terrain unit tests and the browser gameplay suite. Use `npm run test:unit` to run only the Node tests. The test starts a temporary Vite server and uses installed Edge on Windows or Chrome elsewhere. Set `BROWSER_PATH` to use another Chromium executable.
 
 ## Current world
 
 The outer routes lead to [Fir Bank](http://127.0.0.1:5173/?village=firbank), [Salt Marsh](http://127.0.0.1:5173/?village=saltmarsh), [Fox Den](http://127.0.0.1:5173/?village=foxden) and [Sun Vale](http://127.0.0.1:5173/?village=sunvale). Press **M** for the full road network.
 
-Browse [Landscape studies](http://127.0.0.1:5173/?designs) to compare twelve original procedural designs for water, forest, soil and roads. Select multiple options, preview the combination in Wide view and copy the codes. The gallery stores selections locally and leaves gameplay materials unchanged.
+### Regional landscapes
 
-![Landscape design variations](assets/landscape-studies.webp)
+Open [Landscape studies](http://127.0.0.1:5173/?designs) and choose **Visit** to start at the active design. All twelve designs have fixed locations in the game. The gallery also lets you compare the [original studies](assets/landscape-studies.webp) in other combinations locally.
+
+| Region | First design | Second design | Third design |
+| --- | --- | --- | --- |
+| Water | [WA01 · Between the falls](http://127.0.0.1:5173/?region=WA01) | [WA02 · Headwaters](http://127.0.0.1:5173/?region=WA02) | [WA03 · Lower creek](http://127.0.0.1:5173/?region=WA03) |
+| Forest | [FR01 · Northwest fir](http://127.0.0.1:5173/?region=FR01) | [FR02 · Northeast birch](http://127.0.0.1:5173/?region=FR02) | [FR03 · Southeast oak](http://127.0.0.1:5173/?region=FR03) |
+| Soil | [SO01 · Western moss](http://127.0.0.1:5173/?region=SO01) | [SO02 · Eastern clay](http://127.0.0.1:5173/?region=SO02) | [SO03 · Southern leaf litter](http://127.0.0.1:5173/?region=SO03) |
+| Roads | [RD01 · North highway](http://127.0.0.1:5173/?region=RD01) | [RD02 · Village cart track](http://127.0.0.1:5173/?region=RD02) | [RD03 · Gravel connector](http://127.0.0.1:5173/?region=RD03) |
+
+![Twelve in-game landscape locations](assets/landscape-regions.webp)
+
+Run `node scripts/bake-landscape.mjs` after changing procedural patterns in `terrain-designs.js`. This generates the texture files in `assets/regions/` so gameplay skips canvas generation. Water uses the gallery's wave maps and colors with a single-pass approximation of sky and bank reflections. The original mixed Blackwood forest and urban streets remain in place.
 
 Follow the perimeter roads to [Cedar Vale](http://127.0.0.1:5173/?village=cedar), [Eastwatch](http://127.0.0.1:5173/?village=eastwatch), [Willow Bend](http://127.0.0.1:5173/?village=willow) and [Red Hill](http://127.0.0.1:5173/?village=redhill). Four forest clearings between the new roads provide level building sites.
 
@@ -238,7 +249,7 @@ The browser and Unity use the same character models. The shared GLBs include an 
 - The survivor, infected road worker, and infected paramedic are based on CC0 MakeHuman character data exported with Ara 3D Gen. The bicycle and its synchronized rider animations also come from Ara 3D Gen. Zombie textures were recolored, and the models were simplified for real-time use. [Ara 3D Gen and its licensing notes](https://github.com/olatunde85/3d-gen#licensing) · [MakeHuman](https://github.com/makehumancommunity/makehuman)
 - Zombie idle, walk, and scratch motion incorporates clips from the free CC0 edition of Quaternius’s Universal Animation Library 2, retargeted to the infected characters. [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2)
 - Blackwood uses five baked variants of pine, oak, aspen and ash from Daniel Greenheck’s [EZ-Tree](https://github.com/dgreenheck/ez-tree) 1.1.0 ([MIT](assets/EZ-Tree-LICENSE.txt)). Ground cover reuses the ash leaves. Bark sources include [TextureCan pine](https://www.texturecan.com/details/588/), [TextureCan birch](https://www.texturecan.com/details/221/) and [Poly Haven brown bark](https://polyhaven.com/a/bark_brown_02).
-- Meadow, soil and path materials use GroundGrass 01 and GroundDirt 01 from [Texture Pack: Dirt Ground 01](https://juliovii.itch.io/ftp-dirt-ground) by JulioVII ([CC BY](https://creativecommons.org/licenses/by/4.0/)). Selected base color and OpenGL normal maps were resized, converted to WebP and blended with forest litter in the terrain shader.
+- The meadow and terrain normal layer use GroundGrass 01 and GroundDirt 01 from [Texture Pack: Dirt Ground 01](https://juliovii.itch.io/ftp-dirt-ground) by JulioVII ([CC BY](https://creativecommons.org/licenses/by/4.0/)). Selected base color and OpenGL normal maps were resized, converted to WebP and blended with forest litter in the terrain shader.
 - The three forest huts combine Quaternius Medieval Village MegaKit details with furniture, storage, shelves, wall sections and torch fixtures from [KayKit Dungeon Pack](https://kaylousberg.itch.io/kaykit-dungeon-pack) by Kay Lousberg ([CC0 models](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)). These parts share a compressed GLB streamed at 128 m. The walkable stair openings, timber shells and basements are built in the browser.
 - The terrain combines leaf litter and forest mud at Blackwood and the four outer camps with dry soil on rural tracks. City streets use cracked asphalt, sidewalks use dirty concrete and village squares use cobblestone.
 - Trees in the Unity export, stumps, rocks, furniture and consumables in the browser version use Kenney's [Nature Kit](https://kenney.nl/assets/nature-kit), [Furniture Kit](https://kenney.nl/assets/furniture-kit) and [Food Kit](https://kenney.nl/assets/food-kit) (CC0). Selected GLBs live in `assets/supplies/`. The food palette is embedded. Furniture and foliage use vertex colors and a muted palette.

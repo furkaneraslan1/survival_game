@@ -1,3 +1,5 @@
+import { treeBark } from './terrain-designs.js';
+import { waterStyles } from './terrain-regions.mjs';
 import * as T from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { crown, ripples, seed, surfaceDesign } from './terrain-designs.js';
@@ -57,19 +59,7 @@ function woodland(i) {
     trunks.push([x, y, z, radius, h * .83, radius, a, light]);
     for (let j = 0; j < 3; j++) planes[k % 2].push([x, y, z, w, h, 1, a + j * Math.PI / 3, light]);
   }
-  const strip = document.createElement('canvas');
-  strip.width = 128;
-  strip.height = 512;
-  const ctx = strip.getContext('2d');
-  ctx.fillStyle = ['#544135', '#d8d3b9', '#483a34'][i];
-  ctx.fillRect(0, 0, 128, 512);
-  for (let j = 0; j < 2800; j++) {
-    ctx.fillStyle = random() > .4 ? '#241a1770' : '#dbc2943a';
-    const scar = i === 1 && j % 14 === 0;
-    ctx.fillRect(random() * 128, random() * 512, scar ? random() * 24 : 1.2, scar ? 2 : random() * 13);
-  }
-  const map = new T.CanvasTexture(strip);
-  map.colorSpace = T.SRGBColorSpace;
+  const map = treeBark(i);
   const bark = new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: .035 });
   scatter(trees, new T.CylinderGeometry(.2, 1, 1, 8).translate(0, .5, 0), bark, trunks);
   planes.forEach((set, j) => {
@@ -141,9 +131,9 @@ export function createLandscapeStudy() {
   function apply([w, f, s, r]) {
     const uniforms = water.material.uniforms;
     uniforms.normalSampler.value = cache[0][w] ??= ripples(w);
-    uniforms.waterColor.value.setHex([0x238e80, 0x2d698c, 0x65502c][w]);
-    uniforms.distortionScale.value = [1.6, 3.4, .85][w];
-    uniforms.size.value = [7, 11, 5][w];
+    uniforms.waterColor.value.setHex(waterStyles[w].color);
+    uniforms.distortionScale.value = waterStyles[w].distortion;
+    uniforms.size.value = waterStyles[w].size;
     if (current) current.visible = false;
     if (!cache[1][f]) scene.add(cache[1][f] = woodland(f));
     current = cache[1][f];

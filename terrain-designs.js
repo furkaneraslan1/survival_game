@@ -159,6 +159,8 @@ export function crown(i, variant) {
       }
     }
   } else {
+    // The centre line also carries the trunk on the distant single-card LOD.
+    line(256, 768, 256, 245, i === 1 ? 13 : 16, i === 1 ? '#a39e8a' : '#483a34');
     function branch(x, y, angle, length, depth) {
       const end = x + Math.sin(angle) * length, top = y - Math.cos(angle) * length;
       line(x, y, end, top, depth * 1.6 + 1, '#3d3024');
@@ -171,4 +173,22 @@ export function crown(i, variant) {
     }
   }
   return texture(ctx);
+}
+
+export function treeBark(i) {
+  const random = seed(737 + i);
+  const strip = document.createElement('canvas');
+  strip.width = 128;
+  strip.height = 512;
+  const ctx = strip.getContext('2d');
+  ctx.fillStyle = ['#544135', '#d8d3b9', '#483a34'][i];
+  ctx.fillRect(0, 0, 128, 512);
+  for (let j = 0; j < 2800; j++) {
+    ctx.fillStyle = random() > .4 ? '#241a1770' : '#dbc2943a';
+    const scar = i === 1 && j % 14 === 0;
+    ctx.fillRect(random() * 128, random() * 512, scar ? random() * 24 : 1.2, scar ? 2 : random() * 13);
+  }
+  const map = new T.CanvasTexture(strip);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
 }

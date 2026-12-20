@@ -1,3 +1,5 @@
+import { waterStyle } from './terrain-regions.mjs';
+import { regionTexture } from './region-textures.js';
 import * as THREE from 'three';
 
 const start = 137, end = 363;
@@ -74,13 +76,20 @@ export function drawCreek(ctx, project = x => x) {
 
 // The banks intersect the water mesh. Two scrolling normal samples give the
 // current a changing sky reflection without a second scene render.
-export function addCreek(scene, normalMap) {
+export function addCreek(scene) {
+  const reaches = [0, 1, 2].map(waterStyle);
   const clock = { value: 0 };
   const rings = Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -10));
   const surface = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: true,
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      rings: { value: rings }, flowTime: clock, waves: { value: normalMap } },
+      rings: { value: rings }, flowTime: clock,
+      low: { value: regionTexture(reaches[0].code) },
+      middle: { value: regionTexture(reaches[1].code) },
+      high: { value: regionTexture(reaches[2].code) },
+      tint: { value: reaches.map(style => new THREE.Color(style.color)) },
+      waveScale: { value: new THREE.Vector3(...reaches.map(style => style.size / 7)) },
+      strength: { value: new THREE.Vector3(...reaches.map(style => style.distortion / 1.6)) } },
     vertexShader: `
       varying vec3 point;
       #include <fog_pars_vertex>
@@ -93,7 +102,12 @@ export function addCreek(scene, normalMap) {
     fragmentShader: `
       uniform float flowTime;
       uniform vec3 rings[4];
-      uniform sampler2D waves;
+      uniform sampler2D low, middle, high;
+      uniform vec3 tint[3], waveScale, strength;
+      vec2 waves(sampler2D tex, vec2 uv, vec2 drift) {
+        return texture2D(tex, uv * vec2(.105,.17) + drift * .17).xy
+             + texture2D(tex, uv * vec2(.17,.23) + drift.yx * .08).yx - 1.;
+      }
       varying vec3 point;
       #include <fog_pars_fragment>
       float noise(vec2 p) {
@@ -106,8 +120,19 @@ export function addCreek(scene, normalMap) {
       void main() {
         vec2 uv = point.xz;
         vec2 drift = mix(vec2(.02, -.22), vec2(.32, .01), smoothstep(20.,32.,point.x)) * flowTime;
-        vec2 ripple = texture2D(waves, uv * vec2(.26,.55) + drift).xy
-          + texture2D(waves, uv * vec2(.63,.92) + drift.yx * .32).yx - 1.;
+        // Change reaches at the plunge faces, where foam hides the boundary.
+        vec2 ripple;
+        vec3 waterTint;
+        if (point.x < ${falls[0] + 1.25}) {
+          ripple = waves(low, uv * waveScale.x, drift) * strength.x;
+          waterTint = tint[0];
+        } else if (point.x < ${falls[1] + 1.25}) {
+          ripple = waves(middle, uv * waveScale.y, drift) * strength.y;
+          waterTint = tint[1];
+        } else {
+          ripple = waves(high, uv * waveScale.z, drift) * strength.z;
+          waterTint = tint[2];
+        }
         for (int i = 0; i < 4; i++) {
           float age = flowTime - rings[i].z;
           if (age > 1.) continue;
@@ -120,7 +145,12 @@ export function addCreek(scene, normalMap) {
         vec3 eye = normalize(cameraPosition - point);
         float fresnel = pow(1. - clamp(dot(n, eye), 0., 1.), 3.);
         float sparkle = pow(max(0., dot(reflect(-eye,n),normalize(vec3(.3,.48,-.82)))), 96.);
-        vec3 color = mix(vec3(.032,.17,.15), vec3(.54,.67,.71), fresnel);
+        // Approximate the dark bank below the sky without a reflection pass.
+        float treeline = noise(uv * .29 + ripple * .85);
+        float sky = smoothstep(.28, .86, fresnel + .5 * (treeline - .5) + ripple.y * .27);
+        vec3 reflection = mix(vec3(.043,.083,.055), vec3(.48,.62,.69), sky);
+        vec3 color = mix(waterTint, reflection, .08 + fresnel * .68);
+        color += .05 * ripple.y;
         float dx = min(abs(point.x - ${falls[0]}.), abs(point.x - ${falls[1]}.));
         float face = abs(normalize(cross(dFdx(point), dFdy(point))).x);
         float foam = 0.;
@@ -133,7 +163,7 @@ export function addCreek(scene, normalMap) {
           color = mix(color, vec3(.026,.15,.165), face);
           color = mix(color, vec3(.82,.94,.97), foam);
         }
-        gl_FragColor = vec4(color + sparkle * .54, min(1., .56 + fresnel * .38 + foam + face));
+        gl_FragColor = vec4(color + sparkle * .54, min(1., .77 + fresnel * .18 + foam + face));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -191,7 +221,7 @@ export function addCreek(scene, normalMap) {
   let next = 0;
   return (time, position) => {
     water.visible = position.y > -2 && Math.abs(position.x - 20) < 360 && position.z > start - 350 && position.z < end + 350;
-    river.visible = position.y > -2 && position.x > -300 && Math.abs(position.z - 264) < 370;
+    river.visible = position.y > -2 && position.x > -300 && position.x < source + 350 && Math.abs(position.z - 264) < 370;
     spray.visible = river.visible && falls.some(x => Math.abs(x - position.x) < 86 && Math.abs(riverZ(x) - position.z) < 86);
     clock.value = time;
     const last = rings[(next + rings.length - 1) % rings.length];

@@ -1,3 +1,4 @@
+import { visits } from './terrain-regions.mjs';
 import { appearance } from './infected-kit.js';
 import { workshopVisits, workshopFloor, addWorkshop, addGarages, workshop, garages, bays } from './workshop-site.js';
 import { addFarm, addFarmCellars, updateFarmDetails, farmBasement, farmInside, farmFloor, farmSteps, farmVisits } from './farm-homes.js';
@@ -2034,6 +2035,14 @@ let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
 function placePlayer() {
   const options = new URLSearchParams(location.search);
+  const visit = visits[options.get('region')];
+  if (Array.isArray(visit)) {
+    const [x, z, angle, tilt] = visit;
+    player.position.set(x, elevation(x, z), z);
+    player.rotation.y = yaw = angle;
+    pitch = tilt;
+    return;
+  }
   const code = options.get('site');
   if (code === 'UNI5') {
     player.position.set(farmSite.x, elevation(farmSite.x, farmSite.z - 5), farmSite.z - 5);

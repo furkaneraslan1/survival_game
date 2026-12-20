@@ -1,3 +1,5 @@
+import { forests } from './terrain-regions.mjs';
+import { regionTexture } from './region-textures.js';
 import { fitModel, selectedUrl } from './selected-models.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,8 +9,34 @@ import groveUrl from './assets/blackwood.glb?url';
 import crownsUrl from './assets/blackwood-far.webp?url';
 
 // Dimensions in metres, measured from the five exported EZ-Tree meshes.
-const heights = [12, 16, 10, 11, 13, 12, 10];
-export const trunkRadii = [.29, .31, .23, .16, .29, .25, .32];
+const heights = [12, 16, 10, 11, 13, 12, 10, ...forests.map(f => f.height)];
+export const trunkRadii = [.29, .31, .23, .16, .29, .25, .32, ...forests.map(f => f.radius)];
+
+export const firstRegionalTree = heights.length - forests.length;
+
+function regionalTree({ code, height, radius, spread }) {
+  const root = new THREE.Group();
+  root.name = code;
+  const bark = regionTexture(code.replace('FR', 'bark'));
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * .2, radius, height * .83, 8).translate(0, height * .415, 0),
+    new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: .035 }));
+  const map = regionTexture(code);
+  const card = new THREE.PlaneGeometry(height * spread, height).translate(0, height / 2, 0);
+  const canopy = new THREE.Mesh(
+    mergeGeometries([card, card.clone().rotateY(Math.PI / 3), card.clone().rotateY(-Math.PI / 3)]),
+    new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: .38 }));
+  for (const mesh of [trunk, canopy]) {
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  root.updateMatrixWorld(true);
+  // Keep the trunk visible when switching to a single camera-facing card.
+  const far = new THREE.Mesh(card, new THREE.MeshBasicMaterial({
+    map, alphaTest: .28, name: code,
+  }));
+  return { root, parts: [trunk, canopy], far };
+}
 
 export async function loadGrove() {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -18,7 +46,7 @@ export async function loadGrove() {
   ]);
   map.colorSpace = THREE.SRGBColorSpace;
   const distant = new THREE.MeshBasicMaterial({ map, alphaTest: .21, name: 'grove' });
-  return heights.map((height, i) => {
+  return heights.slice(0, firstRegionalTree).map((height, i) => {
     const root = i < 5 ? scene.getObjectByName('Tree' + i)
       : fitModel(i === 5 ? pine.scene : oak.scene, i === 5 ? height : height / .87);
     root.updateMatrixWorld(true);
@@ -38,7 +66,7 @@ export async function loadGrove() {
     const column = [0, 1, 2, 3, 4, 0, 2][i];
     for (let j = 0; j < uv.count; j++) uv.setX(j, (column + .01 + .98 * uv.getX(j)) / 5);
     return { root, parts, far: new THREE.Mesh(plane, distant) };
-  });
+  }).concat(forests.map(regionalTree));
 }
 
 // Reuse the ash cutout for low plants rather than loading another atlas.

@@ -243,6 +243,31 @@ async function scenario() {
   }
   check(dummy.hp === 2, 'Blade damage once per swing');
   reset();
+  const visitURL = location.href;
+  for (const [code, [x, z]] of Object.entries(visits)) {
+    history.replaceState(null, '', '?region=' + code);
+    placePlayer();
+    const p = player.position;
+    check(p.x === x && p.z === z && Number.isFinite(p.y) && !blocked(x, z, .45) &&
+      !creekDepth(x, z) && !atCliff(x, z), code + ' safe spawn');
+    if (code.startsWith('RD')) {
+      const probe = new THREE.Raycaster(new THREE.Vector3(x, p.y + 2, z), new THREE.Vector3(0, -1, 0));
+      const routes = scene.children.filter(node => node.material?.name === code);
+      const hit = probe.intersectObjects(routes, false)[0];
+      check(hit && hit.point.y >= p.y && hit.object.material.map.name === code, code + ' pavement at spawn');
+    }
+    if (code.startsWith('FR')) {
+      const tree = forest.treesNear(x, z, 40).find(t => grove[t.species].root.name === code);
+      check(tree && blocked(tree.x, tree.z, .35), code + ' solid trunk');
+      check(!forest.cutTree(tree, p) && !forest.cutTree(tree, p) && forest.cutTree(tree, p), code + ' fell after three hits');
+      forest.advanceFelling(3);
+      check(!blocked(tree.x, tree.z, .35) && !forest.cutTree(tree, p), code + ' cleared once');
+      forest.resetTrees();
+      check(!tree.hits && blocked(tree.x, tree.z, .35), code + ' restores on reset');
+    }
+  }
+  history.replaceState(null, '', visitURL);
+  reset();
   check(worldLimit === 1800 && towns.length === 15, 'Expanded world boundary');
   for (const town of towns.filter(t => Math.abs(t.x) > 700)) {
     const stop = bicycles.find(b => b.root.position.distanceTo(new THREE.Vector3(town.x, 0, town.z)) < 10);
@@ -565,6 +590,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' && /WebGL|Shader Error|GL_INVALID/.test(message.text())) errors.push(message.text());
+  });
+  page.on('response', response => {
+    if (response.url().includes('/assets/regions/') && !response.ok()) errors.push(response.url());
+  });
   await page.route('**/main.js*', async route => {
     const response = await route.fetch();
     const body = await response.text() +
@@ -708,6 +739,7 @@ try {
     await variants.nth(group % 3).click();
   }
   await variants.nth(2).click();
+  assert.equal(await page.locator('#visit').getAttribute('href'), './?region=RD03');
   await page.click('#wide');
   assert.equal(await page.locator('h1').innerText(), 'River valley');
   await page.reload();

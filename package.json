@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "npm run test:build",
+    "test": "npm run test:unit && npm run test:build",
+    "test:unit": "node --test scripts/terrain.test.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "test:build": "node scripts/test-building.mjs"

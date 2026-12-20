@@ -1,3 +1,5 @@
+import { forestZone, soilBlend, roadCode } from './terrain-regions.mjs';
+import { regionTexture } from './region-textures.js';
 import { workshop, garages } from './workshop-site.js';
 import { planFarms, cellars, farmSteps } from './farm-homes.js';
 import { addCreek, atCliff, creekDepth, creekWidth, creekX, falls, ledges, nearFalls, riverTerrain, riverZ } from './creek.js';
@@ -7,7 +9,7 @@ import { nearOutpost } from './selected-models.js';
 import { nearShelter, shelters, stairwell } from './shelters.js';
 import meadowUrl from './assets/meadow.webp?url';
 import normalUrl from './assets/soil-normal.webp?url';
-import { nearbyGrove, groundCover, trunkRadii } from './woodland.js';
+import { firstRegionalTree, nearbyGrove, groundCover, trunkRadii } from './woodland.js';
 import * as THREE from 'three';
 
 export const worldLimit = 1800;
@@ -73,7 +75,7 @@ function sampleRoute(from, to, path) {
   return Array.from({ length: steps + 1 }, (_, i) => path(THREE.MathUtils.lerp(from, to, i / steps)));
 }
 
-export const roads = [{ width: roadWidth, points: sampleRoute(-108, 1580, z => [roadCenter(z), z]) }];
+export const roads = [{ highway: true, width: roadWidth, points: sampleRoute(-108, 1580, z => [roadCenter(z), z]) }];
 for (const side of [-1, 1]) {
   roads.push({ width: 4.4, points: sampleRoute(-52, 52, z => [districtCenter(side, z), z]) });
   for (const z of [-48, side < 0 ? 4 : 2, 48]) {
@@ -83,9 +85,9 @@ for (const side of [-1, 1]) {
     ]) });
   }
 }
-roads.push({ width: 8, points: sampleRoute(-108, city.z + 96, z =>
+roads.push({ highway: true, width: 8, points: sampleRoute(-108, city.z + 96, z =>
   [roadCenter(-108) * (z - city.z - 96) / 66, z]) });
-roads.push({ width: 7, points: sampleRoute(-1580, city.z - city.halfDepth, z =>
+roads.push({ highway: true, width: 7, points: sampleRoute(-1580, city.z - city.halfDepth, z =>
   [roadCenter(z) * THREE.MathUtils.smoothstep(city.z - city.halfDepth - z, 0, 38), z]) });
 for (let x = -city.halfWidth; x <= city.halfWidth; x += city.block) {
   roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfDepth - 4, city.halfDepth + 4, d => [x, city.z + d]) });
@@ -277,16 +279,7 @@ export function addLandscape(scene, assets, templates) {
   let roadSurface;
   if (templates) {
     const loader = new THREE.TextureLoader();
-    function groundTexture(code) {
-      const map = loader.load('./catalog/world/' + code + '.webp');
-      map.wrapS = map.wrapT = THREE.RepeatWrapping;
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
-      return map;
-    }
-    const litter = groundTexture('SO03');
-    const mud = groundTexture('SO04');
-    const soil = groundTexture('SO05');
+    const soils = ['SO01', 'SO02', 'SO03'].map(regionTexture);
     grass.map = loader.load(meadowUrl);
     grass.normalMap = loader.load(normalUrl);
     grass.normalScale.set(.46, .46);
@@ -296,33 +289,31 @@ export function addLandscape(scene, assets, templates) {
       map.repeat.set(30, 30);
       map.anisotropy = 4;
     }
-    updateCreek = addCreek(scene, grass.normalMap);
-    const roadNormal = grass.normalMap.clone();
-    roadNormal.repeat.set(1, 1);
-    roadSurface = new THREE.MeshStandardMaterial({
-      map: soil, normalMap: roadNormal, normalScale: new THREE.Vector2(.58, .58), roughness: .98,
-    });
+    updateCreek = addCreek(scene);
+    roadSurface = new Map(['RD01', 'RD02', 'RD03'].map(code => {
+      const map = regionTexture(code);
+      const material = new THREE.MeshStandardMaterial({
+        name: code, map, bumpMap: map, bumpScale: .022, roughness: .94,
+      });
+      return [code, material];
+    }));
     grass.onBeforeCompile = shader => {
-      shader.uniforms.soil = { value: soil };
-      shader.uniforms.mud = { value: mud };
-      shader.uniforms.forestFloor = { value: litter };
-      shader.vertexShader = 'attribute float grove; varying float canopy; varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\n terrainXZ = position.xz; canopy = grove;');
-      shader.fragmentShader = 'varying vec2 terrainXZ; varying float canopy; uniform sampler2D forestFloor, soil, mud;\n' +
+      shader.uniforms.moss = { value: soils[0] };
+      shader.uniforms.clay = { value: soils[1] };
+      shader.uniforms.litter = { value: soils[2] };
+      shader.vertexShader = 'attribute vec3 biome; varying vec3 blend; varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n terrainXZ = position.xz; blend = biome;');
+      shader.fragmentShader = 'varying vec3 blend; varying vec2 terrainXZ; uniform sampler2D moss, clay, litter;\n' +
         shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-          vec2 p = terrainXZ - vec2(0., 237.);
-          float edge = length(p / vec2(144., 105.)) + .06 * sin(p.x * .14) * cos(p.y * .13);
-          float forest = max(canopy, 1. - smoothstep(.73, 1.12, edge));
-          vec3 litter = texture2D(forestFloor, terrainXZ * .19).rgb;
+          vec2 p = terrainXZ;
           float patches = sin(p.x * .36 + sin(p.y * .5)) + cos(p.y * .42 - p.x * .21);
-          float dirt = smoothstep(-.6, 1.55, patches + .35 * forest);
-          float wet = smoothstep(-.45, .7, sin(p.x * .07) + cos(p.y * .13));
-          vec3 floorColor = mix(litter, texture2D(mud, terrainXZ * .23).rgb * 1.55, wet);
-          vec3 base = mix(diffuseColor.rgb * 1.85, floorColor * 1.65, forest * .94);
-          vec3 rock = texture2D(soil, vMapUv).rgb;
-          diffuseColor.rgb = mix(base, rock * 1.55, (.12 + dirt * .72) * (1. - forest * .78));
-          float cliff = 1. - smoothstep(.45, .8, abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y));
-          diffuseColor.rgb = mix(diffuseColor.rgb, rock * vec3(.56,.6,.62), cliff);`);
+          float dirt = smoothstep(-1.45, 1.55, patches);
+          vec3 earth = texture2D(moss, p * .25).rgb * blend.x
+            + texture2D(clay, p * .23).rgb * blend.y
+            + texture2D(litter, p * .26).rgb * blend.z;
+          float slope = abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y);
+          float exposed = max(.54 + .42 * dirt, max(.86 * blend.z, 1. - smoothstep(.45,.8,slope)));
+          diffuseColor.rgb = mix(diffuseColor.rgb * 1.65, earth, exposed);`);
     };
   }
   const shade = new THREE.Color();
@@ -338,15 +329,17 @@ export function addLandscape(scene, assets, templates) {
     land.translate((col + .5) * 150, 0, (row + .5) * 150);
     const { position, normal } = land.attributes;
     const colors = [];
-    const grove = new THREE.BufferAttribute(new Float32Array(position.count), 1);
-    land.setAttribute('grove', grove);
+    const biome = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3);
+    land.setAttribute('biome', biome);
     const camps = forestCamps.filter(([x, z]) => Math.abs(x - (col + .5) * 150) < 220 &&
       Math.abs(z - (row + .5) * 150) < 220);
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), z = position.getZ(i);
+      let grove = 0;
       for (const [cx, cz] of camps) {
-        grove.setX(i, 1 - THREE.MathUtils.smoothstep(Math.hypot(x - cx, z - cz), 85, 140));
+        grove = Math.max(grove, 1 - THREE.MathUtils.smoothstep(Math.hypot(x - cx, z - cz), 85, 140));
       }
+      biome.setXYZ(i, ...soilBlend(x, z, grove));
       position.setY(i, elevation(x, z));
       normal.setXYZ(i, elevation(x - 1, z) - elevation(x + 1, z), 2,
         elevation(x, z - 1) - elevation(x, z + 1));
@@ -405,7 +398,10 @@ export function addLandscape(scene, assets, templates) {
     // Cull distant stretches as a unit without breaking UVs at tile borders.
     const tiles = new Map();
     for (const [roadIndex, { points, width }] of roads.entries()) {
-      if (roads[roadIndex].urban) continue;
+      const code = roadCode(roads[roadIndex]);
+      if (!code) continue;
+      const top = material instanceof Map;
+      const pavement = top ? material.get(code) : material;
       let length = 0, previous;
       for (let i = 0; i < points.length; i++) {
         const [x, z] = points[i];
@@ -414,8 +410,8 @@ export function addLandscape(scene, assets, templates) {
         const size = Math.hypot(dx, dz);
         const half = width / 2 + extraWidth;
         if (i) length += Math.hypot(x - before[0], z - before[1]);
-        const key = Math.floor(x / 256) * 100 + Math.floor(z / 256);
-        if (!tiles.has(key)) tiles.set(key, { vertices: [], uv: [], faces: [] });
+        const key = (top ? code : 'base') + ':' + (Math.floor(x / 256) * 100 + Math.floor(z / 256));
+        if (!tiles.has(key)) tiles.set(key, { vertices: [], uv: [], faces: [], pavement });
         const tile = tiles.get(key);
         const { vertices, uv, faces } = tile;
         if (previous && previous !== tile) {
@@ -428,18 +424,19 @@ export function addLandscape(scene, assets, templates) {
           const edgeX = x + side * dz / size * half;
           const edgeZ = z - side * dx / size * half;
           vertices.push(edgeX, elevation(edgeX, edgeZ) + height + (roadIndex % 10) * .002, edgeZ);
-          uv.push(side === -1 ? 0 : width / 2, length / 2);
+          // A single road pattern spans the carriageway, including its centre line.
+          uv.push(side === -1 ? 0 : top ? 1 : width / 2, length / (top ? width : 2));
         }
         if (i) faces.push(index - 2, index, index - 1, index - 1, index, index + 1);
       }
     }
-    for (const { vertices, uv, faces } of tiles.values()) {
+    for (const { vertices, uv, faces, pavement } of tiles.values()) {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
       geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geometry.setIndex(faces);
       geometry.computeVertexNormals();
-      const mesh = new THREE.Mesh(geometry, material);
+      const mesh = new THREE.Mesh(geometry, pavement);
       mesh.receiveShadow = true;
       scene.add(mesh);
     }
@@ -529,6 +526,8 @@ export function addLandscape(scene, assets, templates) {
     tree.kind = kind;
     tree.species = kind === 2 ? 2 + (i % 3) : kind;
     if (templates && i % 4 === 0) tree.species = kind === 2 ? 6 : 5;
+    const zone = forestZone(x, z);
+    if (templates && zone >= 0) tree.species = firstRegionalTree + zone;
     tree.radius = size * trunkRadii[tree.species];
     if (!regions.has(region)) regions.set(region, []);
     regions.get(region).push(tree);
