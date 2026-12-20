@@ -1,6 +1,6 @@
 # Last Watch · Survival Game
 
-Last Watch (Son Nöbet) is a third-person zombie survival game set across a 1,400 m × 1,400 m region with North City, Blackwood forest, Old Village and seven outlying settlements. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
+Last Watch (Son Nöbet) is a third-person zombie survival game set across a 2,400 m × 2,400 m region with North City, Blackwood forest, Old Village and eleven outlying settlements. The browser prototype uses Three.js and Vite. You can choose English or Turkish on the title screen.
 
 ## Run locally
 
@@ -14,6 +14,10 @@ Open [localhost:5173](http://127.0.0.1:5173/). To create a production build in `
 Run `npm test` to check construction in a headless browser. The test starts a temporary Vite server and uses installed Edge on Windows or Chrome elsewhere. Set `BROWSER_PATH` to use another Chromium executable.
 
 ## Current world
+
+Follow the perimeter roads to [Cedar Vale](http://127.0.0.1:5173/?village=cedar), [Eastwatch](http://127.0.0.1:5173/?village=eastwatch), [Willow Bend](http://127.0.0.1:5173/?village=willow) and [Red Hill](http://127.0.0.1:5173/?village=redhill). Four forest clearings between the new roads provide level building sites.
+
+The [world and tools catalog](http://127.0.0.1:5173/secim.html?collection=world) contains candidates only. Each card links to the creator and source. The [catalog manifest](public/catalog/world/index.json) lists individual licenses and credits for Sketchfab previews and [Poly Haven](https://polyhaven.com/license) CC0 color maps. Catalog previews are compressed for the web and load separately from the game.
 
 Browse the [136 map picks](http://127.0.0.1:5173/koleksiyon.html?group=current). The list includes component parts, motions and references. The browser keeps the UNI4 village layout without stacking the Unity export on top of the playable scene. The player rig, jump transitions, surfaces, doors, fixtures and inventory icons support the selected models.
 
@@ -51,7 +55,7 @@ Compare [farmhouses, barns, ruins, ground floors and basements](http://127.0.0.1
 
 ### Village homes and cellars
 
-Each of the seven outlying villages has six homes drawn from F1–F5 and a [derelict hall](http://127.0.0.1:5173/?site=G8). The new entrances stay open. Walk straight in and use **E** at a chest.
+Each of the eleven outlying villages has six homes drawn from F1–F5 and a [derelict hall](http://127.0.0.1:5173/?site=G8). The new entrances stay open. Walk straight in and use **E** at a chest.
 
 - Climb the indoor stairs in [F1](http://127.0.0.1:5173/?site=F1) to the G7 study. [F5](http://127.0.0.1:5173/?site=F5) has an outside staircase.
 - Visit the [porch house](http://127.0.0.1:5173/?site=F2), [log home](http://127.0.0.1:5173/?site=F3) or [cabin](http://127.0.0.1:5173/?site=F4).

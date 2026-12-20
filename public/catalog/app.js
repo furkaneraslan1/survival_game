@@ -3,12 +3,23 @@ const { models, categories, project: defaults } = await fetch('./catalog/models.
 const storageKey = 'last-watch.catalog.v1';
 const accessKeys = ['', 'tested', 'enterable', 'interior', 'door', 'scene', 'entrance', 'unknown'];
 const params = new URL(location.href);
-const farm = params.searchParams.get('collection') === 'farm';
+const collection = params.searchParams.get('collection');
+const world = collection === 'world';
+const farm = collection === 'farm';
+const scoped = farm || world;
+const expansion = await fetch('./catalog/world/index.json').then(response => response.json());
+Object.assign(categories, expansion.groups);
+models.push(...expansion.models.map(model => ({ ...model, collection: 'world' })));
+const groupOf = model => model.group || model.code[0];
+const sourceName = m => m.texture ? 'Poly Haven' : 'Sketchfab';
 const statuses = ['', 'project', 'active', 'ready', 'pending', 'unpicked'];
 let status = statuses.slice(2).find(k => k === params.searchParams.get('project')) ?? (params.searchParams.has('project') ? 'project' : '');
-if (farm) status = '';
+if (scoped) status = '';
 let access = accessKeys.find(key => key === params.searchParams.get('access')) || '';
 const dictionary = {
+  world: ['Yeni dünya ve aletler', 'World & tools'],
+  worldHelp: ['Karakol, iç mekân, ekipman ve zemin seç. Bina girişleri henüz oyunda test edilmedi. Kartlara not ekleyebilir, seçimlerini “Kodları kopyala” ile paylaşabilirsin.', 'Pick a station, interiors, gear and terrain. Entrances have yet to be tested in game. Add notes and share your picks with Copy codes.'],
+  texture: ['Zemin dokusu · 1K renk önizlemesi', 'Surface texture · 1K color preview'],
   animationsPage: ['Animasyonlar ↗', 'Animations ↗'],
   used: ['Kullanılan modeller ↗', 'Used assets ↗'],
   entrance: ['Yalnızca giriş', 'Entrance only'],
@@ -50,8 +61,8 @@ const dictionary = {
   select: ['Seç', 'Select'], remove: ['Seçimden çıkar', 'Deselect'], close: ['Kapat', 'Close'],
   detail: ['İncele', 'Inspect'], selected: ['model seçildi', 'selected'],
   copied: ['Seçimlerin kopyalandı. Sohbete yapıştırabilirsin.', 'Copied. Paste your choices in the chat.'],
-  notes: ['Önizlemeler Sketchfab tasarımcılarına aittir. Beğeni ve indirme sayıları arşive eklenme anına aittir. Seçimler bu tarayıcıya kaydedilir. Oyuna eklenmesi için kodları sohbete gönder.',
-    'Previews belong to their Sketchfab creators. Likes and downloads are snapshots. Picks stay in this browser. Send your codes in chat to request integration.'],
+  notes: ['Önizlemeler Sketchfab ve Poly Haven sanatçılarına aittir. Beğeni ve indirme sayıları arşive eklenme anına aittir. Seçimler bu tarayıcıya kaydedilir. Oyuna eklenmesi için kodları sohbete gönder.',
+    'Previews belong to their Sketchfab and Poly Haven creators. Likes and downloads are snapshots. Picks stay in this browser. Send your codes in chat to request integration.'],
   local: ['Tarayıcı kayıt yapamadı. Ayrılmadan önce listeyi indir.', 'Storage unavailable. Export your list before leaving.'],
   own: ['Eklediklerim', 'My links'], preview: ['3B görüntüle', 'View in 3D'],
   linkHelp: ['Ücretsiz ve CC BY 4.0 lisanslı bir Sketchfab modelinin bağlantısını yapıştır. Modelin önizlemesi listene eklenir.', 'Paste a free CC BY 4.0 Sketchfab model link to add its preview to the library.'],
@@ -73,7 +84,7 @@ const number = n => n.toLocaleString(language ? 'en-US' : 'tr-TR');
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
 const extra = Array.isArray(state.extra) ? state.extra : [];
 const byCode = new Map([...models, ...extra].map(m => [m.code, m]));
-const inCollection = m => !farm || m.collection === 'farm';
+const inCollection = m => !scoped || m.collection === collection;
 const pickCodes = () => [...selected].filter(c => inCollection(byCode.get(c)));
 const selected = new Set((Array.isArray(state.codes) ? state.codes : defaults).filter(c => byCode.has(c)));
 let category = Object.keys(categories).find(key => key === params.searchParams.get('category')) || '';
@@ -139,6 +150,7 @@ const icons = {
 function stats(m) {
   const meta = el('div', 'meta');
   for (const [key, val] of [['likes', m.likes], ['downloads', m.downloads], ['triangles', m.faces]]) {
+    if (val == null) continue;
     const span = el('span', '');
     span.title = text(key);
     span.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + icons[key] + '"/></svg>';
@@ -157,12 +169,13 @@ function card(m) {
   const body = el('div', 'caption');
   const title = button(m.title, () => detail(m));
   title.title = m.title;
-  body.append(title, link(m.url, m.author + ' · Sketchfab ↗', 'byline'), stats(m));
+  body.append(title, link(m.url, m.author + ' · ' + sourceName(m) + ' ↗', 'byline'), stats(m));
   if (m.caption) {
     body.append(el('div', 'suggestion', m.caption[language]));
-    body.append(el('span', 'access', 'GLB ' + (m.size / 1048576).toFixed(1) + ' MB'));
+    if (m.size) body.append(el('span', 'access', 'GLB ' + (m.size / 1048576).toFixed(1) + ' MB'));
     if (m.recommended) cover.append(el('span', 'recommended', text('recommended')));
   }
+  if (m.texture) body.append(el('span', 'access', text('texture')));
   if (m.status) body.append(el('span', 'access ' + m.status, text(m.status)));
   if (m.access) body.append(el('span', 'access ' + m.access, text(m.access)));
   item.append(cover, button('', () => pick(m), 'pick'), body);
@@ -183,8 +196,8 @@ function setAccess(key) {
   history.replaceState(null, '', params);
 }
 function renderAccess(list) {
-  const buttons = accessKeys.filter(key => !farm || !key || list.some(m => m.access === key)).map(key => {
-    const count = list.filter(m => (!category || category === m.code[0]) && (!key || key === m.access)).length;
+  const buttons = accessKeys.filter(key => !scoped || !key || list.some(m => m.access === key)).map(key => {
+    const count = list.filter(m => (!category || category === groupOf(m)) && (!key || key === m.access)).length;
     const btn = button(text(key || 'all'), () => {
       setAccess(key);
       render();
@@ -205,13 +218,13 @@ function render() {
   const query = fold($('query').value.trim());
   let list = pool.filter(m => inCollection(m) && (!mine || selected.has(m.code)) &&
     (!status || unpicked || status === 'project' || status === m.status) && (!animated || m.animations) &&
-    fold([m.code, m.title, m.tag, m.author, ...(m.caption || []), ...categories[m.code[0]]].join(' ')).includes(query));
+    fold([m.code, m.title, m.tag, m.author, ...(m.caption || []), ...categories[groupOf(m)]].join(' ')).includes(query));
   renderAccess(list);
   if (access) list = list.filter(m => m.access === access);
   const tabs = [];
   for (const k of ['', ...Object.keys(categories)]) {
-    const count = k ? list.filter(m => m.code[0] === k).length : list.length;
-    if (farm && k && !models.some(m => inCollection(m) && m.code[0] === k)) continue;
+    const count = k ? list.filter(m => groupOf(m) === k).length : list.length;
+    if (scoped && k && !models.some(m => inCollection(m) && groupOf(m) === k)) continue;
     if (k === 'X' && !extra.length) continue;
     const btn = button(k ? categories[k][language] : text('all'), () => {
       category = k;
@@ -228,9 +241,9 @@ function render() {
   const scroll = $('categories').scrollLeft;
   $('categories').replaceChildren(...tabs);
   $('categories').scrollLeft = scroll;
-  if (category) list = list.filter(m => m.code[0] === category);
-  if (sort !== 'order') list.sort((a,b) => sort === 'light' ? a.faces - b.faces : sort === 'size' ? a.size - b.size : b[sort] - a[sort]);
-  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || status || (farm ? 'farm' : 'all'));
+  if (category) list = list.filter(m => groupOf(m) === category);
+  if (sort !== 'order') list.sort((a,b) => sort === 'light' ? (a.faces ?? Infinity) - (b.faces ?? Infinity) : sort === 'size' ? (a.size ?? Infinity) - (b.size ?? Infinity) : (b[sort] ?? -1) - (a[sort] ?? -1));
+  $('heading').textContent = category ? categories[category][language] : text(mine ? 'mine' : access || status || (scoped ? collection : 'all'));
   $('count').textContent = list.length;
   $('gallery').replaceChildren(...list.map(card));
   $('empty').hidden = !!list.length;
@@ -246,10 +259,12 @@ function translate() {
   $('lang').textContent = language ? 'TR' : 'EN';
   $('query').placeholder = text('search');
   $('query').setAttribute('aria-label', text('search'));
-  $('collection').textContent = text(farm ? 'full' : 'farm');
-  $('collection').href = farm ? './secim.html' : './secim.html?collection=farm';
-  $('farm-help').hidden = !farm;
-  for (const id of ['status', 'animated', 'import']) $(id).hidden = farm;
+  $('collection').textContent = text(scoped ? 'full' : 'farm');
+  $('collection').href = scoped ? './secim.html' : './secim.html?collection=farm';
+  $('farm-help').hidden = !scoped;
+  if (world) $('farm-help').textContent = text('worldHelp');
+  $('world-link').hidden = world;
+  for (const id of ['status', 'animated', 'import']) $(id).hidden = scoped;
   $('status').setAttribute('aria-label', text('status'));
   $('status').replaceChildren(...statuses.map(key => {
     const count = key === 'project' ? defaults.length : models.filter(m => m.status === key).length;
@@ -258,7 +273,7 @@ function translate() {
   }));
   $('sort').setAttribute('aria-label', text('sort'));
   $('close').setAttribute('aria-label', text('close'));
-  $('sort').replaceChildren(...['order','likes','downloads','light', ...(farm ? ['size'] : [])].map(k => new Option(text(k), k)));
+  $('sort').replaceChildren(...['order','likes','downloads','light', ...(scoped ? ['size'] : [])].map(k => new Option(text(k), k)));
   $('sort').value = sort;
   render();
 }
@@ -295,20 +310,21 @@ function detail(m) {
     notes[m.code] = note.value.trim();
     save();
   };
+  preview.hidden = !!m.texture;
   actions.append(toggle, preview, link(m.url, text('open')));
   if (m.visit) actions.append(link('./?' + m.visit, text('visit')));
-  panel.append(el('h3', '', m.code + ' · ' + m.title), link(m.url, m.author + ' · Sketchfab ↗'), ' / ',
-    link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'), stats(m),
-    el('p', '', number(m.faces) + ' ' + text('triangles') + '   ·   ' + text('clips') + ' ' + m.animations +
+  panel.append(el('h3', '', m.code + ' · ' + m.title), link(m.url, m.author + ' · ' + sourceName(m) + ' ↗'), ' / ',
+    m.license === 'CC0' ? link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0') : link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'), stats(m),
+    el('p', '', m.texture ? text('texture') : number(m.faces) + ' ' + text('triangles') + '   ·   ' + text('clips') + ' ' + m.animations +
       (m.size ? '   ·   GLB ' + (m.size / 1048576).toFixed(1) + ' MB' : '')),
-    el('p', '', (m.status ? text(m.status) : text('info')) + (m.faces > 100000 ? ' ' + text('heavy') : '')), note, actions);
+    el('p', '', m.texture ? '' : (m.status ? text(m.status) : text('info')) + (m.faces > 100000 ? ' ' + text('heavy') : '')), note, actions);
   if (m.caption) note.before(el('p', 'suggestion', m.caption[language]));
   if (m.access) note.before(el('strong', 'access ' + m.access, text(m.access)),
     el('p', '', text(m.access + 'Hint') + (m.access === 'tested' ? '' : ' ' + text('untested'))));
   show(viewer, panel);
 }
 function changePage(selection) {
-  if (farm) setAccess('');
+  if (scoped) setAccess('');
   status = '';
   if (params.searchParams.has('project') || params.searchParams.has('category')) {
     params.searchParams.delete('category');
@@ -359,7 +375,7 @@ $('copy').onclick = async () => {
 $('download').onclick = () => {
   const items = pickCodes().map(code => {
     const { title, author, url, faces, animations } = byCode.get(code);
-    return { code, title, author, url, faces, animations, note: notes[code] || '', license: 'CC BY 4.0' };
+    return { code, title, author, url, faces, animations, note: notes[code] || '', license: byCode.get(code).license || 'CC BY 4.0' };
   });
   const href = URL.createObjectURL(new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' }));
   const anchor = el('a', '');

@@ -63,7 +63,7 @@ export function groundCover(templates, grass) {
   return { geometry: mergeGeometries(leaves), material };
 }
 
-export function nearbyGrove(scene, templates, trees) {
+export function nearbyGrove(scene, templates, trees, treesNear) {
   const meshes = [];
   const groups = templates.map(({ parts, far }, i) => {
     const capacity = trees.reduce((n, tree) => n + Number(tree.species === i), 0);
@@ -78,6 +78,9 @@ export function nearbyGrove(scene, templates, trees) {
     }
     return { near: parts.map(batch), far: batch(far) };
   });
+  // Reuse the collision grid. A 40 m buffer covers movement between queries.
+  const center = new THREE.Vector3(Infinity, 0, 0);
+  let nearby = [];
   const previous = new THREE.Vector3(Infinity, 0, 0);
   const matrix = new THREE.Matrix4();
   const rotation = new THREE.Quaternion();
@@ -92,7 +95,11 @@ export function nearbyGrove(scene, templates, trees) {
     }
     previous.copy(position);
     for (const mesh of meshes) mesh.count = 0;
-    for (const tree of trees) {
+    if (center.distanceToSquared(position) >= 40 ** 2) {
+      nearby = treesNear(position.x, position.z, 250);
+      center.copy(position);
+    }
+    for (const tree of nearby) {
       const { x, y, z, species, size, shade } = tree;
       const dx = position.x - x, dz = position.z - z;
       const distanceSq = dx * dx + dz * dz;

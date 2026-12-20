@@ -34,13 +34,14 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.beginPath();
   ctx.rect(margin, margin, size - margin * 2, size - margin * 2);
   ctx.clip();
-  for (let z = -worldLimit; z < worldLimit; z += 8) {
-    for (let x = -worldLimit; x < worldLimit; x += 8) {
+  const step = Math.ceil(4 / scale);
+  for (let z = -worldLimit; z < worldLimit; z += step) {
+    for (let x = -worldLimit; x < worldLimit; x += step) {
       const height = elevation(x, z);
       const slope = elevation(x + 4, z - 4) - height;
       const band = Math.floor((height + 3) / 2.5);
       ctx.fillStyle = `hsl(${87 - band * 2} 16% ${31 + band * 2 + slope * 3}%)`;
-      ctx.fillRect(toMap(x), toMap(z), Math.ceil(8 * scale), Math.ceil(8 * scale));
+      ctx.fillRect(toMap(x), toMap(z), Math.ceil(step * scale), Math.ceil(step * scale));
     }
   }
   ctx.fillStyle = '#17392491';
@@ -57,7 +58,7 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
     (city.halfWidth * 2 + 10) * scale, (city.halfDepth * 2 + 10) * scale);
   ctx.strokeStyle = '#e3ddbc25';
   ctx.lineWidth = 1;
-  const gridStep = worldLimit > 150 ? 50 : 20;
+  const gridStep = 100;
   for (let i = -Math.floor(worldLimit / gridStep) * gridStep; i < worldLimit; i += gridStep) {
     const line = toMap(i);
     ctx.beginPath();
@@ -160,10 +161,15 @@ export function drawMap(canvas, buildings, position, yaw, bicycles = [], trees =
   ctx.fillStyle = '#f0edcf';
   ctx.strokeStyle = '#2c392e';
   ctx.lineWidth = 3;
+  // Keep the central labels clear of the metro, bunker and cellar symbols.
+  const offsets = {
+    pinecross: [-50, 3], eastgate: [46, 4], mill: [-55, 3],
+    homeVillage: [43, -1], woods: [62, 6], southFarm: [0, 19],
+  };
   for (const { id, x, z } of [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }]) {
-    const labelY = toMap(z - (id === city.id ? 109 : id === woods.id ? 103 : id === 'homeVillage' ? 0 : 42));
-    ctx.strokeText(t(id), toMap(x), labelY);
-    ctx.fillText(t(id), toMap(x), labelY);
+    const [dx, dy] = offsets[id] ?? [0, id === city.id ? -33 : -13];
+    ctx.strokeText(t(id), toMap(x) + dx, toMap(z) + dy);
+    ctx.fillText(t(id), toMap(x) + dx, toMap(z) + dy);
   }
   // Offset the label west of the road so it survives a player marker on the hatch.
   const bx = toMap(bunker.x), bz = toMap(bunker.z);

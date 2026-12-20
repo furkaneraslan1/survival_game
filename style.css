@@ -258,3 +258,5 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
   .storage-columns { grid-template-columns: 1fr; }
   .storage-list { max-height: 24vh; }
 }
+
+#start:disabled { opacity: .55; cursor: progress; }

@@ -36,6 +36,13 @@ async function scenario() {
     interact();
     for (let i = 0; i < 45 && doorMotion; i++) advanceDoor(.04);
   }
+  const camps = clearings.filter(([x]) => Math.abs(x) > 600);
+  check(camps.length === 4, 'Four outer forest camps');
+  for (const [x, z] of camps) {
+    stand(x, elevation(x, z), z);
+    place('floor');
+    check(undoBuild(), 'Remove camp floor');
+  }
   stand(10.5, 0, 235.5, -Math.PI / 2);
   reject('stairs');
   const deck = place('floor');
@@ -144,6 +151,12 @@ async function scenario() {
     for (let i = 0; i < count; i++) moveOnGround(p, step);
     check(Math.hypot(p.x-x, p.z-z)<.02 && !airborne, label + ' at ' + p.toArray());
   };
+  check(worldLimit === 1200, 'Expanded world boundary');
+  for (const town of towns.filter(t => Math.abs(t.x) > 700)) {
+    const stop = bicycles.find(b => b.root.position.distanceTo(new THREE.Vector3(town.x, 0, town.z)) < 10);
+    check(stop && !blocked(town.x, town.z + 21, .4, 0), town.id + ' clear spawn and bicycle');
+    check(mapBuildings.some(b => b.cellar && Math.hypot(b.x - town.x, b.z - town.z) < 50), town.id + ' cellar');
+  }
   const farmLots = mapBuildings.filter(b => b.visit);
   check(farmLots.length === 9 + towns.length * 7 + ruinLots.length, 'All village and outlying lots use selected buildings');
   for (const home of farmLots) {
@@ -433,6 +446,21 @@ try {
   assert.deepEqual(errors, []);
   await page.keyboard.press('m');
   await page.locator('#world-map').waitFor({ state: 'visible' });
+  await page.goto(new URL('/secim.html?collection=world', page.url()).href);
+  await page.locator('#PS01').waitFor();
+  const previews = page.locator('#gallery img');
+  assert.equal(await previews.count(), 101);
+  await previews.evaluateAll(images => Promise.all(images.map(image => {
+    image.loading = 'eager';
+    return image.decode();
+  })));
+  for (const id of ['PS02', 'KN01', 'AX01', 'SO01']) await page.locator('#' + id + ' .pick').click();
+  await page.reload();
+  await page.locator('#view').click();
+  assert.equal(await page.locator('#gallery article').count(), 4);
+  await page.locator('#SO01 .cover').click();
+  assert.match(await page.locator('#content').innerText(), /Poly Haven.*CC0/);
+  assert.deepEqual(errors, []);
   console.log(results.length + ' world and building checks passed');
 } finally {
   await browser?.close();

@@ -11,11 +11,12 @@ import floorUrl from './assets/forest-ground.webp?url';
 import { nearbyGrove, groundCover, trunkRadii } from './woodland.js';
 import * as THREE from 'three';
 
-export const worldLimit = 700;
+export const worldLimit = 1200;
 export const city = { id: 'harbor', x: 0, z: -270, block: 32, halfWidth: 160, halfDepth: 96 };
 export const woods = { id: 'woods', x: 0, z: 237 };
 // These sites follow the naturally level strips on either side of the road.
-export const clearings = [[43, 228], [-43, 174], [-43, 310], ...ledges];
+const forestCamps = [[-730, -245], [715, -196], [-675, 250], [755, 220]];
+export const clearings = [[43, 228], [-43, 174], [-43, 310], ...ledges, ...forestCamps];
 function inClearing(x, z) {
   return clearings.some(([cx, cz]) => (x - cx) ** 2 + (z - cz) ** 2 < 13 ** 2);
 }
@@ -33,6 +34,12 @@ export function districtCenter(side, z) {
 }
 
 export const farmSite = { x: 31, z: 66, scale: .72 };
+const outerTowns = [
+  { id: 'cedar', style: 'upland', x: -940, z: -924, connection: -830 },
+  { id: 'eastwatch', style: 'mill', x: 940, z: -854, connection: -944 },
+  { id: 'willow', style: 'orchard', x: -940, z: 863, connection: 945 },
+  { id: 'redhill', style: 'upland', x: 940, z: 926, connection: 825 },
+];
 export const towns = [
   { id: 'pinecross', style: 'upland', x: -149, z: -126, connection: -52 },
   { id: 'eastgate', style: 'orchard', x: 149, z: 132, connection: 91 },
@@ -41,6 +48,7 @@ export const towns = [
   { id: 'haven', style: 'mill', x: 481, z: -523, connection: -556 },
   { id: 'grove', style: 'orchard', x: -455, z: 527, connection: 472 },
   { id: 'quarry', style: 'upland', x: 496, z: 486, connection: 530 },
+  ...outerTowns,
 ];
 export const bikeStops = [
   { x: 6, z: -424, yaw: 0, mountain: true },
@@ -60,7 +68,7 @@ function sampleRoute(from, to, path) {
   return Array.from({ length: steps + 1 }, (_, i) => path(THREE.MathUtils.lerp(from, to, i / steps)));
 }
 
-export const roads = [{ width: roadWidth, points: sampleRoute(-108, 550, z => [roadCenter(z), z]) }];
+export const roads = [{ width: roadWidth, points: sampleRoute(-108, 990, z => [roadCenter(z), z]) }];
 for (const side of [-1, 1]) {
   roads.push({ width: 4.4, points: sampleRoute(-52, 52, z => [districtCenter(side, z), z]) });
   for (const z of [-48, side < 0 ? 4 : 2, 48]) {
@@ -72,7 +80,7 @@ for (const side of [-1, 1]) {
 }
 roads.push({ width: 8, points: sampleRoute(-108, city.z + 96, z =>
   [roadCenter(-108) * (z - city.z - 96) / 66, z]) });
-roads.push({ width: 7, points: sampleRoute(-580, city.z - city.halfDepth, z =>
+roads.push({ width: 7, points: sampleRoute(-990, city.z - city.halfDepth, z =>
   [roadCenter(z) * THREE.MathUtils.smoothstep(city.z - city.halfDepth - z, 0, 38), z]) });
 for (let x = -city.halfWidth; x <= city.halfWidth; x += city.block) {
   roads.push({ urban: true, width: 8, points: sampleRoute(-city.halfDepth - 4, city.halfDepth + 4, d => [x, city.z + d]) });
@@ -88,6 +96,20 @@ roads.push({
   width: 2.35,
   points: farmTrail.getPoints(14).map(({ x, y }) => [x, y]),
 });
+// Link the outer villages along each flank without forcing a return to the city.
+function outerRoadX(side, z) {
+  const t = THREE.MathUtils.smoothstep(z, outerTowns[side].z + 35, outerTowns[side + 2].z - 35);
+  return outerTowns[side].x + 65 * Math.sin(t * Math.PI * 4);
+}
+for (const side of [0, 1]) {
+  roads.push({ width: 5.6, points: sampleRoute(outerTowns[side].z + 35, outerTowns[side + 2].z - 35,
+    z => [outerRoadX(side, z), z]) });
+}
+// Continue the four existing rural main streets out to the perimeter road.
+const links = towns.filter(t => Math.abs(t.x) > 400 && Math.abs(t.x) < 700);
+for (const { x, z } of links) {
+  roads.push({ width: 5, points: sampleRoute(x + Math.sign(x) * 31, outerRoadX(Number(x > 0), z), px => [px, z]) });
+}
 function townRoadZ(town, x) {
   const start = roadCenter(town.connection);
   const outskirts = town.x - Math.sign(town.x) * 34;
@@ -159,7 +181,24 @@ export function elevation(x, z) {
   const main = THREE.MathUtils.smoothstep(Math.abs(x - roadCenter(z)), 28, 85);
   const district = THREE.MathUtils.smoothstep(Math.abs(x - districtCenter(Math.sign(x), z)), 27, 65);
   let grade = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - city.halfWidth, Math.abs(z - city.z) - city.halfDepth), 10, 56);
+  if (Math.abs(x) > 400) {
+    for (const camp of forestCamps) {
+      const distance = Math.max(Math.abs(x - camp[0]), Math.abs(z - camp[1]));
+      grade = Math.min(grade, THREE.MathUtils.smoothstep(distance, 18, 42));
+    }
+    for (const link of links) {
+      if (Math.abs(z - link.z) > 25 || (x - link.x) * Math.sign(link.x) < 0) continue;
+      const beyond = Math.abs(x) - Math.abs(outerRoadX(Number(x > 0), link.z));
+      grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.max(beyond, Math.abs(z - link.z)), 6, 25));
+    }
+  }
+  if (Math.abs(x) > 840) {
+    const side = Number(x > 0);
+    if (z >= outerTowns[side].z && z <= outerTowns[side + 2].z)
+      grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.abs(x - outerRoadX(side, z)), 6, 25));
+  }
   for (const town of towns) {
+    if (Math.abs(z - town.z) > 145) continue;
     grade = Math.min(grade, THREE.MathUtils.smoothstep(Math.max(Math.abs(x - town.x), Math.abs(z - town.z)), 44, 62));
     if ((x - roadCenter(town.connection)) * Math.sign(town.x) > -5 &&
         (x - town.x) * Math.sign(town.x) < 7) {
@@ -308,7 +347,7 @@ export function addLandscape(scene, assets, templates) {
     scene.add(ground);
     return ground;
   }
-  const extent = Math.ceil(worldLimit / 150);
+  const extent = Math.ceil(worldLimit / 150) + 1;
   function streamTerrain(position) {
     const keep = new Set();
     for (let row = -extent; row < extent; row++) for (let col = -extent; col < extent; col++) {
@@ -390,7 +429,7 @@ export function addLandscape(scene, assets, templates) {
   const treeCells = new Map();
   const cellSize = 12;
   const cutTrees = new Set();
-  const treeCount = 5810;
+  const treeCount = 13300;
   const random = (() => {
     let seed = 827;
     return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -411,9 +450,14 @@ export function addLandscape(scene, assets, templates) {
         const radius = Math.sqrt(random()) * (1 + .13 * Math.sin(5 * theta) + .08 * Math.cos(9 * theta));
         x = woods.x + radius * Math.cos(theta) * 144;
         z = woods.z + radius * Math.sin(theta) * 105;
-      } else if (i >= 5500) {
+      } else if (i >= 5500 && i < 5810) {
         x = 107 + random() * 271;
         z = riverZ(x) + (random() - .5) * 112;
+      } else if (i >= 11300) {
+        const [cx, cz] = forestCamps[i % forestCamps.length];
+        const angle = random() * Math.PI * 2, radius = 15 + Math.sqrt(random()) * 115;
+        x = cx + Math.cos(angle) * radius;
+        z = cz + Math.sin(angle) * radius;
       } else if (i >= 2400) {
         const border = 365 + random() * (worldLimit - 375);
         const along = (random() - .5) * (worldLimit - 10) * 2;
@@ -569,7 +613,7 @@ export function addLandscape(scene, assets, templates) {
     return found;
   }
   const trees = [...regions.values()].flat();
-  const refresh = templates && nearbyGrove(scene, templates, trees);
+  const refresh = templates && nearbyGrove(scene, templates, trees, treesNear);
   let dirty = true;
   const falling = [];
   const cleared = new Map();
@@ -665,7 +709,9 @@ export function addLandscape(scene, assets, templates) {
       if (tree) mesh.castShadow = distanceSq < (55 + mesh.boundingSphere.radius) ** 2;
     }
   }
-  return { updateCreek, trees, treesNear, cutTree, advanceFelling, clearPlot, resetTrees, updateDetail };
+  const nearRoad = (x, z, margin) => roadCells.get(cellKey(x, z))?.some(
+    ({ px, pz, half }) => Math.hypot(px - x, pz - z) < half + margin);
+  return { updateCreek, trees, treesNear, nearRoad, cutTree, advanceFelling, clearPlot, resetTrees, updateDetail };
 }
 
 function addFieldRows(scene) {

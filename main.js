@@ -1773,8 +1773,7 @@ function buildSite(type) {
     Math.abs(cz - s.z + 5) < 5 + margin);
   const villageHouse = mapBuildings.some(h => !h.built && Math.abs(h.x - cx) < h.width / 2 + margin &&
     Math.abs(h.z - cz) < h.depth / 2 + margin);
-  const road = roads.some(({ width, points }) =>
-    points.some(([rx, rz]) => Math.hypot(rx - cx, rz - cz) < width / 2 + margin));
+  const road = forest.nearRoad(cx, cz, margin);
   const tree = forest.treesNear(cx, cz, (margin + .42) * Math.SQRT2).some(tree =>
     tree.hits < 3 && Math.abs(tree.x - cx) < margin + tree.radius && Math.abs(tree.z - cz) < margin + tree.radius);
   const storage = type === 'storage';
@@ -2190,7 +2189,9 @@ function reset() {
   updateHealth();
   scoreEl.textContent = score; waveEl.textContent = wave;
 }
-document.querySelector('#start').addEventListener('click', () => {
+const startButton = document.querySelector('#start');
+startButton.disabled = false;
+startButton.addEventListener('click', () => {
   if (health <= 0) reset();
   resumeGame();
 });

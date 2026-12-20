@@ -43,7 +43,7 @@ export function planFarms(towns, lots) {
       if (slot === 5) {
         const x = Math.round((lot.x - 1.25) / 2.5) * 2.5 + 1.25;
         const z = Math.round((town.z + 19) / 2.5) * 2.5;
-        cellars.push({ x, z, room: ['U1', 'U2', 'U6', 'U8', 'U10', 'U1', 'U2'][i],
+        cellars.push({ x, z, room: ['U1', 'U2', 'U6', 'U8', 'U10'][i % 5],
           entrance: i % 2 ? 'U5' : 'U4', farm: true });
       }
     }

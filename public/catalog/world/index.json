@@ -1,0 +1,1642 @@
+{
+  "groups": {
+    "PS": [
+      "Karakollar",
+      "Police stations"
+    ],
+    "PD": [
+      "Karakol içi ve çevresi",
+      "Station interiors & props"
+    ],
+    "KN": [
+      "Bıçaklar",
+      "Knives"
+    ],
+    "AX": [
+      "Baltalar",
+      "Axes"
+    ],
+    "TL": [
+      "El aletleri",
+      "Hand tools"
+    ],
+    "EQ": [
+      "Ekipman",
+      "Equipment"
+    ],
+    "SO": [
+      "Toprak ve çimen",
+      "Soil & grass"
+    ],
+    "RD": [
+      "Yollar ve taşlar",
+      "Roads & stones"
+    ]
+  },
+  "models": [
+    {
+      "group": "PS",
+      "code": "PS01",
+      "title": "Police Station",
+      "caption": [
+        "Şehir karakolu",
+        "Urban police station"
+      ],
+      "author": "A9908244",
+      "url": "https://sketchfab.com/3d-models/none-2f84021d692f4b10931b66ccdbc8cdaf",
+      "faces": 51855,
+      "likes": 49,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS01.webp",
+      "size": 73265656,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS02",
+      "title": "City Police Station",
+      "caption": [
+        "Şehir karakolu",
+        "Urban police station"
+      ],
+      "author": "katszemla",
+      "url": "https://sketchfab.com/3d-models/none-f6ba27f0426c4eefabce32d17e87fd35",
+      "faces": 2408,
+      "likes": 164,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS02.webp",
+      "size": 267388,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS03",
+      "title": "Police station / police department",
+      "caption": [
+        "Bölge karakolu",
+        "District station"
+      ],
+      "author": "pixelvoxeltrulala",
+      "url": "https://sketchfab.com/3d-models/none-73ed6b0df6ec49dc92c0e681d2ddbec8",
+      "faces": 7446,
+      "likes": 9,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS03.webp",
+      "size": 439556,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS04",
+      "title": "Valleywind Police Station",
+      "caption": [
+        "Bölge karakolu",
+        "District station"
+      ],
+      "author": "Kira Khaos",
+      "url": "https://sketchfab.com/3d-models/none-f097e02ade594b85be7b9df8a3eaee17",
+      "faces": 9688,
+      "likes": 3,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS04.webp",
+      "size": 13220108,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS05",
+      "title": "Police station 3D Building",
+      "caption": [
+        "Bölge karakolu",
+        "District station"
+      ],
+      "author": "Sba Stuff",
+      "url": "https://sketchfab.com/3d-models/none-2838c7025c984d3b9934a13dfa9813b7",
+      "faces": 528,
+      "likes": 1,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS05.webp",
+      "size": 1187012,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS06",
+      "title": "Stylized police station lowpoly",
+      "caption": [
+        "Bölge karakolu",
+        "District station"
+      ],
+      "author": "kartr",
+      "url": "https://sketchfab.com/3d-models/none-92a79af1e546478abc67b07f59ded957",
+      "faces": 9102,
+      "likes": 26,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS06.webp",
+      "size": 522804,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS07",
+      "title": "Low poly police station",
+      "caption": [
+        "Bölge karakolu",
+        "District station"
+      ],
+      "author": "randomModelsMan",
+      "url": "https://sketchfab.com/3d-models/none-d7d5e7fd04c64d1ea0b50d50901146d7",
+      "faces": 77718,
+      "likes": 2,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS07.webp",
+      "size": 5876608,
+      "access": "unknown"
+    },
+    {
+      "group": "PS",
+      "code": "PS08",
+      "title": "Police station interior",
+      "caption": [
+        "İç mekân • dış cephe yok",
+        "Interior only"
+      ],
+      "author": "Ford mondeo",
+      "url": "https://sketchfab.com/3d-models/none-52be46c5ce264aa3af6aa6c3505c22b2",
+      "faces": 53396,
+      "likes": 27,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PS08.webp",
+      "size": 2896120,
+      "access": "interior"
+    },
+    {
+      "group": "PD",
+      "code": "PD01",
+      "title": "Police Offices",
+      "caption": [
+        "Karakol ek binası",
+        "Police annex"
+      ],
+      "author": "A9908244",
+      "url": "https://sketchfab.com/3d-models/none-277d8395c81d41088e400a179cc952f2",
+      "faces": 83548,
+      "likes": 60,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD01.webp",
+      "size": 79921260,
+      "access": "unknown"
+    },
+    {
+      "group": "PD",
+      "code": "PD02",
+      "title": "Interrogation Room",
+      "caption": [
+        "Sorgu odası",
+        "Interrogation room"
+      ],
+      "author": "Raystorms",
+      "url": "https://sketchfab.com/3d-models/none-2dd23f53a90f45088a4521bdfb150a7b",
+      "faces": 5180,
+      "likes": 133,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD02.webp",
+      "size": 5969592,
+      "access": "interior"
+    },
+    {
+      "group": "PD",
+      "code": "PD03",
+      "title": "Prison Cell",
+      "caption": [
+        "Nezarethane",
+        "Holding cell"
+      ],
+      "author": "Yiğit Uslu",
+      "url": "https://sketchfab.com/3d-models/none-f50b3382d67a479f8654611cc748f20e",
+      "faces": 107384,
+      "likes": 79,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD03.webp",
+      "size": 3358004,
+      "access": "interior"
+    },
+    {
+      "group": "PD",
+      "code": "PD04",
+      "title": "Prison Cell",
+      "caption": [
+        "Nezarethane",
+        "Holding cell"
+      ],
+      "author": "xx_n0va_x",
+      "url": "https://sketchfab.com/3d-models/none-441777a337154b85aefaa5740c359504",
+      "faces": 7360,
+      "likes": 29,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD04.webp",
+      "size": 92066364,
+      "access": "interior"
+    },
+    {
+      "group": "PD",
+      "code": "PD05",
+      "title": "Prison cell door",
+      "caption": [
+        "Hücre kapısı",
+        "Cell door"
+      ],
+      "author": "Rivaldragon",
+      "url": "https://sketchfab.com/3d-models/none-f8148fab4dc44903b9644170edf0e58c",
+      "faces": 1544,
+      "likes": 433,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD05.webp",
+      "size": 20236156
+    },
+    {
+      "group": "PD",
+      "code": "PD06",
+      "title": "Prison cell door",
+      "caption": [
+        "Hücre kapısı",
+        "Cell door"
+      ],
+      "author": "Ayat Djadja",
+      "url": "https://sketchfab.com/3d-models/none-0d0d8df4cb7a471298bf008dd42742fc",
+      "faces": 104390,
+      "likes": 42,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD06.webp",
+      "size": 3424244
+    },
+    {
+      "group": "PD",
+      "code": "PD07",
+      "title": "New York City Police Investigation Board",
+      "caption": [
+        "Soruşturma panosu",
+        "Evidence board"
+      ],
+      "author": "Glowbox 3D",
+      "url": "https://sketchfab.com/3d-models/none-92ec311be575431a810550faacffec64",
+      "faces": 2280,
+      "likes": 674,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD07.webp",
+      "size": 32129912
+    },
+    {
+      "group": "PD",
+      "code": "PD08",
+      "title": "Bulletin Board",
+      "caption": [
+        "Soruşturma panosu",
+        "Evidence board"
+      ],
+      "author": "lydia.la",
+      "url": "https://sketchfab.com/3d-models/none-9a2ef796667449cfbace0ff446557738",
+      "faces": 9729,
+      "likes": 546,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD08.webp",
+      "size": 13908400
+    },
+    {
+      "group": "PD",
+      "code": "PD09",
+      "title": "Noticeboard",
+      "caption": [
+        "Soruşturma panosu",
+        "Evidence board"
+      ],
+      "author": "Sousinho",
+      "url": "https://sketchfab.com/3d-models/none-fbf586b9d071436bb7eec690b89e8a43",
+      "faces": 5524,
+      "likes": 107,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD09.webp",
+      "size": 22567624
+    },
+    {
+      "group": "PD",
+      "code": "PD10",
+      "title": "Metal Cabinet (Low Poly)",
+      "caption": [
+        "Eşya dolabı",
+        "Storage locker"
+      ],
+      "author": "Berk Gedik",
+      "url": "https://sketchfab.com/3d-models/none-1053729ad9d24d71a578622251f76deb",
+      "faces": 484,
+      "likes": 1093,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD10.webp",
+      "size": 27179460
+    },
+    {
+      "group": "PD",
+      "code": "PD11",
+      "title": "Locker",
+      "caption": [
+        "Eşya dolabı",
+        "Storage locker"
+      ],
+      "author": "Loïc",
+      "url": "https://sketchfab.com/3d-models/none-ed00cf5ea92741eab1d9ce1371681618",
+      "faces": 10302,
+      "likes": 863,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD11.webp",
+      "size": 12526580
+    },
+    {
+      "group": "PD",
+      "code": "PD12",
+      "title": "Police car",
+      "caption": [
+        "Devriye aracı • dekor",
+        "Patrol car • scenery"
+      ],
+      "author": "SpatialNeglect",
+      "url": "https://sketchfab.com/3d-models/none-9166b13b6ae341f4bfc093edb71d74f4",
+      "faces": 256420,
+      "likes": 1443,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD12.webp",
+      "size": 9502908
+    },
+    {
+      "group": "PD",
+      "code": "PD13",
+      "title": "Free Burned Police Cars",
+      "caption": [
+        "Devriye aracı • dekor",
+        "Patrol car • scenery"
+      ],
+      "author": "Renafox",
+      "url": "https://sketchfab.com/3d-models/none-ad16f7085cb047b494997cf9efed5059",
+      "faces": 21578,
+      "likes": 1431,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD13.webp",
+      "size": 18278176
+    },
+    {
+      "group": "PD",
+      "code": "PD14",
+      "title": "Walkie Talkie Radio Motorola DP4601e 3D model",
+      "caption": [
+        "Telsiz",
+        "Radio"
+      ],
+      "author": "Chernix",
+      "url": "https://sketchfab.com/3d-models/none-978afc922f974987bda03bed9e24cdc6",
+      "faces": 18436,
+      "likes": 60,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD14.webp",
+      "size": 9931604
+    },
+    {
+      "group": "PD",
+      "code": "PD15",
+      "title": "Simple Handcuffs",
+      "caption": [
+        "Kelepçe",
+        "Handcuffs"
+      ],
+      "author": "Blender3D",
+      "url": "https://sketchfab.com/3d-models/none-878b88610d10411bbb674358ecef5547",
+      "faces": 22260,
+      "likes": 261,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD15.webp",
+      "size": 25908224
+    },
+    {
+      "group": "PD",
+      "code": "PD16",
+      "title": "Police Badge",
+      "caption": [
+        "Rozet",
+        "Badge"
+      ],
+      "author": "oparaskos",
+      "url": "https://sketchfab.com/3d-models/none-283ad36c25c7438299922707fc17690e",
+      "faces": 1204,
+      "likes": 104,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/PD16.webp",
+      "size": 490512
+    },
+    {
+      "group": "KN",
+      "code": "KN01",
+      "title": "Old Survival Knife",
+      "caption": [
+        "Hayatta kalma bıçağı",
+        "Survival knife"
+      ],
+      "author": "Vishal_R",
+      "url": "https://sketchfab.com/3d-models/none-42496f36f25841ecae7814713cfd4db6",
+      "faces": 1548,
+      "likes": 252,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN01.webp",
+      "size": 9240532
+    },
+    {
+      "group": "KN",
+      "code": "KN02",
+      "title": "Survival Knife",
+      "caption": [
+        "Hayatta kalma bıçağı",
+        "Survival knife"
+      ],
+      "author": "Fabio_Casati",
+      "url": "https://sketchfab.com/3d-models/none-f1643f1398a14fe7a5418e4e307f52bf",
+      "faces": 1128,
+      "likes": 62,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN02.webp",
+      "size": 5544844
+    },
+    {
+      "group": "KN",
+      "code": "KN03",
+      "title": "Survival Knife",
+      "caption": [
+        "Hayatta kalma bıçağı",
+        "Survival knife"
+      ],
+      "author": "ForevereQ",
+      "url": "https://sketchfab.com/3d-models/none-a8b4b9d524c443a9a1b287467234a268",
+      "faces": 29152,
+      "likes": 26,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN03.webp",
+      "size": 3213432
+    },
+    {
+      "group": "KN",
+      "code": "KN04",
+      "title": "Schrade Uncle Henry LB7 Hunting Knife",
+      "caption": [
+        "Av bıçağı",
+        "Hunting knife"
+      ],
+      "author": "LJM",
+      "url": "https://sketchfab.com/3d-models/none-9ea4800e3e3d4d869d5685fb2aea0815",
+      "faces": 62044,
+      "likes": 176,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN04.webp",
+      "size": 19160868
+    },
+    {
+      "group": "KN",
+      "code": "KN05",
+      "title": "Hunting Knife [4K]",
+      "caption": [
+        "Av bıçağı",
+        "Hunting knife"
+      ],
+      "author": "Lyndschoko",
+      "url": "https://sketchfab.com/3d-models/none-0bd89653af9a4e919e2930ea4c0e54ad",
+      "faces": 26569,
+      "likes": 138,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN05.webp",
+      "size": 31153636
+    },
+    {
+      "group": "KN",
+      "code": "KN06",
+      "title": "Rusted Hunting Knife",
+      "caption": [
+        "Av bıçağı",
+        "Hunting knife"
+      ],
+      "author": "Ryan Chaney",
+      "url": "https://sketchfab.com/3d-models/none-a5662ba61b5c4d39b9659af837cb867d",
+      "faces": 2146,
+      "likes": 27,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN06.webp",
+      "size": 6640420
+    },
+    {
+      "group": "KN",
+      "code": "KN07",
+      "title": "Folding Knife",
+      "caption": [
+        "Çakı",
+        "Folding knife"
+      ],
+      "author": "Artem Goyko",
+      "url": "https://sketchfab.com/3d-models/none-dcf118cff1a74e408464ab25552acd64",
+      "faces": 15657,
+      "likes": 32,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN07.webp",
+      "size": 36224956
+    },
+    {
+      "group": "KN",
+      "code": "KN08",
+      "title": "Folding knife PBR",
+      "caption": [
+        "Çakı",
+        "Folding knife"
+      ],
+      "author": "Sunny",
+      "url": "https://sketchfab.com/3d-models/none-907a33ad522a44b9ac9a0a237a9013d2",
+      "faces": 56038,
+      "likes": 38,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN08.webp",
+      "size": 11717064
+    },
+    {
+      "group": "KN",
+      "code": "KN09",
+      "title": "Kitchen Knife",
+      "caption": [
+        "Mutfak bıçağı",
+        "Kitchen knife"
+      ],
+      "author": "TheSpacePunk",
+      "url": "https://sketchfab.com/3d-models/none-4c75aae7dfa74b919b61a321242de7f4",
+      "faces": 168704,
+      "likes": 277,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN09.webp",
+      "size": 10994788
+    },
+    {
+      "group": "KN",
+      "code": "KN10",
+      "title": "Kitchen Knife",
+      "caption": [
+        "Mutfak bıçağı",
+        "Kitchen knife"
+      ],
+      "author": "Zambur",
+      "url": "https://sketchfab.com/3d-models/none-0d8fb508aa7845b0b4b8d8e58237b546",
+      "faces": 4636,
+      "likes": 68,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN10.webp",
+      "size": 16061868
+    },
+    {
+      "group": "KN",
+      "code": "KN11",
+      "title": "Utility Knife",
+      "caption": [
+        "Maket bıçağı",
+        "Utility knife"
+      ],
+      "author": "Veerle Zandstra",
+      "url": "https://sketchfab.com/3d-models/none-b56f12426f9d42b6bbbd35726ddd69a3",
+      "faces": 2510,
+      "likes": 776,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN11.webp",
+      "size": 16470268
+    },
+    {
+      "group": "KN",
+      "code": "KN12",
+      "title": "Kukri knife",
+      "caption": [
+        "Pala",
+        "Machete"
+      ],
+      "author": "maxij174",
+      "url": "https://sketchfab.com/3d-models/none-1964c05fd5b9462791219c90fa2d24a0",
+      "faces": 3654,
+      "likes": 241,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN12.webp",
+      "size": 15081948
+    },
+    {
+      "group": "KN",
+      "code": "KN13",
+      "title": "Barcode Machete",
+      "caption": [
+        "Pala",
+        "Machete"
+      ],
+      "author": "Milacetious",
+      "url": "https://sketchfab.com/3d-models/none-e3e3efb43edd4257afca9ee227c5299e",
+      "faces": 22230,
+      "likes": 200,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/KN13.webp",
+      "size": 45189244
+    },
+    {
+      "group": "AX",
+      "code": "AX01",
+      "title": "tactical hatchet",
+      "caption": [
+        "El baltası",
+        "Hatchet"
+      ],
+      "author": "sanyaork",
+      "url": "https://sketchfab.com/3d-models/none-89744b83feca42748eb84a465089cfbc",
+      "faces": 774,
+      "likes": 213,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX01.webp",
+      "size": 6236604
+    },
+    {
+      "group": "AX",
+      "code": "AX02",
+      "title": "Ax with a Stump",
+      "caption": [
+        "El baltası",
+        "Hatchet"
+      ],
+      "author": "Ruslan Malovsky",
+      "url": "https://sketchfab.com/3d-models/none-bee3645990e14378acaad55971296629",
+      "faces": 1074,
+      "likes": 209,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX02.webp",
+      "size": 40485916
+    },
+    {
+      "group": "AX",
+      "code": "AX03",
+      "title": "Axe",
+      "caption": [
+        "Odun baltası",
+        "Wood axe"
+      ],
+      "author": "Yury Misiyuk",
+      "url": "https://sketchfab.com/3d-models/none-5038f07f634345f5ac9bfa74fb821c97",
+      "faces": 1140,
+      "likes": 366,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX03.webp",
+      "size": 9439196
+    },
+    {
+      "group": "AX",
+      "code": "AX04",
+      "title": "Wooden axe",
+      "caption": [
+        "Ahşap saplı balta",
+        "Wooden axe"
+      ],
+      "author": "PolyDude",
+      "url": "https://sketchfab.com/3d-models/none-e1e74734e7c94fcfa983cfc17966ef14",
+      "faces": 5472,
+      "likes": 190,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX04.webp",
+      "size": 4199196
+    },
+    {
+      "group": "AX",
+      "code": "AX05",
+      "title": "Wooden Axe",
+      "caption": [
+        "Ahşap saplı balta",
+        "Wooden axe"
+      ],
+      "author": "Zhelazniakov Aleksandr",
+      "url": "https://sketchfab.com/3d-models/none-0fb760983e954d0b9eafe652dbd67155",
+      "faces": 796,
+      "likes": 38,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX05.webp",
+      "size": 23216044
+    },
+    {
+      "group": "AX",
+      "code": "AX06",
+      "title": "Fire Axe",
+      "caption": [
+        "İtfaiye baltası",
+        "Fire axe"
+      ],
+      "author": "Bohnen",
+      "url": "https://sketchfab.com/3d-models/none-4e41ee098eee47369e64aae760c8ec75",
+      "faces": 2120,
+      "likes": 109,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX06.webp",
+      "size": 44193972
+    },
+    {
+      "group": "AX",
+      "code": "AX07",
+      "title": "Emergency Axe",
+      "caption": [
+        "İtfaiye baltası",
+        "Fire axe"
+      ],
+      "author": "Wilbruh",
+      "url": "https://sketchfab.com/3d-models/none-85e34c5b0e654be1989a028f346d5eca",
+      "faces": 3054,
+      "likes": 106,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX07.webp",
+      "size": 3475920
+    },
+    {
+      "group": "AX",
+      "code": "AX08",
+      "title": "Fire Axe",
+      "caption": [
+        "İtfaiye baltası",
+        "Fire axe"
+      ],
+      "author": "Boooooop",
+      "url": "https://sketchfab.com/3d-models/none-a319d11229874bc59977a4a67874d53c",
+      "faces": 842,
+      "likes": 102,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/AX08.webp",
+      "size": 1745440
+    },
+    {
+      "group": "TL",
+      "code": "TL01",
+      "title": "Claw Hammer Low-poly",
+      "caption": [
+        "Çekiç",
+        "Claw hammer"
+      ],
+      "author": "MaX3Dd",
+      "url": "https://sketchfab.com/3d-models/none-350687a05234428ebbed8ba32c3a7ac7",
+      "faces": 750,
+      "likes": 45,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL01.webp",
+      "size": 10544836
+    },
+    {
+      "group": "TL",
+      "code": "TL02",
+      "title": "Claw Hammer",
+      "caption": [
+        "Çekiç",
+        "Claw hammer"
+      ],
+      "author": "EnrycoDosSantos",
+      "url": "https://sketchfab.com/3d-models/none-7e639bf90afc4c4682b72c1a2fa78e8e",
+      "faces": 820,
+      "likes": 9,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL02.webp",
+      "size": 53852
+    },
+    {
+      "group": "TL",
+      "code": "TL03",
+      "title": "Sledgehammer",
+      "caption": [
+        "Balyoz",
+        "Sledgehammer"
+      ],
+      "author": "otosakanum2",
+      "url": "https://sketchfab.com/3d-models/none-ea277f552249463a990466279dcffeaa",
+      "faces": 7484,
+      "likes": 46,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL03.webp",
+      "size": 1574712
+    },
+    {
+      "group": "TL",
+      "code": "TL04",
+      "title": "Sledgehammer",
+      "caption": [
+        "Balyoz",
+        "Sledgehammer"
+      ],
+      "author": "Yaroslav Lazun",
+      "url": "https://sketchfab.com/3d-models/none-8194ce123fd64429b183c26df7fba17e",
+      "faces": 1456,
+      "likes": 34,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL04.webp",
+      "size": 41863020
+    },
+    {
+      "group": "TL",
+      "code": "TL05",
+      "title": "Pliers for electricians",
+      "caption": [
+        "Pense",
+        "Pliers"
+      ],
+      "author": "3dhdscan",
+      "url": "https://sketchfab.com/3d-models/none-fcfb0a7fa8b1410488c801ff591fdddf",
+      "faces": 99960,
+      "likes": 262,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL05.webp",
+      "size": 20614440
+    },
+    {
+      "group": "TL",
+      "code": "TL06",
+      "title": "Well Used Pliers",
+      "caption": [
+        "Pense",
+        "Pliers"
+      ],
+      "author": "Arthur Krut",
+      "url": "https://sketchfab.com/3d-models/none-a3a6436253c244cca0c280b9b4026c4b",
+      "faces": 4977,
+      "likes": 170,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL06.webp",
+      "size": 11672584
+    },
+    {
+      "group": "TL",
+      "code": "TL07",
+      "title": "Combination Wrench (Clean/Dirty)",
+      "caption": [
+        "Anahtar",
+        "Wrench"
+      ],
+      "author": "Oliver Triplett",
+      "url": "https://sketchfab.com/3d-models/none-af6cd1168c544d78944b04ad01681317",
+      "faces": 2664,
+      "likes": 402,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL07.webp",
+      "size": 17766940
+    },
+    {
+      "group": "TL",
+      "code": "TL08",
+      "title": "Weathered Wrench (Game Model)",
+      "caption": [
+        "Anahtar",
+        "Wrench"
+      ],
+      "author": "Michael Makivic",
+      "url": "https://sketchfab.com/3d-models/none-66b29c557ce04bb0b14bdde2cc204a2f",
+      "faces": 2642,
+      "likes": 278,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL08.webp",
+      "size": 31226904
+    },
+    {
+      "group": "TL",
+      "code": "TL09",
+      "title": "Pipe Wrench",
+      "caption": [
+        "Anahtar",
+        "Wrench"
+      ],
+      "author": "Francesco Coldesina",
+      "url": "https://sketchfab.com/3d-models/none-bed49123b1f741d5a9ac0fd72deacfd6",
+      "faces": 9498,
+      "likes": 198,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL09.webp",
+      "size": 12912960
+    },
+    {
+      "group": "TL",
+      "code": "TL10",
+      "title": "Screwdriver",
+      "caption": [
+        "Tornavida",
+        "Screwdriver pbr"
+      ],
+      "author": "Sousinho",
+      "url": "https://sketchfab.com/3d-models/none-aa1c39ef654447d59aea100a24c0e98e",
+      "faces": 1768,
+      "likes": 24,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL10.webp",
+      "size": 25207280
+    },
+    {
+      "group": "TL",
+      "code": "TL11",
+      "title": "Phillips Screwdriver.",
+      "caption": [
+        "Tornavida",
+        "Screwdriver pbr"
+      ],
+      "author": "kubassa",
+      "url": "https://sketchfab.com/3d-models/none-28279d2a4b444adb86e0e76ca617b341",
+      "faces": 2712,
+      "likes": 25,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL11.webp",
+      "size": 13026584
+    },
+    {
+      "group": "TL",
+      "code": "TL12",
+      "title": "Bolt Cutters",
+      "caption": [
+        "Demir makası",
+        "Bolt cutter"
+      ],
+      "author": "Glitch5970",
+      "url": "https://sketchfab.com/3d-models/none-5dc72c438a574416ae76ea37cd36fc5f",
+      "faces": 11452,
+      "likes": 216,
+      "animations": 1,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL12.webp",
+      "size": 25176356
+    },
+    {
+      "group": "TL",
+      "code": "TL13",
+      "title": "Bolt Cutter (rigged)",
+      "caption": [
+        "Demir makası",
+        "Bolt cutter"
+      ],
+      "author": "Janovich",
+      "url": "https://sketchfab.com/3d-models/none-05d56c163626466389abb23d27d5089a",
+      "faces": 11832,
+      "likes": 191,
+      "animations": 1,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL13.webp",
+      "size": 18965608
+    },
+    {
+      "group": "TL",
+      "code": "TL14",
+      "title": "Old Shovel",
+      "caption": [
+        "Kürek",
+        "Shovel"
+      ],
+      "author": "Oliver Triplett",
+      "url": "https://sketchfab.com/3d-models/none-5ea945cb4d9a4bd387fb9d6ed74527f1",
+      "faces": 1040,
+      "likes": 344,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL14.webp",
+      "size": 3381672
+    },
+    {
+      "group": "TL",
+      "code": "TL15",
+      "title": "Dirty Shovel",
+      "caption": [
+        "Kürek",
+        "Shovel"
+      ],
+      "author": "tediuminteractive",
+      "url": "https://sketchfab.com/3d-models/none-7cf472435d454bbcad276fa4fc7ca832",
+      "faces": 798,
+      "likes": 208,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL15.webp",
+      "size": 8165328
+    },
+    {
+      "group": "TL",
+      "code": "TL16",
+      "title": "Pickaxe",
+      "caption": [
+        "Kazma",
+        "Rusty pickaxe"
+      ],
+      "author": "Ole Gunnar Isager",
+      "url": "https://sketchfab.com/3d-models/none-f0fce043973f45ffa2fb9a3a37f0498f",
+      "faces": 708,
+      "likes": 64,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL16.webp",
+      "size": 6830876
+    },
+    {
+      "group": "TL",
+      "code": "TL17",
+      "title": "Rusty Pickaxe",
+      "caption": [
+        "Kazma",
+        "Rusty pickaxe"
+      ],
+      "author": "Dawnbringer",
+      "url": "https://sketchfab.com/3d-models/none-5b7e3954343141849072f33c19a4b3c2",
+      "faces": 1712,
+      "likes": 1,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL17.webp",
+      "size": 80686088
+    },
+    {
+      "group": "TL",
+      "code": "TL18",
+      "title": "Hand Saw",
+      "caption": [
+        "El testeresi",
+        "Hand saw"
+      ],
+      "author": "swordmanck",
+      "url": "https://sketchfab.com/3d-models/none-fd17e2f39b454f1bbf1d4f5a6af4691a",
+      "faces": 320,
+      "likes": 11,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL18.webp",
+      "size": 26440
+    },
+    {
+      "group": "TL",
+      "code": "TL19",
+      "title": "Hand Saw",
+      "caption": [
+        "El testeresi",
+        "Hand saw"
+      ],
+      "author": "MrStoiv",
+      "url": "https://sketchfab.com/3d-models/none-04fdd6f1e448464ab0caf839c703b971",
+      "faces": 2004,
+      "likes": 12,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL19.webp",
+      "size": 6399804
+    },
+    {
+      "group": "TL",
+      "code": "TL20",
+      "title": "Chainsaw",
+      "caption": [
+        "Motorlu testere",
+        "Chainsaw"
+      ],
+      "author": "Lassi Kaukonen",
+      "url": "https://sketchfab.com/3d-models/none-052d0c1d5e6f48358dc89d6cefe45a38",
+      "faces": 274402,
+      "likes": 498,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/TL20.webp",
+      "size": 34072112
+    },
+    {
+      "group": "EQ",
+      "code": "EQ01",
+      "title": "Old Tool Box",
+      "caption": [
+        "Alet çantası",
+        "Toolbox"
+      ],
+      "author": "Марк",
+      "url": "https://sketchfab.com/3d-models/none-31b3d48ddc8f4b40a4099647fa016305",
+      "faces": 904,
+      "likes": 389,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ01.webp",
+      "size": 38207972
+    },
+    {
+      "group": "EQ",
+      "code": "EQ02",
+      "title": "Metal Tool Box Photoscan PBR",
+      "caption": [
+        "Alet çantası",
+        "Toolbox"
+      ],
+      "author": "Kless",
+      "url": "https://sketchfab.com/3d-models/none-9eaaee2e4aaa46849346407d26d7a2ba",
+      "faces": 71534,
+      "likes": 341,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ02.webp",
+      "size": 27151892
+    },
+    {
+      "group": "EQ",
+      "code": "EQ03",
+      "title": "Old Work Bench",
+      "caption": [
+        "Çalışma tezgâhı",
+        "Workbench"
+      ],
+      "author": "Oliver Triplett",
+      "url": "https://sketchfab.com/3d-models/none-9fbc30ba31a546fe9370e6de2dcc0707",
+      "faces": 24890,
+      "likes": 1143,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ03.webp",
+      "size": 46296032
+    },
+    {
+      "group": "EQ",
+      "code": "EQ04",
+      "title": "Workbench",
+      "caption": [
+        "Çalışma tezgâhı",
+        "Workbench"
+      ],
+      "author": "JJ Chalupnik",
+      "url": "https://sketchfab.com/3d-models/none-9634d6a81a494925a909512c8048f446",
+      "faces": 8335,
+      "likes": 525,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ04.webp",
+      "size": 41754652
+    },
+    {
+      "group": "EQ",
+      "code": "EQ05",
+      "title": "Old Torch - Dirt (Low Poly)",
+      "caption": [
+        "El feneri",
+        "Flashlight"
+      ],
+      "author": "Berk Gedik",
+      "url": "https://sketchfab.com/3d-models/none-780a8f3fa0554c8cb8cf35290bf40d12",
+      "faces": 7406,
+      "likes": 467,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ05.webp",
+      "size": 61549920
+    },
+    {
+      "group": "EQ",
+      "code": "EQ06",
+      "title": "Coiled Rope",
+      "caption": [
+        "Halat",
+        "Rope coil"
+      ],
+      "author": "TepidGames",
+      "url": "https://sketchfab.com/3d-models/none-f771d9bbc8384f44aeb63f100b3a16a4",
+      "faces": 39968,
+      "likes": 15,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ06.webp",
+      "size": 1121460
+    },
+    {
+      "group": "EQ",
+      "code": "EQ07",
+      "title": "Coiled Rope 2",
+      "caption": [
+        "Halat",
+        "Rope coil"
+      ],
+      "author": "TepidGames",
+      "url": "https://sketchfab.com/3d-models/none-e6fe8fedd3d04b1dac3e32e0dd515cbb",
+      "faces": 19988,
+      "likes": 19,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ07.webp",
+      "size": 561944
+    },
+    {
+      "group": "EQ",
+      "code": "EQ08",
+      "title": "Gas Can",
+      "caption": [
+        "Benzin bidonu",
+        "Gas can"
+      ],
+      "author": "re1monsen",
+      "url": "https://sketchfab.com/3d-models/none-442e141dce2843b1b26cec77259a1849",
+      "faces": 16202,
+      "likes": 134,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ08.webp",
+      "size": 89796952
+    },
+    {
+      "group": "EQ",
+      "code": "EQ09",
+      "title": "Gas Can",
+      "caption": [
+        "Benzin bidonu",
+        "Gas can"
+      ],
+      "author": "macadaneo",
+      "url": "https://sketchfab.com/3d-models/none-a0706819a3e84432aaa640cf95316151",
+      "faces": 4452,
+      "likes": 81,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ09.webp",
+      "size": 49521344
+    },
+    {
+      "group": "EQ",
+      "code": "EQ10",
+      "title": "Tactical FIRST AID KIT",
+      "caption": [
+        "İlk yardım çantası",
+        "First aid kit"
+      ],
+      "author": "Ruslan Koschey",
+      "url": "https://sketchfab.com/3d-models/none-011c33c121284bc88bb765a85511dae1",
+      "faces": 3632,
+      "likes": 386,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ10.webp",
+      "size": 15181276
+    },
+    {
+      "group": "EQ",
+      "code": "EQ11",
+      "title": "First Aid Kit",
+      "caption": [
+        "İlk yardım çantası",
+        "First aid kit"
+      ],
+      "author": "Doctor_Fastoss87",
+      "url": "https://sketchfab.com/3d-models/none-a6cc12f1d4a14a0fb3aed520cb196549",
+      "faces": 3756,
+      "likes": 115,
+      "animations": 0,
+      "license": "CC BY 4.0",
+      "cover": "./catalog/world/EQ11.webp",
+      "size": 29580592
+    },
+    {
+      "group": "SO",
+      "code": "SO01",
+      "title": "Forest Floor",
+      "author": "eye-candy.xyz",
+      "url": "https://polyhaven.com/a/forest_floor",
+      "downloads": 39083,
+      "license": "CC0",
+      "cover": "./catalog/world/SO01.webp",
+      "texture": true,
+      "tag": "sand leaves autumn forest dirt nature dry mud debris pathway twigs yellow ground"
+    },
+    {
+      "group": "SO",
+      "code": "SO02",
+      "title": "Farm Soil",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/farm_soil",
+      "downloads": 13893,
+      "license": "CC0",
+      "cover": "./catalog/world/SO02.webp",
+      "texture": true,
+      "tag": "uneven sand sandy dusty ploughed soil earth ground granulated cloddy"
+    },
+    {
+      "group": "SO",
+      "code": "SO03",
+      "title": "Brown Mud Leaves 01",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "downloads": 542509,
+      "license": "CC0",
+      "cover": "./catalog/world/SO03.webp",
+      "texture": true,
+      "tag": "grass mud moss stones orange forest"
+    },
+    {
+      "group": "SO",
+      "code": "SO04",
+      "title": "Mud Forest",
+      "author": "eye-candy.xyz",
+      "url": "https://polyhaven.com/a/mud_forest",
+      "downloads": 40260,
+      "license": "CC0",
+      "cover": "./catalog/world/SO04.webp",
+      "texture": true,
+      "tag": "brown ground dirty leaves mud forest sticks"
+    },
+    {
+      "group": "SO",
+      "code": "SO05",
+      "title": "Brown Mud Dry",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/brown_mud_dry",
+      "downloads": 130920,
+      "license": "CC0",
+      "cover": "./catalog/world/SO05.webp",
+      "texture": true,
+      "tag": "mud dirt stones dry ground"
+    },
+    {
+      "group": "SO",
+      "code": "SO06",
+      "title": "Brown Mud 02",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/brown_mud_02",
+      "downloads": 84144,
+      "license": "CC0",
+      "cover": "./catalog/world/SO06.webp",
+      "texture": true,
+      "tag": "mud dirt stones dry ground footprints soil compact soil wet soil plant debris roots sticks earth"
+    },
+    {
+      "group": "SO",
+      "code": "SO07",
+      "title": "Brown Mud Rocks 01",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+      "downloads": 51609,
+      "license": "CC0",
+      "cover": "./catalog/world/SO07.webp",
+      "texture": true,
+      "tag": "gravel mud moss stones forest rocks loose stones plants weeds scattered weeds plant debris riverbank organic matter rocky soil wet ground"
+    },
+    {
+      "group": "SO",
+      "code": "SO08",
+      "title": "Dirt Floor",
+      "author": "eye-candy.xyz",
+      "url": "https://polyhaven.com/a/dirt_floor",
+      "downloads": 55231,
+      "license": "CC0",
+      "cover": "./catalog/world/SO08.webp",
+      "texture": true,
+      "tag": "dirt ground brown nature uneven mud debris forest pathway woodland"
+    },
+    {
+      "group": "SO",
+      "code": "SO09",
+      "title": "Dry Mud Field 001",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "url": "https://polyhaven.com/a/dry_mud_field_001",
+      "downloads": 39168,
+      "license": "CC0",
+      "cover": "./catalog/world/SO09.webp",
+      "texture": true,
+      "tag": "road mud dry uneven dirt farm ground rough brown"
+    },
+    {
+      "group": "SO",
+      "code": "SO10",
+      "title": "Leafy Grass",
+      "author": "Charlotte Baglioni",
+      "url": "https://polyhaven.com/a/leafy_grass",
+      "downloads": 104146,
+      "license": "CC0",
+      "cover": "./catalog/world/SO10.webp",
+      "texture": true,
+      "tag": "grass green nature ground foliage leaves plants outdoors twigs sticks trampled"
+    },
+    {
+      "group": "SO",
+      "code": "SO11",
+      "title": "Grass Ground",
+      "author": "Charlotte Baglioni",
+      "url": "https://polyhaven.com/a/grass_ground",
+      "downloads": 32950,
+      "license": "CC0",
+      "cover": "./catalog/world/SO11.webp",
+      "texture": true,
+      "tag": "grass dry grass dirt root dead grass turf dry"
+    },
+    {
+      "group": "SO",
+      "code": "SO12",
+      "title": "Sparse Grass",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/sparse_grass",
+      "downloads": 52875,
+      "license": "CC0",
+      "cover": "./catalog/world/SO12.webp",
+      "texture": true,
+      "tag": "grass nature sparse roots root vegetation greenery landscape soil environment dirt plants ground growth flora"
+    },
+    {
+      "group": "SO",
+      "code": "SO13",
+      "title": "Withered Grass",
+      "author": "Charlotte Baglioni",
+      "url": "https://polyhaven.com/a/withered_grass",
+      "downloads": 9358,
+      "license": "CC0",
+      "cover": "./catalog/world/SO13.webp",
+      "texture": true,
+      "tag": "old weathered grass dead grass discolored driedup dry"
+    },
+    {
+      "group": "RD",
+      "code": "RD01",
+      "title": "Grass Path 2",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/grass_path_2",
+      "downloads": 82936,
+      "license": "CC0",
+      "cover": "./catalog/world/RD01.webp",
+      "texture": true,
+      "tag": "grass pathway path ground stones sidewalk rural farm"
+    },
+    {
+      "group": "RD",
+      "code": "RD02",
+      "title": "Stony Dirt Path",
+      "author": "eye-candy.xyz",
+      "url": "https://polyhaven.com/a/stony_dirt_path",
+      "downloads": 17756,
+      "license": "CC0",
+      "cover": "./catalog/world/RD02.webp",
+      "texture": true,
+      "tag": "brown ground leaves rocks stones dirt pathway path forest nature autumn twigs rock"
+    },
+    {
+      "group": "RD",
+      "code": "RD03",
+      "title": "Muddy Tracks",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/muddy_tracks",
+      "downloads": 8328,
+      "license": "CC0",
+      "cover": "./catalog/world/RD03.webp",
+      "texture": true,
+      "tag": "mud muddy surface tracks tire tracks wet organic outdoor earth dirty earthy loose earth soil moist ground muddy terrain off-road"
+    },
+    {
+      "group": "RD",
+      "code": "RD04",
+      "title": "Gravel Road",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/gravel_road",
+      "downloads": 19243,
+      "license": "CC0",
+      "cover": "./catalog/world/RD04.webp",
+      "texture": true,
+      "tag": "old worn rough aged stone gravel gravelly gravelly texture road gravelly ground driveway driveway gravel pebbly gritty texture"
+    },
+    {
+      "group": "RD",
+      "code": "RD05",
+      "title": "Gravel Ground 01",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/gravel_ground_01",
+      "downloads": 26425,
+      "license": "CC0",
+      "cover": "./catalog/world/RD05.webp",
+      "texture": true,
+      "tag": "gravel pathway path stones ground sidewalk rural farm"
+    },
+    {
+      "group": "RD",
+      "code": "RD06",
+      "title": "Rocky Gravel",
+      "author": "Dario Barresi, Dimitrios Savva",
+      "url": "https://polyhaven.com/a/rocky_gravel",
+      "downloads": 8810,
+      "license": "CC0",
+      "cover": "./catalog/world/RD06.webp",
+      "texture": true,
+      "tag": "rough stones rocks gravel dirt path nature leaves ground uneven"
+    },
+    {
+      "group": "RD",
+      "code": "RD07",
+      "title": "Gravel Floor 02",
+      "author": "Jenelle van Heerden, Dimitrios Savva",
+      "url": "https://polyhaven.com/a/gravel_floor_02",
+      "downloads": 31736,
+      "license": "CC0",
+      "cover": "./catalog/world/RD07.webp",
+      "texture": true,
+      "tag": "rough rocks gravel gravelly gravelly ground driveway gravel driveway stones coarse gray driveway stones stony outdoors"
+    },
+    {
+      "group": "RD",
+      "code": "RD08",
+      "title": "Worn Asphalt",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/worn_asphalt",
+      "downloads": 7439,
+      "license": "CC0",
+      "cover": "./catalog/world/RD08.webp",
+      "texture": true,
+      "tag": "asphalt asphalt road petals plant debris outdoor cracked driveway sticks twigs leaf litter worn coarse gritty gravelly"
+    },
+    {
+      "group": "RD",
+      "code": "RD09",
+      "title": "Asphalt 02",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "downloads": 414987,
+      "license": "CC0",
+      "cover": "./catalog/world/RD09.webp",
+      "texture": true,
+      "tag": "asphalt cracked flat road asphalt road tarmac road gritty weathered grey cracking tar cracks"
+    },
+    {
+      "group": "RD",
+      "code": "RD10",
+      "title": "Asphalt 05",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/asphalt_05",
+      "downloads": 7274,
+      "license": "CC0",
+      "cover": "./catalog/world/RD10.webp",
+      "texture": true,
+      "tag": "rough floor road asphalt coarse brown street roadway"
+    },
+    {
+      "group": "RD",
+      "code": "RD11",
+      "title": "Cobblestone Embedded Asphalt",
+      "author": "Amal Kumar",
+      "url": "https://polyhaven.com/a/cobblestone_embedded_asphalt",
+      "downloads": 9547,
+      "license": "CC0",
+      "cover": "./catalog/world/RD11.webp",
+      "texture": true,
+      "tag": "rocks asphalt rocky stone coarse gravelly gravelly ground gritty texture rough gravelly texture rugged"
+    },
+    {
+      "group": "RD",
+      "code": "RD12",
+      "title": "Dirty Concrete",
+      "author": "Rob Tuytel",
+      "url": "https://polyhaven.com/a/dirty_concrete",
+      "downloads": 67395,
+      "license": "CC0",
+      "cover": "./catalog/world/RD12.webp",
+      "texture": true,
+      "tag": "rough mud"
+    }
+  ]
+}
