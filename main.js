@@ -3027,7 +3027,7 @@ function update(timestamp) {
       interaction.textContent = '';
     } else if (mounted) {
       interaction.textContent = mounted.phase === 'Ride'
-        ? t(mounted.bike.quad || mounted.bike.car ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
+        ? t(mounted.bike.car ? 'drivingCar' : mounted.bike.quad ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
     } else if (buildMode) {
       const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;

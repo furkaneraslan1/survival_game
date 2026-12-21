@@ -1,6 +1,17 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { elevation, worldLimit } from './landscape.js';
+
+const wheelRadius = .39;
+
+// Shared geometry keeps the tread and spokes to one draw call each per wheel.
+function radialBars(count, radius, width, height, depth) {
+  const bars = Array.from({ length: count }, (_, i) =>
+    new THREE.BoxGeometry(width, height, depth)
+      .translate(0, radius, 0).rotateX(i * 2 * Math.PI / count));
+  return mergeGeometries(bars);
+}
 
 export function createCar(scene, stop) {
   const root = new THREE.Group();
@@ -31,6 +42,10 @@ export function createCar(scene, stop) {
   part(roof,0,.74,-2.075,.5,.14,.03);
   part(rubber,0,1.22,-1.88,.66,.04,.035).rotation.z = .13;
   const wheels = [];
+  const tread = radialBars(22, wheelRadius - .012, .32, .024, .064);
+  const spokes = radialBars(5, .137, .022, .163, .044);
+  const treadRubber = paint(0x363835);
+  const rim = new THREE.TorusGeometry(.216, .016, 6, 32).rotateY(Math.PI / 2);
   for (const side of [-1,1]) {
     part(steel,0,.48,side*2.04,1.95,.22,.22,.05);
     part(lamps,.73*side,.86,2.055,.32,.23,.065,.03);
@@ -42,20 +57,21 @@ export function createCar(scene, stop) {
     for (const z of [-.81,.22]) part(steel,.95*side,1,z,.04,.05,.19);
     for (const axle of [-1,1]) {
       const pivot = new THREE.Group(), wheel = new THREE.Group();
-      pivot.position.set(.9*side,.39,axle*1.32);
+      pivot.position.set(.92*side,wheelRadius,axle*1.32);
       root.add(pivot);
       pivot.add(wheel);
       wheels.push({ pivot, wheel, front: axle > 0 });
       part(steel,.92*side,.8,axle*1.32,.23,.12,.95,.05);
-      for (const [radius,width,mat] of [[.39,.3,rubber],[.235,.31,trim],[.13,.32,steel]]) {
+      for (const [radius,width,mat] of [[.374,.3,rubber],[.218,.31,steel],[.068,.36,trim]]) {
         const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,width,24),mat);
         disc.rotation.z = Math.PI/2;
         disc.castShadow = true;
         wheel.add(disc);
       }
-      const spoke = new THREE.Mesh(cube,trim);
-      spoke.scale.set(.33,.35,.05);
-      wheel.add(spoke);
+      const face = new THREE.Mesh(spokes, trim);
+      const ring = new THREE.Mesh(rim, trim);
+      face.position.x = ring.position.x = side * .17;
+      wheel.add(face, ring, new THREE.Mesh(tread, treadRubber));
     }
   }
   return { root, stop, car:true, wheels, brake, speed:0, yaw:stop.yaw };
@@ -83,10 +99,14 @@ export function carClear(x,z,yaw,blocked) {
 }
 
 export function driveCar(car,keys,dt,blocked) {
-  const target = keys.KeyS ? 0 : keys.KeyW ? 26 : keys.KeyR ? -6 : 0;
-  const rate = keys.KeyS || target*car.speed < 0 ? 15 : target ? 6 : 2.8;
+  const both = keys.KeyW && keys.KeyS;
+  const desired = both ? 0 : keys.KeyW ? 26 : keys.KeyS ? -6 : 0;
+  // Stop before engaging the opposite gear, even on a long frame.
+  const braking = both || desired * car.speed < 0;
+  const target = braking ? 0 : desired;
+  const rate = braking ? 15 : target ? 6 : 2.8;
   car.speed += THREE.MathUtils.clamp(target-car.speed,-rate*dt,rate*dt);
-  car.brake.emissive.setHex(rate === 15 ? 0xff1608 : 0x400000);
+  car.brake.emissive.setHex(braking ? 0xff1608 : 0x400000);
   const steer = Number(!!keys.KeyA)-Number(!!keys.KeyD);
   const angle = steer*.54/(1+Math.abs(car.speed)*.084);
   for (const w of car.wheels) if (w.front) w.pivot.rotation.y = angle;
@@ -102,7 +122,11 @@ export function driveCar(car,keys,dt,blocked) {
       break;
     }
     poseCar(car,x,z,yaw);
-    for (const w of car.wheels) w.wheel.rotation.x += stride/.39;
+    // Each axle rolls along its own arc. Blocked steps never turn the tyres.
+    for (const { wheel, pivot, front } of car.wheels) {
+      const travel = stride - pivot.position.x * turn;
+      wheel.rotation.x += travel / (wheelRadius * (front ? Math.cos(angle) : 1));
+    }
   }
   return car.yaw-initial;
 }

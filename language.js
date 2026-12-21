@@ -57,6 +57,7 @@ const en = {
   ridge: 'Highridge', haven: 'Northhaven', grove: 'Orchard Hill', quarry: 'Stonepit',
   harbor: 'North City', mill: 'Millbrook', woods: 'Blackwood', clearing: 'Building site',
   homeVillage: 'Old Village', pinecross: 'Pinecross', eastgate: 'Eastgate',
+  drivingCar: '{value} km/h · W Forward · S Brake / reverse · A/D Steer · E Exit when slow',
   mountCar: 'Drive Ranger', mountQuad: 'Drive Marshstalker', driving: '{value} km/h · W/S Drive/brake · R Reverse · A/D Steer · Slow down and press E to exit',
   bicycle: 'Bicycle', mountBike: 'Ride bicycle', riding: '{value} km/h · W/S Pedal/brake · R Reverse · A/D Steer · Slow down and press E to dismount',
   medkit: 'First aid kit', food: 'Canned food', salvage: 'Salvaged timber',
