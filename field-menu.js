@@ -32,7 +32,7 @@ function terrainRelief() {
 
 const margin = 30;
 const overview = { zoom: 1, x: 0, y: 0 };
-function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target) {
+function drawMap(canvas, buildings, position, yaw, vehicles, trees, view, target) {
   const ctx = canvas.getContext('2d');
   const size = canvas.width;
   const span = size - margin * 2;
@@ -191,7 +191,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target
     ctx.stroke();
   }
   ctx.fillStyle = '#9be3e5';
-  for (const { x, z } of bicycles) {
+  for (const { x, z } of vehicles) {
     ctx.beginPath();
     ctx.arc(toMap(x), toMap(z), 4, 0, Math.PI * 2);
     ctx.fill();
@@ -266,7 +266,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target
   ctx.fillText(metres + ' m', size - 35 - metres * scale, size - 12);
 }
 
-export function createWorldMap(canvas, buildings, player, bicycles, trees, dev) {
+export function createWorldMap(canvas, buildings, player, vehicles, trees, dev) {
   const less = document.querySelector('#map-out'), more = document.querySelector('#map-in');
   const reset = document.querySelector('#map-reset'), locate = document.querySelector('#map-locate');
   const scaleLabel = document.querySelector('#map-zoom');
@@ -274,7 +274,7 @@ export function createWorldMap(canvas, buildings, player, bicycles, trees, dev) 
   function render() {
     frame = null;
     if (!canvas.clientWidth) return;
-    drawMap(canvas, buildings, player.position, heading, bicycles.map(bike => bike.root.position), trees, view, dev?.target);
+    drawMap(canvas, buildings, player.position, heading, vehicles.map(vehicle => vehicle.root.position), trees, view, dev?.target);
     scaleLabel.value = Math.round(view.zoom * 100) + '%';
     less.disabled = reset.disabled = view.zoom === 1;
     more.disabled = view.zoom === 16;

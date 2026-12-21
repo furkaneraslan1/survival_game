@@ -157,7 +157,7 @@ export function carClear(x,z,yaw,blocked) {
   return !obstruction(x,z,yaw,blocked,elevation);
 }
 
-export function driveCar(car,keys,dt,blocked,onImpact,ground = elevation) {
+export function driveCar(car,keys,dt,blocked,onImpact,ground = elevation,onTravel) {
   const both = keys.KeyW && keys.KeyS;
   const desired = both ? 0 : keys.KeyW ? 26 : keys.KeyS ? -6 : 0;
   // Stop before engaging the opposite gear, even on a long frame.
@@ -189,11 +189,13 @@ export function driveCar(car,keys,dt,blocked,onImpact,ground = elevation) {
       break;
     }
     poseCar(car,x,z,yaw,ground);
+    onTravel?.(car);
     // Each axle rolls along its own arc. Blocked steps never turn the tyres.
     for (const { wheel, pivot, front } of car.wheels) {
       const travel = stride - pivot.position.x * turn;
       wheel.rotation.x += travel / (wheelRadius * (front ? Math.cos(angle) : 1));
     }
+    if (!car.condition) { car.speed = 0; break; }
   }
   car.setRearLights(braking, car.speed < 0);
   return car.yaw-initial;

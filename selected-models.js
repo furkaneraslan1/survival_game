@@ -2,7 +2,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import * as THREE from 'three';
 import { streamModel } from './streaming.js';
 
-const urls = import.meta.glob(['./assets/selected/*.glb', '!./assets/selected/{Z2,G4,K3,L8,Y6,Y7,Y9}.glb'], { eager: true, query: '?url', import: 'default' });
+const urls = import.meta.glob(['./assets/selected/*.glb', '!./assets/selected/{Z2,G4,K3,L8,Y6,Y7,Y9,T2}.glb'], { eager: true, query: '?url', import: 'default' });
 export const selectedUrl = code => urls['./assets/selected/' + code + '.glb'];
 
 export function fitModel(source, length = 1) {
