@@ -241,7 +241,6 @@
   {"code": "UNI3", "group": "people", "title": "Zombie Medic", "status": "active", "visit": "site=clinic"},
   {"code": "UNI4", "group": "legacy", "title": "Village", "status": "preview"},
   {"code": "UNI5", "group": "legacy", "title": "Abandoned Farm", "status": "active"},
-  {"code": "UNI6", "group": "vehicle", "title": "Bicycle", "status": "active"},
   {"code": "UNI7", "group": "legacy", "title": "City A", "status": "past"},
   {"code": "UNI8", "group": "legacy", "title": "City C", "status": "past"},
   {"code": "UNI9", "group": "legacy", "title": "City F", "status": "past"},

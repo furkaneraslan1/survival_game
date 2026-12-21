@@ -1092,9 +1092,7 @@
       "likes": 76,
       "downloads": 1358,
       "animations": 0,
-      "size": 42240456,
-      "status": "active",
-      "visit": "site=bike"
+      "size": 42240456
     },
     {
       "code": "T3",
@@ -2789,7 +2787,6 @@
     "T5",
     "T4",
     "T9",
-    "T2",
     "W3",
     "W4",
     "W7",

@@ -51,7 +51,7 @@ function openDoor(model, x, z, [left, right, back, front]) {
 
 export { hospital };
 export const tours = {
-  bus: [-18, 420], bike: [6, -420], clinic: clinicEntrance,
+  bus: [-18, 420], clinic: clinicEntrance,
   bunker: [-22, 371], farms: [-19, 511], cabins: [-16, 232],
   avenue: [-53, -383], refuge: [15, 354], tools: [-10, 475], groves: [34, 227],
   ridgeTrees: [-41, 357], rocks: [43, 477], lights: [-55, -410],

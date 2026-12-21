@@ -529,17 +529,16 @@ async function scenario() {
       const y = elevation(x, z);
       check(onBridge(x, z) && y > waterLevel(x, z) && !blocked(x, z, .4, y), 'Walkable bridge at ' + [x, z]);
       const [nx, nz] = points[i + 1];
-      const cycle = { speed: 10, yaw: Math.atan2(x - nx, z - nz), root: new THREE.Group() };
+      const cycle = { quad: true, wheels: [], speed: 10, yaw: Math.atan2(x - nx, z - nz), root: new THREE.Group() };
       cycle.root.position.set(x, y, z);
-      driveBicycle(cycle, { KeyW: true }, .05, blocked);
-      check(cycle.speed > 0 && Math.abs(cycle.root.position.y - y) < .15, 'Bike crossing at ' + [x, z]);
+      driveQuad(cycle, { KeyW: true }, .05, blocked);
+      check(cycle.speed > 0 && Math.abs(cycle.root.position.y - y) < .15, 'ATV crossing at ' + [x, z]);
     }
   }
   check(bridgeRuns === 10, 'River crossings ' + bridgeRuns);
   check(!mapBuildings.some(b => creekDepth(b.x, b.z) > .12), 'Dry building sites');
   for (const town of towns.filter(t => Math.abs(t.x) > 700)) {
-    const stop = bicycles.find(b => b.root.position.distanceTo(new THREE.Vector3(town.x, 0, town.z)) < 10);
-    check(stop && !blocked(town.x, town.z + 21, .4, 0), town.id + ' clear spawn and bicycle');
+    check(!blocked(town.x, town.z + 21, .4, 0), town.id + ' clear spawn');
     check(mapBuildings.some(b => b.cellar && Math.hypot(b.x - town.x, b.z - town.z) < 50), town.id + ' cellar');
   }
   const farmLots = mapBuildings.filter(b => b.visit);
@@ -640,23 +639,23 @@ async function scenario() {
     'Selected survivor, outfit and complete animation library');
   check(rig.clips.get('Run').name === 'Jog' && rig.clips.get('Sprint').duration < .7,
     'Distinct jog and sprint cycles');
-  const quad = bicycles.find(bike => bike.quad);
+  const quad = vehicles.find(vehicle => vehicle.quad);
   if (quad.loadFrame) {
     await quad.loadFrame();
     quad.loadFrame = null;
   }
   stand(marshSpawn.x, elevation(marshSpawn.x, marshSpawn.z), marshSpawn.z);
-  check(nearbyBicycle() === quad && !quad.rider.visible, 'Empty Marshstalker near North City');
+  check(nearbyVehicle() === quad && !quad.rider.visible, 'Empty Marshstalker near North City');
   interact();
-  check(mounted?.bike === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Selected survivor drives Marshstalker');
+  check(mounted?.vehicle === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Selected survivor drives Marshstalker');
   keys.KeyW = true;
-  for (let i = 0; i < 10; i++) updateMountedBicycle(.05);
+  for (let i = 0; i < 10; i++) updateMountedVehicle(.05);
   clearKeys();
   check(quad.wheels.every(w => w.rotation.x > 0) && player.position.z < marshStop.z - 1, 'Drive both axles');
-  dismountBicycle();
-  check(mounted?.bike === quad, 'Prevent fast dismount');
-  for (let i = 0; i < 16; i++) updateMountedBicycle(.05);
-  dismountBicycle();
+  dismountVehicle();
+  check(mounted?.vehicle === quad, 'Prevent fast dismount');
+  for (let i = 0; i < 16; i++) updateMountedVehicle(.05);
+  dismountVehicle();
   check(!mounted && !quad.rider.visible && !quad.speed, 'Park and restore survivor');
   stand(-22.5, .04, 250.62);
   interact();

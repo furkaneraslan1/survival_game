@@ -1,3 +1,6 @@
+import { createCarAudio } from './car-audio.js';
+import { createLighting } from './lighting.js';
+import { createCar, driveCar, carClear } from './car.js';
 import { account, startSaving } from './profile.mjs';
 import { welcome, initialIdentity, progress } from './welcome.js';
 import { loadSurvivor, dress, positionPack, release } from './survivors.js';
@@ -31,7 +34,7 @@ import { createInventory, pageSize } from './inventory.mjs';
 import { createInventoryPanel } from './inventory-panel.js';
 import { applyLanguage, t } from './language.js';
 import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, sampleCharacterPose, updateCharacterModel, updateInfectedDetail } from './character-models.js';
-import { bicycleClip, driveBicycle, loadBicycles, marshStop, parkBicycle } from './bicycles.js';
+import { driveQuad, marshstalker, marshStop, parkVehicle } from './vehicles.js';
 import { batchVillageParts, loadVillageModels, loadVillageTextures, streamExterior, makeVillageModel, villagePart, villageSurface } from './village-models.js';
 import { advanceVitals, canConsume, consume, freshVitals } from './survival.js';
 import { createSupply, poseSupply } from './survivor-props.js';
@@ -64,61 +67,15 @@ document.body.appendChild(renderer.domElement);
 const daylight = new THREE.HemisphereLight(0xc2d5eb, 0x68674e, 1.73);
 scene.add(daylight);
 const sun = new THREE.DirectionalLight(0xffd4a0, 2.25);
-const sunOffset = new THREE.Vector3(-24, 20, 22);
-sun.position.copy(sunOffset);
+
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.normalBias = .045;
 sun.shadow.bias = -.00015;
 Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35 });
 scene.add(sun, sun.target);
-const sky = new THREE.Mesh(new THREE.SphereGeometry(518, 32, 20), new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  depthWrite: false,
-  uniforms: {
-    horizon: { value: scene.fog.color },
-    zenith: { value: new THREE.Color(0x537e9d) },
-    sunDirection: { value: sunOffset.clone().normalize() },
-  },
-  vertexShader: `
-    varying vec3 direction;
-    void main() {
-      direction = position;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    varying vec3 direction;
-    uniform vec3 horizon;
-    uniform vec3 zenith;
-    uniform vec3 sunDirection;
-    float hash21(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-    }
-    float skyNoise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-                 mix(hash21(i + vec2(0.0, 1.0)), hash21(i + 1.0), f.x), f.y);
-    }
-    void main() {
-      vec3 view = normalize(direction);
-      float altitude = max(0.0, view.y);
-      float sun = max(0.0, dot(view, sunDirection));
-      vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.69, altitude));
-      vec2 p = view.xz / (.28 + altitude) * 2.9 + vec2(3.2, -1.7);
-      float n = .58 * skyNoise(p) + .28 * skyNoise(p * 2.2) + .14 * skyNoise(p * 4.3);
-      float cloud = smoothstep(.51, .73, n) * smoothstep(.035, .22, altitude);
-      color = mix(color, mix(vec3(.4, .43, .45), vec3(.95, .82, .63), clamp(n * 1.58 - .45, 0.0, 1.0)), cloud * .82);
-      color += vec3(1.0, .65, .32) * (.18 * pow(sun, 9.0) + .6 * pow(sun, 850.0));
-      gl_FragColor = vec4(color, 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }
-  `,
-}));
-sky.renderOrder = -10;
-scene.add(sky);
+const lighting = createLighting(scene, camera, daylight, sun);
+const sky = lighting.sky;
 const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
 const exportingVillage = import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export');
 const [assets, grove] = await Promise.all([loadSupplies(), exportingVillage ? null : loadGrove()]);
@@ -586,7 +543,7 @@ if (exportingVillage) {
   const worldObjects = scene.children.filter(object => !gameplayObjects.has(object));
   window.exportUnityVillage = async () => {
     const { exportVillage } = await import('./unity-export.js');
-    return exportVillage([...worldObjects, ...bicycles.map(bike => bike.root)]);
+    return exportVillage([...worldObjects, ...vehicles.map(vehicle => vehicle.root)]);
   };
 }
 const BUILD_TILE = 3;
@@ -877,9 +834,12 @@ function animatePerson(person, moving, time, dt, zombie = false, running = false
   person.userData.arms[1].rotation.x = zombie ? -1.1 - swing * .2 : swing;
 }
 function blocked(x, z, radius = .35, base = elevation(x, z)) {
-  return rockBarrier(x, z, radius) || nearbyWalls(x, z).some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
+  return !!solidAt(x, z, radius, base);
+}
+function solidAt(x, z, radius, base) {
+  return rockBarrier(x, z, radius) || nearbyWalls(x, z).find(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
     x > w.min.x - radius && x < w.max.x + radius && z > w.min.z - radius && z < w.max.z + radius) ||
-    forest.treesNear(x, z, radius + .78).some(tree =>
+    forest.treesNear(x, z, radius + .78).find(tree =>
       tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.radius);
 }
 const velocity = new THREE.Vector3();
@@ -1054,6 +1014,7 @@ function stairHeight({ center, width, start, end }, x, z) {
   return Math.max(.12, THREE.MathUtils.clamp((z - start) / (end - start), 0, 1) * STOREY);
 }
 function canWalkAt(x, z, base) {
+  if (touchesCar(x, z, base)) return false;
   if (atCliff(x, z) || blocked(x, z, .35, base)) return false;
   const stair = metroStair(x, z, base);
   const dock = loadingHeight(x, z);
@@ -1255,7 +1216,68 @@ function updateJump(dt) {
 }
 progress(4, 'Preparing survivors and vehicles…');
 const characterKit = await characterKitLoading;
-const bicycles = await loadBicycles(scene);
+const vehicles = [marshstalker(scene)];
+const carAudio = createCarAudio();
+const car = createCar(scene, { x: marshStop.x, z: marshStop.z + 8, yaw: 0 });
+vehicles.push(car);
+parkVehicle(car, car.stop.x, car.stop.z, car.stop.yaw);
+
+function carObstacle(x, z, radius, y) {
+  if (creekDepth(x, z) > .28 && y <= waterLevel(x, z)) return 'water';
+  return atCliff(x, z) ||
+    loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) ||
+    solidAt(x, z, radius, y) || vehicles.some(b => b !== car &&
+      Math.hypot(x - b.root.position.x, z - b.root.position.z) < radius + .7);
+}
+
+function carImpact(hit, speed, damage) {
+  carAudio.impact(speed);
+  const force = speed >= 12 ? 3 : speed >= 7 ? 2 : 1;
+  let message = 'carImpact';
+  if (hit.species !== undefined) {
+    for (let i = 0; i < force && hit.hits < 3; i++) forest.cutTree(hit, car.root.position);
+    message = hit.hits >= 3 ? 'carFelledTree' : 'carHitTree';
+  } else if (hit.entry?.strength) {
+    const door = hit.entry;
+    door.strength = Math.max(0, door.strength - force * 2);
+    if (!door.strength) unboard(door);
+    message = door.strength ? 'carHitBoards' : 'carBrokeBoards';
+  }
+  setNotice(car.condition ? message : 'carDisabled', damage);
+}
+
+function repairCar() {
+  if (car.speed !== 0) return setNotice('carStop');
+  if (car.condition >= 100) return;
+  if (wood < 2) return setNotice('carNeedsWood');
+  updateWood(-2);
+  car.setCondition(car.condition + 25);
+  setNotice('carRepaired', car.condition);
+}
+
+function touchesCar(x, z, base) {
+  const p = car.root.position;
+  if (Math.abs(base - p.y) > 1.8 || Math.hypot(x-p.x, z-p.z) > 3) return false;
+  const c = Math.cos(car.yaw), s = Math.sin(car.yaw);
+  return Math.abs((x-p.x)*c - (z-p.z)*s) < 1.28 && Math.abs((x-p.x)*s + (z-p.z)*c) < 2.46;
+}
+
+function parkNearPlayer() {
+  const p = player.position;
+  for (const distance of [1.85, 3, 5, 8, 12]) {
+    for (let i = 0; i < 16; i++) {
+      const angle = yaw + i * Math.PI / 8;
+      const x = p.x - Math.sin(angle)*distance, z = p.z - Math.cos(angle)*distance;
+      for (const heading of [angle + Math.PI/2, angle - Math.PI/2]) {
+        if (!carClear(x, z, heading, carObstacle) ||
+            !carClear(x - 3*Math.sin(heading), z - 3*Math.cos(heading), heading, carObstacle)) continue;
+        parkVehicle(car, x, z, heading);
+        player.rotation.y = yaw = angle;
+        return;
+      }
+    }
+  }
+}
 
 const player = person();
 dress(player.userData.characterRig.model, survivor.finish);
@@ -1367,8 +1389,8 @@ function teleportPlayer(point) {
       const y = walkingHeight(x, z, point.y ?? elevation(x, z));
       if (!Number.isFinite(y) || !canWalkAt(x, z, y)) continue;
       if (mounted) {
-        const { bike } = mounted;
-        parkBicycle(bike, bike.root.position.x, bike.root.position.z, bike.yaw);
+        const { vehicle } = mounted;
+        parkVehicle(vehicle, vehicle.root.position.x, vehicle.root.position.z, vehicle.yaw);
         mounted = null;
       }
       if (doorMotion) finishDoor();
@@ -1390,7 +1412,7 @@ function teleportPlayer(point) {
   }
   return false;
 }
-const openWorldMap = createWorldMap(document.querySelector('#world-map'), mapBuildings, player, bicycles, forest.trees, devTools);
+const openWorldMap = createWorldMap(document.querySelector('#world-map'), mapBuildings, player, vehicles, forest.trees, devTools);
 const startLabel = document.querySelector('#start-label');
 const message = document.querySelector('#message');
 let screen = 'intro';
@@ -1505,6 +1527,7 @@ function showMenu(name, developer = false) {
   if (name !== 'inventory') inventoryPanel.hideTip();
   setBuildMode(null);
   playing = false;
+  carAudio.leave();
   clearKeys();
   if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
   document.querySelector('#menu-title').textContent = t(activeChest && !activeChest.built ? 'lootChest' : name);
@@ -1533,6 +1556,7 @@ function showMenu(name, developer = false) {
 function showPause() {
   setBuildMode(null);
   playing = false;
+  carAudio.leave();
   clearKeys();
   screen = 'pause';
   updateStartScreen();
@@ -1545,6 +1569,7 @@ function resumeGame() {
   menu.classList.add('hidden');
   if (document.pointerLockElement === renderer.domElement) {
     playing = true;
+    resumeCarAudio();
     overlay.classList.add('hidden');
     return;
   }
@@ -1722,67 +1747,51 @@ function nearbyDoor() {
   }
   return nearest;
 }
-function nearbyBicycle() {
-  return bicycles.find(bike => (!bike.quad || bike.rider) && bike.root.position.distanceTo(player.position) < 2.3 &&
-    clearMeleePath(player.position, bike.root.position));
+function nearbyVehicle() {
+  return vehicles.find(vehicle => (!vehicle.quad || vehicle.rider) && vehicle.root.position.distanceTo(player.position) < 2.3 &&
+    clearMeleePath(player.position, vehicle.root.position));
 }
-function startBicycleClip(name, once) {
-  mounted.phase = name;
-  mounted.elapsed = 0;
-  bicycleClip(mounted.bike, name, once);
-  playCharacterClip(player, name, once);
-}
-function dismountBicycle() {
-  const { bike, phase } = mounted;
-  if (phase !== 'Ride' || Math.abs(bike.speed) > 2.4) return;
-  const { x, z } = bike.root.position;
+function dismountVehicle() {
+  const { vehicle, phase } = mounted;
+  if (phase !== 'Ride' || Math.abs(vehicle.speed) > 2.4) return;
+  const { x, z } = vehicle.root.position;
   for (const side of [-1, 1]) {
-    const px = x + Math.cos(bike.yaw) * 1.05 * side;
-    const pz = z - Math.sin(bike.yaw) * 1.05 * side;
+    const px = x + Math.cos(vehicle.yaw) * (vehicle.car ? 1.65 : 1.05) * side;
+    const pz = z - Math.sin(vehicle.yaw) * (vehicle.car ? 1.65 : 1.05) * side;
     if (Math.max(Math.abs(px), Math.abs(pz)) > worldLimit - .4 || blocked(px, pz, .43) ||
-        !clearMeleePath(bike.root.position, new THREE.Vector3(px, elevation(px, pz), pz))) continue;
+        (vehicle.car && !canWalkAt(px, pz, elevation(px, pz))) ||
+        !clearMeleePath(vehicle.root.position, new THREE.Vector3(px, elevation(px, pz), pz))) continue;
     mounted.exit = new THREE.Vector3(px, elevation(px, pz), pz);
-    bike.speed = 0;
-    if (bike.quad) finishDismount();
-    else startBicycleClip('Alight', true);
+    vehicle.speed = 0;
+    finishDismount();
     return;
   }
 }
-function updateMountedBicycle(dt) {
-  const { bike, phase } = mounted;
-  const rig = player.userData.characterRig;
-  let rate = 1;
+function updateMountedVehicle(dt) {
+  const { vehicle, phase } = mounted;
   if (phase === 'Ride') {
-    yaw += driveBicycle(bike, keys, dt, (x, z, radius, y) =>
+    yaw += vehicle.car ? driveCar(vehicle, keys, dt, carObstacle, carImpact, elevation, hitInfected) : driveQuad(vehicle, keys, dt, (x, z, radius, y) =>
+      touchesCar(x, z, y) ||
       loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
-    rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
   }
-  player.position.copy(bike.root.position);
-  player.rotation.set(-bike.root.rotation.x, bike.yaw, 0, 'YXZ');
-  if (bike.quad) return;
-  bike.mixer.update(dt * rate);
-  sampleCharacterPose(rig, dt * rate);
-  mounted.elapsed += dt;
-  if (phase === 'Ride' || mounted.elapsed < bike.action.getClip().duration) return;
-  if (phase === 'Board') {
-    startBicycleClip('Ride', false);
-    bike.mixer.update(0);
-    sampleCharacterPose(rig, 0);
-  } else finishDismount();
+  if (vehicle.car) carAudio.update(vehicle);
+  player.position.copy(vehicle.root.position);
+  player.rotation.set(-vehicle.root.rotation.x, vehicle.yaw, 0, 'YXZ');
 }
 function finishDismount() {
-  const { bike, exit } = mounted;
+  const { vehicle, exit } = mounted;
   player.position.copy(exit);
   player.rotation.set(0, yaw, 0);
-  parkBicycle(bike, bike.root.position.x, bike.root.position.z, bike.yaw);
+  parkVehicle(vehicle, vehicle.root.position.x, vehicle.root.position.z, vehicle.yaw);
   mounted = null;
+  carAudio.leave();
   updateWeapon();
   playCharacterClip(player, 'Idle');
 }
 function interact() {
   if (playerAction || airborne || doorMotion || meleeSwing !== null) return;
   if (mounted) {
-    dismountBicycle();
+    dismountVehicle();
     return;
   }
   if (useBunker(player.position)) {
@@ -1813,19 +1822,24 @@ function interact() {
     if (!pickupMessage(loot.type)) startAction('Pickup', .65, loot.mesh.position, { loot });
     return;
   }
-  const bike = nearbyBicycle();
-  if (!bike || !player.userData.characterRig?.clips.has('Ride')) return;
+  const vehicle = nearbyVehicle();
+  if (!vehicle || (!vehicle.car && !player.userData.characterRig?.clips.has('Drive'))) return;
   velocity.setScalar(0);
-  mounted = { bike };
-  yaw = bike.yaw;
+  mounted = { vehicle };
+  yaw = vehicle.yaw;
   setBuildMode(null);
   updateWeapon();
-  if (bike.quad) {
+  if (vehicle.car) {
+    resumeCarAudio();
+    mounted.phase = 'Ride';
+    pitch = .26;
+    player.position.copy(vehicle.root.position);
+  } else if (vehicle.quad) {
     mounted.phase = 'Ride';
     playCharacterClip(player, 'Drive');
     sampleCharacterPose(player.userData.characterRig, 0);
-    player.position.copy(bike.root.position);
-  } else startBicycleClip('Board', true);
+    player.position.copy(vehicle.root.position);
+  }
 }
 function removeGeometryGroup(group) {
   scene.remove(group);
@@ -1966,7 +1980,7 @@ function extensionSite() {
   site.base = site.y + .14;
   site.rx = site.rz = 1.5;
   const clear = (a, b) => !roomAt(a, b, site.y) && creekDepth(a, b) < .1 && !atCliff(a, b);
-  const occupied = [...zombies.map(zombie => zombie.mesh.position), ...bicycles.map(b => b.root.position)];
+  const occupied = [...zombies.map(zombie => zombie.mesh.position), ...vehicles.map(b => b.root.position)];
   const free = !airborne && Math.abs(p.y - site.y) < .5 && !forest.nearRoad(x, z, 1.48) &&
     !blocked(x, z, 1.49, site.y) && clearMeleePath(p, new THREE.Vector3(x, site.y, z)) &&
     fitsRoom(site, walkingHeight, clear, nearbyWalls(x, z), occupied, 2.82) &&
@@ -2298,6 +2312,12 @@ function stockPreview() {
 }
 function placePlayer() {
   const options = new URLSearchParams(location.search);
+  if (options.has('car')) {
+    player.position.set(car.stop.x - 1.8, elevation(car.stop.x - 1.8, car.stop.z), car.stop.z);
+    player.rotation.y = yaw = -Math.PI/2;
+    pitch = .16;
+    return;
+  }
   if (options.has('marshstalker')) {
     const { x, z } = marshSpawn;
     player.position.set(x, elevation(x, z), z);
@@ -2456,8 +2476,11 @@ function placePlayer() {
   yaw = Math.atan2(x - nearest.x, z - nearest.z);
   player.rotation.y = yaw;
   pitch = .16;
+  parkNearPlayer();
 }
 function reset() {
+  lighting.restore();
+  car.setCondition(100);
   pendingSupply = null;
   playerAction?.supply?.removeFromParent();
   playerAction = null;
@@ -2469,7 +2492,7 @@ function reset() {
   mounted = null;
   player.rotation.set(0, 0, 0);
   playCharacterClip(player, 'Idle');
-  for (const bike of bicycles) parkBicycle(bike, bike.stop.x, bike.stop.z, bike.stop.yaw);
+  for (const vehicle of vehicles) parkVehicle(vehicle, vehicle.stop.x, vehicle.stop.z, vehicle.stop.yaw);
   for (const { mesh } of [...zombies, ...corpses]) removeZombieMesh(mesh);
   zombies.length = 0;
   corpses.length = 0;
@@ -2549,6 +2572,7 @@ startButton.addEventListener('click', () => {
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === renderer.domElement && !openMenu) {
     playing = true;
+    resumeCarAudio();
     overlay.classList.add('hidden');
   } else if (playing) {
     showPause();
@@ -2611,6 +2635,8 @@ document.addEventListener('keydown', event => {
   if (event.code === 'KeyV' && !mounted && !playerAction && !doorMotion && !airborne && !buildMode &&
       meleeSwing === null && velocity.lengthSq() < .01) playCharacterClip(player, 'Wave', true);
   if (event.code === 'KeyH') useCamp();
+  if (event.code === 'KeyT' && mounted?.vehicle.car) repairCar();
+  if (event.code === 'KeyL') lighting.toggle(mounted?.vehicle.car ? car : null);
   if (event.code === 'KeyF') reinforceDoor();
   if (event.code === 'KeyG' && !playerAction && !mounted && !buildMode && !doorMotion && !airborne) {
     const gain = salvageChest(interactionTarget().chest);
@@ -2640,7 +2666,18 @@ document.addEventListener('keydown', event => {
   if (buildMode && event.code === 'KeyX') setBuildMode(null);
 });
 document.addEventListener('keyup', event => { keys[event.code] = false; });
-window.addEventListener('blur', clearKeys);
+function resumeCarAudio() {
+  if (playing && mounted?.vehicle.car && !document.hidden) carAudio.enter();
+}
+window.addEventListener('blur', () => {
+  clearKeys();
+  carAudio.leave();
+});
+window.addEventListener('focus', resumeCarAudio);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) carAudio.leave();
+  else resumeCarAudio();
+});
 document.addEventListener('mousedown', event => {
   if (event.button !== 0 || !playing || playerAction || airborne || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
   if (buildMode) {
@@ -2792,6 +2829,71 @@ function updateMelee(dt, forward) {
   if (meleeSwing >= duration) meleeSwing = null;
 }
 
+// Called after each accepted movement step, including reverse travel.
+function hitInfected(vehicle) {
+  const speed = Math.abs(vehicle.speed);
+  const sign = Math.sign(vehicle.speed);
+  const fx = -Math.sin(vehicle.yaw) * sign, fz = -Math.cos(vehicle.yaw) * sign;
+  const center = vehicle.root.position;
+  for (let i = zombies.length - 1; i >= 0; i--) {
+    const zombie = zombies[i], p = zombie.mesh.position;
+    const dx = p.x - center.x, dz = p.z - center.z;
+    const ahead = dx * fx + dz * fz, side = dz * fx - dx * fz;
+    if (Math.abs(ahead) > 2.75 || Math.abs(side) > 1.55) {
+      zombie.carContact = false;
+      continue;
+    }
+    if (speed < 1 || ahead < 0 || ahead > 2.44 || Math.abs(side) > 1.29 ||
+        zombie.carContact || zombie.flight || Math.abs(p.y - elevation(p.x, p.z)) > .95) continue;
+
+    zombie.carContact = true;
+    carAudio.impact(speed, true);
+    zombie.biteTime = 0;
+    const mass = zombie.site?.kind === 'brute' ? 1.35 : 1;
+    const impulse = Math.min(16, speed) / mass;
+    const lateral = (side < 0 ? -1 : 1) * (3 + impulse * .42);
+    const forward = impulse * .84;
+    zombie.flight = {
+      vx: fx * forward - fz * lateral, vz: fz * forward + fx * lateral,
+      vy: 1.2 + impulse * .24, ground: p.y, lift: 0
+    };
+    const damage = speed >= 17 ? 4 : speed >= 12 ? 3 : speed >= 8 ? 2 : speed >= 3 ? 1 : 0;
+    damageZombie(zombie, damage);
+    zombie.stunned = animationTime + .6 + impulse * .035;
+    const loss = Math.ceil(speed * speed * mass / 32);
+    vehicle.setCondition(vehicle.condition - loss);
+    setNotice(vehicle.condition ? (zombie.hp <= 0 ? 'carKill' : 'carHit') : 'carDisabled', loss);
+    if (!vehicle.condition) break;
+  }
+}
+
+// The same ballistic motion continues through a fatal hit and the death animation.
+function advanceFlight(actor, dt) {
+  const f = actor.flight, p = actor.mesh.position;
+  const steps = Math.max(1, Math.ceil(Math.hypot(f.vx, f.vz) * dt / .16));
+  const tick = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    const x = p.x + f.vx * tick, z = p.z + f.vz * tick;
+    const floor = walkingHeight(x, z, f.ground);
+    if (Math.max(Math.abs(x), Math.abs(z)) >= worldLimit - .4 || atCliff(x, z) ||
+        Math.abs(floor - f.ground) > .45 || blocked(x, z, .32, floor)) {
+      f.vx = f.vz = 0;
+    } else {
+      p.x = x;
+      p.z = z;
+      f.lift += f.ground - floor;
+      f.ground = floor;
+    }
+    f.lift += f.vy * tick - 4.905 * tick * tick;
+    f.vy -= 9.81 * tick;
+    p.y = f.ground + Math.max(0, f.lift);
+    if (f.lift <= 0 && f.vy <= 0) {
+      actor.flight = null;
+      break;
+    }
+  }
+}
+
 function damageZombie(zombie, damage) {
   zombie.hp -= damage;
   if (zombie.hp > 0) {
@@ -2806,7 +2908,7 @@ function damageZombie(zombie, damage) {
   mesh.visible = true;
   mesh.rotation.reorder('YXZ');
   playCharacterClip(mesh, 'Death', true);
-  corpses.push({ mesh, age: 0, base: mesh.position.y, startLean: mesh.rotation.x, side: randomFor('fall:' + population.indexOf(zombie.site))() < .5 ? -1 : 1 });
+  corpses.push({ mesh, flight: zombie.flight, age: 0, base: mesh.position.y, startLean: mesh.rotation.x, side: randomFor('fall:' + population.indexOf(zombie.site))() < .5 ? -1 : 1 });
   if (corpses.length > 12) removeZombieMesh(corpses.shift().mesh);
   score += 10;
   scoreEl.textContent = score;
@@ -2821,6 +2923,10 @@ function updateCorpses(dt) {
       removeZombieMesh(corpse.mesh);
       corpses.splice(i, 1);
       continue;
+    }
+    if (corpse.flight) {
+      advanceFlight(corpse, dt);
+      corpse.base = corpse.mesh.position.y;
     }
     const fall = Math.min(corpse.age / FALL_DURATION, 1);
     const drop = fall * fall;
@@ -2854,15 +2960,16 @@ function bitePlayer() {
   }
 
   playing = false;
+  carAudio.leave();
   playerAction?.supply?.removeFromParent();
   playerAction = null;
   for (const tool of Object.values(heldTools)) tool.visible = false;
   clearKeys();
   document.exitPointerLock();
   setBuildMode(null);
-  if (mounted?.bike.quad) {
-    const { bike } = mounted;
-    parkBicycle(bike, player.position.x, player.position.z, bike.yaw);
+  if (mounted?.vehicle.quad || mounted?.vehicle.car) {
+    const { vehicle } = mounted;
+    parkVehicle(vehicle, player.position.x, player.position.z, vehicle.yaw);
     mounted = null;
   }
   screen = 'death';
@@ -2871,7 +2978,7 @@ function bitePlayer() {
 }
 const clock = new THREE.Timer();
 let shoulderBlend = 0, cameraBoom = 4.65;
-const drawMinimap = createMinimap(document.querySelector('#minimap'), forest, mapBuildings, bicycles);
+const drawMinimap = createMinimap(document.querySelector('#minimap'), forest, mapBuildings, vehicles);
 const cameraRay = new THREE.Ray();
 const surfaceObjects = [];
 const undergroundRoots = new Set([
@@ -2883,6 +2990,7 @@ const platformFog = new THREE.FogExp2(0x142d33, .036);
 function renderUnderground() {
   const metro = player.position.y < -7;
   const surfaceFog = scene.fog;
+  const surfaceIntensity = daylight.intensity;
   if (metro) {
     scene.fog = platformFog;
     daylight.intensity = .93;
@@ -2899,7 +3007,7 @@ function renderUnderground() {
   } finally {
     if (metro) {
       scene.fog = surfaceFog;
-      daylight.intensity = 1.73;
+      daylight.intensity = surfaceIntensity;
       sun.visible = true;
     }
     for (const root of surfaceObjects) root.visible = true;
@@ -2943,6 +3051,7 @@ function update(timestamp) {
     if (keys.KeyD) movement.add(right);
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
+    lighting.advance(dt);
     if (pendingSupply) animateSupply();
     const moving = !playerAction && !mounted && !doorMotion && movement.lengthSq() > 0;
     const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
@@ -2953,13 +3062,13 @@ function update(timestamp) {
       player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4);
     const crouching = keys.KeyC && !airborne && !mounted && meleeSwing === null && !buildMode;
     const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps && !crouching,
-      Boolean(mounted && Math.abs(mounted.bike.speed) > .5));
+      Boolean(mounted && Math.abs(mounted.vehicle.speed) > .5));
     showVitals();
     if (playerAction) {
       advanceAction(dt);
       if (!playing) return;
     } else if (mounted) {
-      updateMountedBicycle(dt);
+      updateMountedVehicle(dt);
     } else if (doorMotion) {
       advanceDoor(dt);
     } else {
@@ -3019,7 +3128,11 @@ function update(timestamp) {
       interaction.textContent = '';
     } else if (mounted) {
       interaction.textContent = mounted.phase === 'Ride'
-        ? t(mounted.bike.quad ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
+        ? t(mounted.vehicle.car ? 'drivingCar' : 'driving', Math.round(Math.abs(mounted.vehicle.speed) * 3.6)) : '';
+      if (mounted.vehicle.car) {
+        interaction.textContent += ' · ' + t('carCondition', car.condition);
+        if (car.condition < 100 && !car.speed) interaction.textContent += t('carRepairHint');
+      }
     } else if (buildMode) {
       const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
@@ -3033,13 +3146,13 @@ function update(timestamp) {
       const tree = meleeTimings[equipped]?.axe && treeTarget(forward);
       const action = metroAction(player.position);
       const hatch = bunkerAction(player.position);
-      const vehicle = nearbyBicycle();
+      const vehicle = nearbyVehicle();
       interaction.textContent = hatch ? 'E · ' + t(hatch) : stationStair && !stationStair.ready ? t('metroWait')
         : action ? 'E · ' + t(action.key, action.other?.code)
         : chest ? 'E · ' + t(chest.built ? 'storage' : 'lootChest') + (chest.contents.length ? '' : ' · ' + t('empty'))
         : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
-        : vehicle ? 'E · ' + t(vehicle.quad ? 'mountQuad' : 'mountBike') : tree ? t('treeProgress', tree.hits) : '';
+        : vehicle ? 'E · ' + t(vehicle.car ? 'mountCar' : 'mountQuad') : tree ? t('treeProgress', tree.hits) : '';
       if (nearDoor && !nearDoor.open && !hatch && !action) {
         if (nearDoor.boards) interaction.textContent = t('unboard', nearDoor.strength);
         else interaction.textContent += t('boardDoor');
@@ -3056,11 +3169,16 @@ function update(timestamp) {
     for (const zombie of zombies) {
       const { mesh, site } = zombie;
       if ((site.y < -7) !== playerBelow) continue;
+      if (zombie.flight) {
+        advanceFlight(zombie, dt);
+        updateCharacterModel(mesh, dt, false);
+        continue;
+      }
       const direction = pursuit.copy(player.position).sub(mesh.position);
       direction.y = 0;
       const distance = direction.length();
       const canReachPlayer = Math.abs(mesh.position.y - player.position.y) < .95;
-      const noise = mounted && Math.abs(mounted.bike.speed) > 6 ? 13 : 0;
+      const noise = mounted && Math.abs(mounted.vehicle.speed) > 6 ? 13 : 0;
       const chasing = !inBunker(player.position.x, player.position.z, player.position.y) &&
         (zombie.alertUntil > animationTime || distance < strains[site.kind].range + Math.min(7, wave - 1) + noise || zombie.biteTime > 0);
       zombie.elapsed += dt;
@@ -3126,8 +3244,12 @@ function update(timestamp) {
   }
   const pivot = cameraRay.origin.copy(player.position);
   pivot.y += mounted ? 1.76 : 1.54;
-  const flat = Math.cos(pitch);
-  lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(pitch), -Math.cos(yaw) * flat);
+  // Follow the road grade while preserving free look around the vehicle.
+  const viewPitch = mounted?.vehicle.car
+    ? THREE.MathUtils.clamp(pitch + car.root.rotation.x * Math.cos(yaw - car.yaw) * .8, -1.25, 1.25)
+    : pitch;
+  const flat = Math.cos(viewPitch);
+  lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(viewPitch), -Math.cos(yaw) * flat);
   const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
   const below = farmBasement(player.position.x, player.position.z, player.position.y) || cellarAt(player.position.x, player.position.z, player.position.y);
   const sheltered = updateShelters(player.position);
@@ -3141,8 +3263,8 @@ function update(timestamp) {
   const inHome = nearFarm || insideSites(pivot.x, pivot.z) || belowHatch || inMetro || insideOutpost(pivot.x, pivot.z) ||
     below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
-  const offset = inMetro ? .2 : .85 - .47 * shoulderBlend;
-  camera.position.copy(pivot).addScaledVector(lookDirection, mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
+  const offset = mounted?.vehicle.car ? 0 : inMetro ? .2 : .85 - .47 * shoulderBlend;
+  camera.position.copy(pivot).addScaledVector(lookDirection, mounted?.vehicle.car ? -7.8 : mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
   camera.position.x += Math.cos(yaw) * offset;
   camera.position.z -= Math.sin(yaw) * offset;
   cameraRay.direction.subVectors(camera.position, pivot);
@@ -3162,7 +3284,7 @@ function update(timestamp) {
     }
   }
   cameraRay.at(limit, camera.position);
-  player.visible = limit > .58;
+  player.visible = !mounted?.vehicle.car && limit > .58;
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
@@ -3217,17 +3339,17 @@ function update(timestamp) {
     mesh.visible = inMetro === undergroundRoots.has(mesh) && view.intersectsSphere(actorBounds);
     if (mesh.visible) updateInfectedDetail(mesh, camera.position.distanceToSquared(mesh.position));
   }
-  for (const bike of bicycles) {
-    bike.root.visible = !undergroundOnly && bike.root.position.distanceToSquared(camera.position) < 100 ** 2;
-    if (bike.root.visible && bike.loadFrame) {
-      bike.loadFrame();
-      bike.loadFrame = null;
+  for (const vehicle of vehicles) {
+    vehicle.root.visible = !undergroundOnly && vehicle.root.position.distanceToSquared(camera.position) < 100 ** 2;
+    if (vehicle.root.visible && vehicle.loadFrame) {
+      vehicle.loadFrame();
+      vehicle.loadFrame = null;
     }
   }
   forest.updateCreek?.(animationTime, player.position);
   if (!undergroundOnly) forest.updateDetail(camera.position, camera, view);
-  sun.target.position.copy(player.position);
-  sun.position.copy(player.position).add(sunOffset);
+  lighting.draw(player.position, mounted?.vehicle.car ? car : null);
+  car.reflect(sky.material.uniforms.daylight.value);
   if (playing) drawMinimap(player.position, yaw, below, animationTime);
   if (undergroundOnly) renderUnderground();
   else renderer.render(scene, camera);
@@ -3242,8 +3364,8 @@ window.addEventListener('resize', () => {
 function snapshot() {
   return captureWorld({
     player: { position: player.position.toArray(), yaw, pitch, inventory, backpack, equipped, health,
-      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, bagLayout: bag.save() },
-    vehicles: bicycles, structures, history: buildHistory, loot: lootItems, trees: forest.trees,
+      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, carCondition: car.condition, lighting: lighting.save(), bagLayout: bag.save() },
+    vehicles, structures, history: buildHistory, loot: lootItems, trees: forest.trees,
     chests, doors, population,
   });
 }
@@ -3269,8 +3391,13 @@ function resumeWorld(save) {
       if (!site.level && site.type === 'floor') forest.clearPlot(site.x, site.z, BUILD_TILE / 2 + .3);
       return piece;
     },
-    park(i, x, z, angle) { parkBicycle(bicycles[i], x, z, angle); },
+    park(i, x, z, angle) {
+      // Legacy saves stored five fixed cycles and one per town before the ATV.
+      const index = save.vehicles.length > 2 ? i - (5 + towns.length) : i;
+      if (vehicles[index]) parkVehicle(vehicles[index], x, z, angle);
+    },
   });
+  car.setCondition(Number.isFinite(saved.carCondition) ? saved.carCondition : 100);
   wearPack(saved.backpack);
   bag.restore(saved.inventory, saved.bagLayout);
   equipped = saved.equipped;
@@ -3282,11 +3409,12 @@ function resumeWorld(save) {
   if (saved.health > 0) {
     health = saved.health;
     Object.assign(vitals, saved.vitals);
+    lighting.restore(saved.lighting);
     player.position.fromArray(saved.position);
     const p = player.position;
     if (saved.airborne) p.y = walkingHeight(p.x, p.z, p.y);
-    if (saved.mounted || blocked(p.x, p.z, .35, p.y)) {
-      const free = [1.25, -1.25, 2, -2].find(dx => canWalkAt(p.x + dx, p.z, p.y));
+    if (saved.mounted || touchesCar(p.x, p.z, p.y) || blocked(p.x, p.z, .35, p.y)) {
+      const free = [1.25, -1.25, 2, -2, 3, -3].find(dx => canWalkAt(p.x + dx, p.z, p.y));
       if (free) p.x += free;
       else placePlayer();
     }

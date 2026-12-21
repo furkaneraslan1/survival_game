@@ -1,3 +1,4 @@
+import { createWatch } from './lighting.js';
 import * as T from 'three';
 import { createStoryWorld } from './story-world.js';
 import { createStoryMap } from './story-map.js';
@@ -72,8 +73,8 @@ renderer.toneMappingExposure = 1.13;
 document.body.append(renderer.domElement);
 const world = createStoryWorld(scene, assets);
 const sky = createSky(scene, renderer, { story: true });
-// One in-game minute per second of active play. Pausing freezes the daylight.
-const hour = () => (6.2 + clock / 60) % 24;
+const watch = createWatch(scene, camera, 6.2);
+el('wake').querySelector('span').textContent = watch.hour === 22 ? 'ST. ALDEN HOSPITAL   ·   22:00' : 'ST. ALDEN HOSPITAL   ·   06:12';
 const mainGate = world.doors[2];
 
 function person(model, x, z, rotation, finish) {
@@ -541,6 +542,7 @@ function follow(dt) {
 }
 function step(dt) {
   clock += dt;
+  watch.advance(dt);
   if (wakeTime < 4.8) {
     wakeTime += dt;
     const rise = T.MathUtils.smoothstep(wakeTime, 0.4, 3);
@@ -726,6 +728,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyI' || e.code === 'Tab') return showPanel('bag');
   if (e.code === 'KeyM') return showPanel('map');
   if (!playing) return;
+  if (e.code === 'KeyL') return watch.toggle();
   keys.add(e.code);
   if (e.code === 'KeyE') interact();
   if (e.code === 'Digit5' || e.code === 'Digit6') {
@@ -738,7 +741,8 @@ window.addEventListener('blur', () => keys.clear());
 
 function draw() {
   world.update(p, clock);
-  sky.update(camera, hour());
+  watch.draw(p);
+  sky.update(camera, watch.hour);
   camera.updateMatrixWorld();
   renderer.render(scene, camera);
 }

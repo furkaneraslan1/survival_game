@@ -35,6 +35,7 @@ try {
       `
     window.run = {
       playing:()=>playing,
+      beam:()=>scene.children.some(o=>o.isSpotLight&&o.visible&&o.intensity>0),
       read:()=>({ x:p.x, z:p.z,y:p.y,clock,rest:player.userData.characterRig.restHeight,loaded:world.stream.loaded, health, stage, equipped, errand, room:roomAt(p), inRefuge:sheltered(p), gate:mainGate.block.enabled, items:bag.items,
         intruder:infected.some(z=>sheltered(z.actor.position)), kills,guardsFired:sentries.some(g=>g.next>0) }),
       step(count) { for(let i=0;i<count;i++) if(playing) step(.04); draw(); },
@@ -115,7 +116,7 @@ try {
   for (const route of ['Laurel Avenue', 'Hospital bypass', 'Clinic delivery']) {
     const bypass = route === 'Hospital bypass';
     const detour = route === 'Clinic delivery';
-    await page.goto(server.resolvedUrls.local[0] + '?story');
+    await page.goto(server.resolvedUrls.local[0] + (bypass ? '?story&night' : '?story'));
     await page.click('#choose');
     await page.click('#spawn');
     await ready();
@@ -124,7 +125,16 @@ try {
     assert.equal((await state()).stage, 0);
     assert.equal((await state()).x, spawn.x);
     assert.ok(Math.abs((await state()).rest) < 2);
-    await shot('ward');
+    await shot(bypass ? 'ward-night' : 'ward');
+    // 124 fixed steps advance the watch by just under four game minutes.
+    assert.equal(await page.textContent('#watch time'), bypass ? '22:03' : '06:15');
+    await press('l');
+    await tick(1);
+    assert.ok(await page.locator('#watch.lit').count());
+    assert.ok(await page.evaluate(() => run.beam()));
+    await press('l');
+    assert.equal(await page.locator('#watch.lit').count(), 0);
+    assert.equal(await page.evaluate(() => run.beam()), false);
     await walk('w', 30);
     await press('e');
     assert.deepEqual((await state()).items, ['bandage']);

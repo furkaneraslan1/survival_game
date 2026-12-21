@@ -59,14 +59,6 @@ export const towns = [
   { id: 'foxden', style: 'upland', x: -1500, z: 1420, connection: 1510 },
   { id: 'sunvale', style: 'orchard', x: 1440, z: 1530, connection: 1450 },
 ].map(t => outerTowns.includes(t) ? t : settlement(t));
-export const bikeStops = [
-  { x: 6, z: -424, yaw: 0, mountain: true },
-  { x: -15, z: 507, yaw: 0, mountain: true },
-  { x: 10, z: 3, yaw: -Math.PI / 2 },
-  { x: city.x + 5, z: city.z + 91, yaw: 0 },
-  { x: city.x - 5, z: city.z - 5, yaw: Math.PI },
-  ...towns.map(({ x, z }) => ({ x: x + 4.8, z: z + 5, yaw: 0 })),
-];
 export function insideFarm(x, z, margin = 0) {
   return x > farmSite.x - 17 - margin && x < farmSite.x + 8 + margin &&
     z > farmSite.z - 13 - margin && z < farmSite.z + 18 + margin;
