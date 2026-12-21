@@ -2,30 +2,11 @@ import { mapPoint, moveMap, zoomMap } from './map-camera.mjs';
 import { drawCreek, drawFalls } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { bunker } from './sites.js';
-import { fieldTools } from './supplies.js';
 import { t } from './language.js';
+export { items } from './item-catalog.js';
 
 export const mapRegions = [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }];
 
-export const items = {
-  ...Object.fromEntries(Object.entries(fieldTools).map(([id, tool]) => [id, { type: tool.axe ? 'axeType' : 'melee' }])),
-  knife: { type: 'melee' },
-  bat: { type: 'melee' },
-  crowbar: { type: 'melee' },
-  axe: { type: 'axeType' },
-  bandage: { type: 'healing', heal: 20 },
-  medkit: { type: 'medkitHeal', heal: 45 },
-  food: { type: 'foodHeal', heal: 10, hunger: 45 },
-  water: { type: 'waterEffect', thirst: 60 },
-  apple: { type: 'appleEffect', hunger: 15, thirst: 12 },
-  milk: { type: 'milkEffect', hunger: 12, thirst: 35 },
-  chocolate: { type: 'chocolateEffect', hunger: 25, stamina: 20 },
-  bread: { type: 'breadEffect', hunger: 40 },
-  soda: { type: 'sodaEffect', thirst: 30, stamina: 15 },
-  salvage: { type: 'salvageWood', wood: 2 },
-  smallPack: { capacity: 6 },
-  largePack: { capacity: 9 },
-};
 
 // Elevation never changes during play. Sample it once, then render only the
 // visible markers and tree crowns on top of the cached relief.
@@ -51,7 +32,7 @@ function terrainRelief() {
 
 const margin = 30;
 const overview = { zoom: 1, x: 0, y: 0 };
-function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target) {
+function drawMap(canvas, buildings, position, yaw, vehicles, trees, view, target) {
   const ctx = canvas.getContext('2d');
   const size = canvas.width;
   const span = size - margin * 2;
@@ -210,7 +191,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target
     ctx.stroke();
   }
   ctx.fillStyle = '#9be3e5';
-  for (const { x, z } of bicycles) {
+  for (const { x, z } of vehicles) {
     ctx.beginPath();
     ctx.arc(toMap(x), toMap(z), 4, 0, Math.PI * 2);
     ctx.fill();
@@ -285,7 +266,7 @@ function drawMap(canvas, buildings, position, yaw, bicycles, trees, view, target
   ctx.fillText(metres + ' m', size - 35 - metres * scale, size - 12);
 }
 
-export function createWorldMap(canvas, buildings, player, bicycles, trees, dev) {
+export function createWorldMap(canvas, buildings, player, vehicles, trees, dev) {
   const less = document.querySelector('#map-out'), more = document.querySelector('#map-in');
   const reset = document.querySelector('#map-reset'), locate = document.querySelector('#map-locate');
   const scaleLabel = document.querySelector('#map-zoom');
@@ -293,7 +274,7 @@ export function createWorldMap(canvas, buildings, player, bicycles, trees, dev) 
   function render() {
     frame = null;
     if (!canvas.clientWidth) return;
-    drawMap(canvas, buildings, player.position, heading, bicycles.map(bike => bike.root.position), trees, view, dev?.target);
+    drawMap(canvas, buildings, player.position, heading, vehicles.map(vehicle => vehicle.root.position), trees, view, dev?.target);
     scaleLabel.value = Math.round(view.zoom * 100) + '%';
     less.disabled = reset.disabled = view.zoom === 1;
     more.disabled = view.zoom === 16;

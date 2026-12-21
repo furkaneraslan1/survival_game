@@ -16,9 +16,9 @@ async function api(action, data) {
   return result;
 }
 
-export async function prepareProfile() {
+export async function prepareProfile({ story = false } = {}) {
   const params = new URLSearchParams(location.search);
-  const main = ![...params.keys()].some(k => !['lang'].includes(k));
+  const main = story || ![...params.keys()].some(k => k !== 'lang');
   if (main) guestSeed = crypto.getRandomValues(new Uint32Array(2)).join('-');
   const status = el('profile-status');
   let session;
@@ -36,7 +36,8 @@ export async function prepareProfile() {
   if (account) {
     el('seed-form').classList.add('hidden');
     el('profile-name').textContent = account.name;
-    status.textContent = account.state ? 'World loaded' : 'New personal world';
+    status.textContent = story ? (account.state?.story ? 'Story loaded' : 'New story')
+      : account.state ? 'World loaded' : 'New personal world';
   } else status.textContent = main ? 'Guest · Progress is temporary' : 'Preview · Progress is temporary';
   const dialog = el('profile-dialog');
   el('profile-login').onclick = () => dialog.showModal();
@@ -98,7 +99,7 @@ export function startSaving(capture) {
     pending = write().finally(() => { pending = null; });
     return pending;
   };
-  el('start').addEventListener('click', () => { started = true; });
+  started = true;
   el('profile-save').hidden = false;
   el('profile-save').onclick = saveNow;
   setInterval(saveNow, 7000);

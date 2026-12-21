@@ -14,7 +14,11 @@ const publicFiles = [
 ];
 
 export default {
-  build: { copyPublicDir: false, sourcemap: false },
+  build: {
+    copyPublicDir: false, sourcemap: false,
+    // Keep game chunks within the release allowlist.
+    rollupOptions: { output: { chunkFileNames: 'assets/main-[hash].js' } },
+  },
   plugins: [{
     name: 'game-resources',
     apply: 'build',

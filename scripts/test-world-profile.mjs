@@ -1,3 +1,4 @@
+import { legacyFixture } from './legacy-fixture.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright-core';
@@ -13,7 +14,7 @@ if (!databaseUrl) {
 const schema = 'test_world_' + randomBytes(8).toString('hex');
 const service = accountService(databaseUrl, schema);
 const server = await createServer({ configFile:false, cacheDir:'node_modules/.vite-account-test', server:{ host:'127.0.0.1', port:0 }, logLevel:'error',
-  plugins:[{name:'test-world', configureServer(s) { s.middlewares.use('/api/world', service.handle); }}] });
+  plugins:[legacyFixture(),{name:'test-world', configureServer(s) { s.middlewares.use('/api/world', service.handle); }}] });
 const errors = [];
 let browser;
 try {
@@ -83,13 +84,18 @@ try {
   const first = await visit();
   await signIn(first, 'register');
   console.log('Starting world');
-  await first.click('#start');
+  await first.click('#choose');
+  await first.click('[data-id=carlos]');
+  await first.fill('#nickname', 'Pine');
+  await first.click('#colors [title=Ash]');
+  await first.click('#spawn');
   await first.waitForFunction(() => !!document.pointerLockElement);
   await first.evaluate(() => window.collect());
   console.log('Saving profile');
   await first.click('#profile-save');
   await first.waitForFunction(() => document.querySelector('#profile-status').textContent.startsWith('Saved'));
   const expected = await first.evaluate(() => window.current());
+  assert.deepEqual(expected[4].player.survivor, {id:'carlos',name:'Pine',finish:'Ash'});
   assert.equal(expected[4].player.wood, 37);
   assert.equal(expected[4].construction.length, 3);
   if (process.env.PROFILE_SHOT) await first.screenshot({path:process.env.PROFILE_SHOT});

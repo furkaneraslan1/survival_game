@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111a18" />
+    <title>Blackwood County • Last Watch</title>
+    <link rel="icon" href="rose.svg" />
+    <link rel="stylesheet" href="atlas.css" />
+  </head>
+  <body>
+    <header>
+      <button
+        id="panel"
+        title="Show or hide sidebar"
+        aria-label="Show or hide sidebar"
+        data-icon="list"
+      ></button>
+      <img src="rose.svg" alt="" width="34" /><b>LAST WATCH</b><span class="divider"></span
+      ><span class="brand">World planner</span>
+      <span id="status" role="status">Opening…</span>
+      <button id="undo" data-icon="undo" title="Undo (Ctrl + Z)" aria-label="Undo" disabled></button>
+      <button id="redo" data-icon="redo" title="Redo (Ctrl + Shift + Z)" aria-label="Redo" disabled></button>
+      <button id="files" aria-label="Export or import" title="Export or import">
+        <i data-icon="download"></i><span>Export</span>
+      </button>
+      <button id="review" class="gold" aria-label="Save for review" title="Save for review">
+        <i data-icon="check"></i><span>Save for review</span>
+      </button>
+    </header>
+    <main>
+      <aside>
+        <div id="intro">
+          <small>World design &nbsp; / &nbsp; 01</small>
+          <h1>Blackwood County</h1>
+          <div id="stats"></div>
+        </div>
+        <nav id="tabs">
+          <button data-tab="story">Journey</button><button data-tab="places">Places</button
+          ><button data-tab="notes">Notes</button>
+        </nav>
+        <section id="story">
+          <div id="stops"></div>
+          <div class="footnote">
+            <i data-icon="hand"></i
+            ><span>Drag a numbered stop to move its district and reconnect the route.</span>
+          </div>
+        </section>
+        <section id="places" hidden>
+          <input id="find" placeholder="Find a place, district or road" aria-label="Search map" />
+          <div id="groups"></div>
+        </section>
+        <section id="notes" hidden>
+          <label
+            >World vision<textarea rows="8" id="vision" placeholder="How should the journey feel?"></textarea>
+          </label>
+          <small>Location notes</small>
+          <div id="noted"></div>
+        </section>
+        <section id="inspector" hidden>
+          <button id="back"><i data-icon="back"></i> Back to map</button>
+          <div id="heading"></div>
+          <label>Name<input id="name" maxlength="80" /></label>
+          <label>Type<select id="type"></select></label>
+          <label
+            >Design notes<textarea
+              id="note"
+              rows="5"
+              placeholder="Missions, loot, danger, characters…"
+            ></textarea>
+          </label>
+          <div id="dimensions"></div>
+          <div class="flex">
+            <button id="locate" class="border"><i data-icon="target"></i> Focus</button>
+            <button id="del" class="border"><i data-icon="trash"></i> Delete</button>
+          </div>
+          <div id="related"></div>
+          <div id="edit-tip" class="footnote"></div>
+        </section>
+        <div id="layerwrap">
+          <button id="toggle"><i data-icon="layers"></i>Map layers<i data-icon="chevron"></i></button>
+          <div id="layers"></div>
+        </div>
+      </aside>
+      <div id="map">
+        <canvas
+          id="surface"
+          aria-label="Editable map of Blackwood County. Scroll to zoom, drag to move and click a place to edit."
+        ></canvas>
+        <div id="toolbar" class="float">
+          <button data-tool="select" title="Select and pan (V)">
+            <i data-icon="pointer"></i><span>Select</span>
+          </button>
+          <button data-tool="pin" title="Place a pin (P)"><i data-icon="pin"></i><span>Pin</span></button>
+          <button data-tool="line" title="Draw a route (R)">
+            <i data-icon="route"></i><span>Route</span>
+          </button>
+          <button data-tool="area" title="Draw a district (A)">
+            <i data-icon="area"></i><span>Area</span>
+          </button>
+          <button data-tool="ruler" title="Measure distance (M)">
+            <i data-icon="ruler"></i><span>Measure</span>
+          </button>
+        </div>
+        <div id="compass"><b>N</b><img src="rose.svg" alt="North up" /></div>
+        <div id="zoom" class="float">
+          <button id="plus" data-icon="plus" title="Zoom in (+)" aria-label="Zoom in"></button>
+          <button id="minus" data-icon="minus" title="Zoom out (−)" aria-label="Zoom out"></button>
+          <button
+            id="fit"
+            data-icon="fit"
+            title="Show full county (F)"
+            aria-label="Show full county"
+          ></button>
+        </div>
+        <div id="scale">
+          <div></div>
+          <b></b>
+        </div>
+        <div id="coords"></div>
+        <div id="action" class="float" hidden>
+          <span></span><button id="rewind" data-icon="undo" title="Remove last point"></button
+          ><button id="finish" class="gold">Finish</button
+          ><button data-icon="close" id="cancel" title="Cancel (Esc)" aria-label="Cancel"></button>
+        </div>
+        <div id="loading">Drawing Blackwood County…</div>
+      </div>
+    </main>
+    <dialog id="exporting">
+      <button class="x" data-icon="close" title="Close" aria-label="Close"></button>
+      <small>Blackwood County</small>
+      <h2>Map files</h2>
+      <button id="png" class="border"><i data-icon="image"></i> Export illustrated map · PNG</button>
+      <button id="json" class="border"><i data-icon="download"></i> Download editable plan · JSON</button>
+      <button id="import" class="border"><i data-icon="upload"></i> Import a saved plan</button>
+      <input type="file" id="upload" accept=".json,application/json" hidden />
+      <p>Import replaces the current draft. You can undo it.</p>
+    </dialog>
+    <dialog id="ready">
+      <button class="x" data-icon="close" title="Close" aria-label="Close"></button>
+      <small>Local workspace</small>
+      <h2>Ready for review</h2>
+      <p>
+        Your map, routes and notes are in the shared project. Send this message in chat when you’re ready.
+      </p>
+      <textarea id="handoff" rows="4" readonly></textarea>
+      <button class="gold" id="copy"><i data-icon="copy"></i> Copy message</button>
+      <p>No game files or player saves have changed.</p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>

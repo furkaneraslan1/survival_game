@@ -6,7 +6,7 @@ import { bunker, inBunker } from './sites.js';
 import { t } from './language.js';
 
 // North stays up. Cache the road paths and sample the local tree grid at 10 Hz.
-export function createMinimap(canvas, forest, buildings, bicycles) {
+export function createMinimap(canvas, forest, buildings, vehicles) {
   const ctx = canvas.getContext('2d');
   const routes = roads.map(({ width, points }) => {
     const path = new Path2D();
@@ -136,7 +136,7 @@ export function createMinimap(canvas, forest, buildings, bicycles) {
         }
       }
       ctx.fillStyle = '#9be3e5';
-      for (const { root } of bicycles) {
+      for (const { root } of vehicles) {
         ctx.beginPath();
         ctx.arc(root.position.x, root.position.z, 2.6, 0, Math.PI * 2);
         ctx.fill();
