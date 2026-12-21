@@ -57,13 +57,19 @@ try {
     await page.keyboard.up(key);
   }
   for (const garden of [false, true]) {
-    await page.goto(server.resolvedUrls.local[0] + '?story');
+    await page.goto(server.resolvedUrls.local[0] + (garden ? '?story&night' : '?story'));
     await page.click('#choose');
     await page.click('#spawn');
     await ready();
     await tick(124);
     assert.equal(await page.locator('#wake').isVisible(), false);
     assert.equal((await state()).stage, 0);
+    assert.equal(await page.textContent('#watch time'), garden ? '22:00' : '16:00');
+    await press('l');
+    await tick(1);
+    assert.ok(await page.locator('#watch.lit').count());
+    await press('l');
+    assert.equal(await page.locator('#watch.lit').count(), 0);
     await walk('w', 30);
     await press('e');
     assert.deepEqual((await state()).items, ['bandage']);

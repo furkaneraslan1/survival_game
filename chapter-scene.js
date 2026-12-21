@@ -1,3 +1,4 @@
+import { createLighting } from './lighting.js';
 import * as T from 'three';
 import { ward, exit, gate, refuge, newDistrict } from './chapter-layout.mjs';
 
@@ -13,7 +14,7 @@ function painted(width, height, paint) {
   return texture;
 }
 
-export function buildDistrict(scene, assets) {
+export function buildDistrict(scene, assets, camera) {
   const district = newDistrict();
   const { solid } = district;
   let seed = 62031;
@@ -541,26 +542,9 @@ export function buildDistrict(scene, assets) {
     scene.add(mesh);
   }
 
-  const sky = new T.Mesh(
-    new T.SphereGeometry(220, 32, 20),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader: `varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 v;
-    void main(){
-      vec3 dir=normalize(v);
-      float sun=clamp(dot(dir,normalize(vec3(-.72,.35,-.65))),0.,1.);
-      vec3 shade=mix(vec3(.91,.70,.47),vec3(.14,.28,.39),smoothstep(.0,.68,dir.y));
-      gl_FragColor=vec4(shade+vec3(1.,.72,.35)*(.44*pow(sun,8.)+2.*pow(sun,900.)),1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`,
-    })
-  );
-  scene.add(sky);
   scene.fog = new T.FogExp2(0xe4ccb0, 0.012);
-  scene.add(new T.HemisphereLight(0xfff4e3, 0xa2acb0, 1.15));
+  const daylight = new T.HemisphereLight(0xfff4e3, 0xa2acb0, 1.15);
+  scene.add(daylight);
   const sun = new T.DirectionalLight(0xffdeb1, 3.05);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -569,11 +553,6 @@ export function buildDistrict(scene, assets) {
   sun.shadow.bias = -0.00025;
   sun.shadow.normalBias = 0.032;
   scene.add(sun, sun.target);
-  function light(position) {
-    const z = Math.round(position.z / 4) * 4;
-    sun.position.set(-42, 31, z - 38);
-    sun.target.position.set(0, 0, z);
-    sky.position.copy(position);
-  }
-  return { ...district, doors, light };
+  const lighting = createLighting(scene, camera, daylight, sun);
+  return { ...district, doors, lighting };
 }

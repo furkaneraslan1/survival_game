@@ -1,3 +1,4 @@
+import { createLighting } from './lighting.js';
 import { account, startSaving } from './profile.mjs';
 import { welcome, initialIdentity, progress } from './welcome.js';
 import { loadSurvivor, dress, positionPack, release } from './survivors.js';
@@ -64,61 +65,15 @@ document.body.appendChild(renderer.domElement);
 const daylight = new THREE.HemisphereLight(0xc2d5eb, 0x68674e, 1.73);
 scene.add(daylight);
 const sun = new THREE.DirectionalLight(0xffd4a0, 2.25);
-const sunOffset = new THREE.Vector3(-24, 20, 22);
-sun.position.copy(sunOffset);
+
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.normalBias = .045;
 sun.shadow.bias = -.00015;
 Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35 });
 scene.add(sun, sun.target);
-const sky = new THREE.Mesh(new THREE.SphereGeometry(518, 32, 20), new THREE.ShaderMaterial({
-  side: THREE.BackSide,
-  depthWrite: false,
-  uniforms: {
-    horizon: { value: scene.fog.color },
-    zenith: { value: new THREE.Color(0x537e9d) },
-    sunDirection: { value: sunOffset.clone().normalize() },
-  },
-  vertexShader: `
-    varying vec3 direction;
-    void main() {
-      direction = position;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    varying vec3 direction;
-    uniform vec3 horizon;
-    uniform vec3 zenith;
-    uniform vec3 sunDirection;
-    float hash21(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-    }
-    float skyNoise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-                 mix(hash21(i + vec2(0.0, 1.0)), hash21(i + 1.0), f.x), f.y);
-    }
-    void main() {
-      vec3 view = normalize(direction);
-      float altitude = max(0.0, view.y);
-      float sun = max(0.0, dot(view, sunDirection));
-      vec3 color = mix(horizon, zenith, smoothstep(0.0, 0.69, altitude));
-      vec2 p = view.xz / (.28 + altitude) * 2.9 + vec2(3.2, -1.7);
-      float n = .58 * skyNoise(p) + .28 * skyNoise(p * 2.2) + .14 * skyNoise(p * 4.3);
-      float cloud = smoothstep(.51, .73, n) * smoothstep(.035, .22, altitude);
-      color = mix(color, mix(vec3(.4, .43, .45), vec3(.95, .82, .63), clamp(n * 1.58 - .45, 0.0, 1.0)), cloud * .82);
-      color += vec3(1.0, .65, .32) * (.18 * pow(sun, 9.0) + .6 * pow(sun, 850.0));
-      gl_FragColor = vec4(color, 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }
-  `,
-}));
-sky.renderOrder = -10;
-scene.add(sky);
+const lighting = createLighting(scene, camera, daylight, sun);
+const sky = lighting.sky;
 const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
 const exportingVillage = import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export');
 const [assets, grove] = await Promise.all([loadSupplies(), exportingVillage ? null : loadGrove()]);
@@ -2458,6 +2413,7 @@ function placePlayer() {
   pitch = .16;
 }
 function reset() {
+  lighting.restore();
   pendingSupply = null;
   playerAction?.supply?.removeFromParent();
   playerAction = null;
@@ -2611,6 +2567,7 @@ document.addEventListener('keydown', event => {
   if (event.code === 'KeyV' && !mounted && !playerAction && !doorMotion && !airborne && !buildMode &&
       meleeSwing === null && velocity.lengthSq() < .01) playCharacterClip(player, 'Wave', true);
   if (event.code === 'KeyH') useCamp();
+  if (event.code === 'KeyL') lighting.toggle();
   if (event.code === 'KeyF') reinforceDoor();
   if (event.code === 'KeyG' && !playerAction && !mounted && !buildMode && !doorMotion && !airborne) {
     const gain = salvageChest(interactionTarget().chest);
@@ -2883,6 +2840,7 @@ const platformFog = new THREE.FogExp2(0x142d33, .036);
 function renderUnderground() {
   const metro = player.position.y < -7;
   const surfaceFog = scene.fog;
+  const surfaceIntensity = daylight.intensity;
   if (metro) {
     scene.fog = platformFog;
     daylight.intensity = .93;
@@ -2899,7 +2857,7 @@ function renderUnderground() {
   } finally {
     if (metro) {
       scene.fog = surfaceFog;
-      daylight.intensity = 1.73;
+      daylight.intensity = surfaceIntensity;
       sun.visible = true;
     }
     for (const root of surfaceObjects) root.visible = true;
@@ -2943,6 +2901,7 @@ function update(timestamp) {
     if (keys.KeyD) movement.add(right);
     if (keys.KeyA) movement.sub(right);
     animationTime += dt;
+    lighting.advance(dt);
     if (pendingSupply) animateSupply();
     const moving = !playerAction && !mounted && !doorMotion && movement.lengthSq() > 0;
     const stationStair = metroStair(player.position.x, player.position.z, player.position.y);
@@ -3226,8 +3185,7 @@ function update(timestamp) {
   }
   forest.updateCreek?.(animationTime, player.position);
   if (!undergroundOnly) forest.updateDetail(camera.position, camera, view);
-  sun.target.position.copy(player.position);
-  sun.position.copy(player.position).add(sunOffset);
+  lighting.draw(player.position);
   if (playing) drawMinimap(player.position, yaw, below, animationTime);
   if (undergroundOnly) renderUnderground();
   else renderer.render(scene, camera);
@@ -3242,7 +3200,7 @@ window.addEventListener('resize', () => {
 function snapshot() {
   return captureWorld({
     player: { position: player.position.toArray(), yaw, pitch, inventory, backpack, equipped, health,
-      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, bagLayout: bag.save() },
+      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, lighting: lighting.save(), bagLayout: bag.save() },
     vehicles: bicycles, structures, history: buildHistory, loot: lootItems, trees: forest.trees,
     chests, doors, population,
   });
@@ -3282,6 +3240,7 @@ function resumeWorld(save) {
   if (saved.health > 0) {
     health = saved.health;
     Object.assign(vitals, saved.vitals);
+    lighting.restore(saved.lighting);
     player.position.fromArray(saved.position);
     const p = player.position;
     if (saved.airborne) p.y = walkingHeight(p.x, p.z, p.y);

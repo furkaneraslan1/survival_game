@@ -61,7 +61,7 @@ renderer.shadowMap.type = T.PCFShadowMap;
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.13;
 document.body.append(renderer.domElement);
-const world = buildDistrict(scene, assets);
+const world = buildDistrict(scene, assets, camera);
 const mainGate = world.doors[2];
 
 function person(model, x, z, rotation, finish) {
@@ -583,6 +583,7 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'KeyI' || e.code === 'Tab') return showPanel('bag');
   if (e.code === 'KeyM') return showPanel('map');
   if (!playing) return;
+  if (e.code === 'KeyL') return world.lighting.toggle();
   keys.add(e.code);
   if (e.code === 'KeyE') interact();
   if (e.code === 'Digit5' || e.code === 'Digit6') {
@@ -594,7 +595,7 @@ document.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
 function draw() {
-  world.light(p);
+  world.lighting.draw(p);
   camera.updateMatrixWorld();
   renderer.render(scene, camera);
 }
@@ -613,6 +614,7 @@ function frame(now) {
   const dt = Math.min(0.06, (now - last) / 1000);
   last = now;
   if (!playing) return;
+  world.lighting.advance(dt);
   step(dt);
   draw();
 }

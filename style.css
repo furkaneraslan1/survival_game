@@ -346,3 +346,18 @@ body:has(#overlay:not(.hidden), #field-menu:not(.hidden)) #minimap { display: no
 #profile-dialog p { line-height: 1.5; color: #bfcdb6; font-size: 14px; }
 #profile-dialog #profile-error, #save-error { color: #ffbf91; }
 #save-error:not(:empty) { position: fixed; top: 15%; left: 12px; background: #121811; padding: 10px; z-index: 4; }
+
+#watch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff30;
+  margin-top: 6px;
+  padding-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#watch time { letter-spacing: 1px; font-size: 14px; }
+#watch span { color: #c8d0cf; }
+#watch kbd { padding: 1px 5px; border: 1px solid currentColor; border-radius: 3px; }
+#watch.lit span { color: #ffda85; }
+#watch.lit kbd { background: #ffda85; color: #241a08; }
