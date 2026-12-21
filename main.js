@@ -1,4 +1,6 @@
 import { account, startSaving } from './profile.mjs';
+import { welcome, initialIdentity, progress } from './welcome.js';
+import { loadSurvivor, dress, positionPack, release } from './survivors.js';
 import { captureWorld, restoreWorld } from './world-save.mjs';
 import { annexAt, salvageChest, strikeDoor, facingDoor, interiorSite, fitsRoom, campCovers, restAtCamp } from './interiors.mjs';
 import { randomFor, worldSeed } from './generation.mjs';
@@ -23,7 +25,10 @@ import { loadGrove } from './woodland.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { items, createWorldMap, mapRegions } from './field-menu.js';
+import { createWorldMap, mapRegions } from './field-menu.js';
+import { items, itemImage } from './item-catalog.js';
+import { createInventory, pageSize } from './inventory.mjs';
+import { createInventoryPanel } from './inventory-panel.js';
 import { applyLanguage, t } from './language.js';
 import { addCharacterModel, alignHeldTool, liftFeet, loadCharacterKit, playCharacterClip, poseMovement, poseHeldTool, reachHandle, sampleCharacterPose, updateCharacterModel, updateInfectedDetail } from './character-models.js';
 import { bicycleClip, driveBicycle, loadBicycles, marshStop, parkBicycle } from './bicycles.js';
@@ -37,7 +42,8 @@ import { addCity } from './city.js';
 import { onBridge, city, woods, clearings, inCity, addLandscape, elevation, farmSite, houseLots, insideFarm, marketSquare, roads, ruinLots, surface, towns, worldLimit } from './landscape.js';
 
 const scene = new THREE.Scene();
-const characterKitLoading = loadCharacterKit();
+let survivor = initialIdentity(account);
+const characterKitLoading = loadCharacterKit(false, loadSurvivor(survivor.id));
 const villageLoading = Promise.all([loadVillageModels(), loadVillageTextures()]);
 scene.background = new THREE.Color(0xc9c2a9);
 scene.fog = new THREE.FogExp2(0xc9c2a9, .0042);
@@ -116,6 +122,7 @@ scene.add(sky);
 const mat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
 const exportingVillage = import.meta.env.DEV && new URLSearchParams(location.search).has('unity-export');
 const [assets, grove] = await Promise.all([loadSupplies(), exportingVillage ? null : loadGrove()]);
+progress(2, 'Building the villages…');
 const forest = addLandscape(scene, assets, grove);
 function box(w, h, d, material, x, y, z, parent = scene) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -159,6 +166,7 @@ const buildHistory = [];
 const chests = [];
 let activeChest = null;
 const [villageModels, villageTextures] = await villageLoading;
+progress(3, 'Building North City…');
 const masonry = villageSurface(villageTextures, 'mossy_stone_wall', 2, () => surface('#766c60', 'brick', 3));
 const shingles = surface('#4c4840', 'roof', 3);
 const tileRoof = villageSurface(villageTextures, 'clay_roof_tiles', 2, () => surface('#705548', 'roof', 3));
@@ -1245,10 +1253,12 @@ function updateJump(dt) {
   }
   p.y = next;
 }
+progress(4, 'Preparing survivors and vehicles…');
 const characterKit = await characterKitLoading;
 const bicycles = await loadBicycles(scene);
 
 const player = person();
+dress(player.userData.characterRig.model, survivor.finish);
 const knifeArm = player.userData.arms[1];
 knifeArm.rotation.order = 'YXZ';
 const heldTools = {};
@@ -1275,7 +1285,8 @@ const FALL_DURATION = .72;
 const zombies = [];
 const corpses = [];
 const keys = {};
-const inventory = [];
+const bag = createInventory(capacity, type => !!meleeTimings[type]);
+const inventory = bag.items;
 const vitals = freshVitals();
 const meters = ['hunger', 'thirst', 'stamina'].map(key => document.getElementById(key));
 const condition = document.getElementById('condition');
@@ -1289,25 +1300,20 @@ function showVitals() {
   if (condition.textContent !== message) condition.textContent = message;
 }
 let backpack = null;
-const packMount = new THREE.Group();
-const spine = player.userData.characterRig?.model.getObjectByName('Spine2');
-(spine || player).add(packMount);
-if (spine) packMount.rotation.set(-.12, Math.PI, 0);
+let wornPack;
 function wearPack(type) {
   backpack = type;
-  packMount.clear();
+  wornPack?.removeFromParent();
+  const mount = player.userData.characterRig.harness;
+  mount.visible = !!type;
   if (!type) return;
-  const pack = lootModel(assets, type);
-  const size = new THREE.Box3().setFromObject(pack, true).getSize(new THREE.Vector3());
-  pack.position.y = -size.y / 2;
-  const offset = .105 + size.z * .41;
-  if (spine) packMount.position.set(0, .085, -offset);
-  else packMount.position.set(0, 1.32, offset);
-  packMount.add(pack);
+  wornPack = lootModel(assets, type);
+  if (type === 'largePack') wornPack.scale.multiplyScalar(.51 / .59);
+  positionPack(mount, wornPack);
 }
 let equipped = null, animationTime = 0;
 let mounted = null;
-let selectedSlot = 0, openMenu = null, inventoryMessage = '';
+let openMenu = null;
 let chopTree = null;
 let meleeSwing = null, meleeAim = 0, lastBite = -Infinity;
 let wood = 0, buildMode = null, buildRotation = 0, noticeUntil = 0;
@@ -1330,8 +1336,6 @@ const showInventory = document.querySelector('#show-inventory');
 const showMap = document.querySelector('#show-map');
 const showBuild = document.querySelector('#show-build');
 const resumeButton = document.querySelector('#resume');
-const slots = document.querySelector('#inventory-slots');
-const useItem = document.querySelector('#use-item');
 const marshSpawn = { x: marshStop.x - 1.35, z: marshStop.z + 1.5, angle: -.29 };
 const devTools = import.meta.env.DEV ? createDevTools({
   player, limit: worldLimit, timber: updateWood, teleport: teleportPlayer,
@@ -1392,6 +1396,8 @@ const message = document.querySelector('#message');
 let screen = 'intro';
 
 function updateStartScreen() {
+  overlay.classList.toggle('welcome', screen === 'intro');
+  document.querySelector('#world-options').hidden = !!account || screen === 'pause';
   document.querySelector('#seed-form').hidden = screen === 'pause';
   message.textContent = t(screen, screen === 'death' ? score : undefined);
   startLabel.textContent = t({ intro: 'start', pause: 'resume', death: 'retry' }[screen]);
@@ -1401,68 +1407,31 @@ updateStartScreen();
 weaponEl.textContent = t(equipped || 'unarmed');
 
 function capacity() {
-  return backpack ? items[backpack].capacity : 3;
+  return backpack ? items[backpack].capacity : pageSize;
 }
 function equip(type) {
   if (!inventory.includes(type)) return;
   equipped = type;
   updateWeapon();
 }
-function selectSlot(index) {
-  const type = inventory[index];
-  if (!type) return;
-  selectedSlot = index;
-  inventoryMessage = '';
-  if (meleeTimings[type]) equip(type);
-  renderInventory();
-  slots.children[index]?.focus();
-}
-const itemImages = import.meta.glob('./assets/items/*.webp', { eager: true, query: '?url', import: 'default' });
-function itemImage(type) {
-  const image = document.createElement('img');
-  image.className = 'item-image';
-  image.src = fieldTools[type] ? './catalog/world/' + type + '.webp' : itemImages['./assets/items/' + type + '.webp'];
-  image.alt = '';
-  image.draggable = false;
-  return image;
-}
-function renderInventory() {
-  document.getElementById('inventory-vitals').textContent = meters.map(({ id }) =>
-    t(id) + ' ' + Math.ceil(vitals[id]) + '%').join(' · ');
-  document.querySelector('#slot-count').textContent = inventory.length + ' / ' + capacity();
-  const packName = document.querySelector('#pack-name');
-  packName.textContent = backpack ? t(backpack) : t('bagNone');
-  if (backpack) packName.prepend(itemImage(backpack));
-  slots.replaceChildren();
-  for (let index = 0; index < capacity(); index++) {
-    const type = inventory[index];
-    const button = document.createElement('button');
-    const label = document.createElement('strong');
-    const detail = document.createElement('small');
-    button.type = 'button';
-    button.className = 'item-slot';
-    button.disabled = !type;
-    button.setAttribute('aria-pressed', String(Boolean(type && index === selectedSlot)));
-    label.textContent = type ? t(type) : t('empty');
-    detail.textContent = type ? (type === equipped ? t('held') : t(items[type].type)) : '';
-    if (type) button.append(itemImage(type));
-    button.append(label, detail);
-    button.addEventListener('click', () => selectSlot(index));
-    slots.append(button);
-  }
-  const type = inventory[selectedSlot];
-  document.querySelector('#selected-item').textContent = inventoryMessage || (type ? t(type) + ' · ' + t(items[type].type) : '');
+function canUse(type) {
   const item = items[type];
-  useItem.hidden = !(item?.heal || item?.wood || item?.hunger || item?.thirst);
-  useItem.disabled = !(item?.wood || (item?.heal && health < MAX_HEALTH) || canConsume(vitals, item));
-  if (!useItem.hidden) useItem.textContent = t('useSupply', t(type));
+  return !!(item?.wood || (item?.heal && health < MAX_HEALTH) || canConsume(vitals, item));
 }
-function removeSelected() {
-  inventory.splice(selectedSlot, 1);
-  selectedSlot = Math.max(0, Math.min(selectedSlot, inventory.length - 1));
-  renderInventory();
-  slots.children[selectedSlot]?.focus();
-}
+const inventoryPanel = createInventoryPanel({
+  bag, items, itemImage, canUse,
+  state: () => ({ survivor, backpack, equipped, wood }),
+  isWeapon: type => !!meleeTimings[type],
+  equipWeapon(type) {
+    if (type) equip(type);
+    else {
+      equipped = null;
+      updateWeapon();
+    }
+  },
+  useSupply, resumeGame,
+});
+
 // Inventory changes apply while paused. Animate the last item when play resumes.
 let pendingSupply = null;
 function animateSupply() {
@@ -1476,22 +1445,26 @@ function animateSupply() {
   player.add(supply);
   startAction(name, clip.duration, null, { supply });
 }
-useItem.addEventListener('click', () => {
-  const type = inventory[selectedSlot];
+function useSupply(index) {
+  const type = inventory[index];
+  if (!canUse(type)) return;
   const item = items[type];
-  if (canConsume(vitals, item) || (item?.heal && health < MAX_HEALTH)) {
+  let message;
+  if (item.wood) {
+    updateWood(item.wood);
+    message = t('supplyWood', item.wood);
+  } else {
     pendingSupply = type;
     consume(vitals, item);
     health = Math.min(MAX_HEALTH, health + (item.heal || 0));
     updateHealth();
     showVitals();
-    inventoryMessage = item.hunger || item.thirst ? t('consumed', t(type)) : t('healthRestored', health);
-  } else if (item?.wood) {
-    updateWood(item.wood);
-    inventoryMessage = t('supplyWood', item.wood);
-  } else return;
-  removeSelected();
-});
+    message = item.hunger || item.thirst ? t('consumed', t(type)) : t('healthRestored', health);
+  }
+  bag.remove(index);
+  inventoryPanel.refreshShortcuts();
+  return message;
+}
 function clearKeys() {
   for (const key in keys) keys[key] = false;
 }
@@ -1528,6 +1501,8 @@ function showMenu(name, developer = false) {
   if (!playing && !openMenu) return;
   if (name !== 'storage') closeChest();
   openMenu = name;
+  menu.classList.toggle('bag-open', name === 'inventory');
+  if (name !== 'inventory') inventoryPanel.hideTip();
   setBuildMode(null);
   playing = false;
   clearKeys();
@@ -1544,8 +1519,7 @@ function showMenu(name, developer = false) {
   if (name === 'storage') {
     renderChest();
   } else if (name === 'inventory') {
-    renderInventory();
-    slots.children[selectedSlot]?.focus();
+    inventoryPanel.open();
   } else if (name === 'map') {
     devTools?.open(developer);
     openWorldMap(yaw);
@@ -1566,6 +1540,7 @@ function showPause() {
 }
 function resumeGame() {
   closeChest();
+  inventoryPanel.refreshShortcuts();
   openMenu = null;
   menu.classList.add('hidden');
   if (document.pointerLockElement === renderer.domElement) {
@@ -1597,6 +1572,7 @@ function updateWeapon() {
 function updateHealth() {
   healthEl.textContent = health;
   healthBar.value = health;
+  document.getElementById('bag-health').value = health;
 }
 function nearbyChest() {
   const eye = player.position.clone();
@@ -1644,32 +1620,35 @@ function transferItem(fromChest, index) {
     const issue = pickupMessage(type);
     if (issue) return issue;
     receiveItem(type);
+    contents.splice(index, 1);
   } else {
     if (contents.length >= chestCapacity) return t('storageFull');
     contents.push(type);
-    if (equipped === type) {
+    bag.remove(index);
+    if (equipped === type && !inventory.includes(type)) {
       equipped = null;
       updateWeapon();
     }
-    selectedSlot = Math.max(0, Math.min(inventory.length - 2, selectedSlot - Number(index < selectedSlot)));
   }
-  source.splice(index, 1);
-  inventoryMessage = '';
   return t(fromChest ? 'withdrawn' : 'stored', t(type));
 }
 function renderChest(message = '') {
-  for (const [id, list, limit] of [['chest', activeChest.contents, chestCapacity], ['pack', inventory, capacity()]]) {
+  const chest = activeChest.contents.map((type, index) => ({ type, index, count: 1 }));
+  const pack = bag.cells().filter(Boolean);
+  for (const [id, list, limit] of [['chest', chest, chestCapacity], ['pack', pack, capacity()]]) {
     const container = document.getElementById(id + '-items');
     document.getElementById(id + '-count').textContent = list.length + ' / ' + limit;
     container.replaceChildren();
     if (!list.length) container.textContent = t('empty');
-    list.forEach((type, index) => {
+    list.forEach(({ type, index, count }) => {
       const button = document.createElement('button');
       button.type = 'button';
       const label = document.createElement('strong');
       const action = document.createElement('small');
-      label.textContent = t(type) + (id === 'pack' && type === equipped ? ' · ' + t('held') : '');
+      const held = id === 'pack' && type === equipped && index === inventory.indexOf(type);
+      label.textContent = t(type) + (count > 1 ? ' × ' + count : '') + (held ? ' · ' + t('held') : '');
       action.textContent = id === 'pack' ? t('storeItem') : items[type].capacity ? t('wearItem') : t('takeItem');
+      if (count > 1) action.textContent += ' 1';
       button.append(itemImage(type), label, action);
       button.addEventListener('click', () => renderChest(transferItem(id === 'chest', index)));
       container.append(button);
@@ -1706,12 +1685,13 @@ function pickupMessage(type) {
     if (type === 'knife' || type.startsWith('KN')) return t('hasKnife');
     if (meleeTimings[type]?.axe) return t('hasAxe');
   }
-  return inventory.length >= capacity() ? t('full') : '';
+  return bag.available(type) < 0 ? t('full') : '';
 }
 function receiveItem(type) {
   if (items[type].capacity) wearPack(type);
-  else inventory.push(type);
+  else if (!bag.add(type)) return;
   if (meleeTimings[type]) equip(type);
+  if (bag.shortcuts.includes(type)) inventoryPanel.refreshShortcuts();
 }
 function collectLoot(loot) {
   if (pickupMessage(loot.type)) return false;
@@ -2301,6 +2281,21 @@ const spawnPoints = roads.flatMap(road => road.points.filter(([x, z], index) =>
 ));
 let lastSpawn;
 const campDemo = import.meta.env.DEV && new URLSearchParams(location.search).has('camp');
+const inventoryDemo = import.meta.env.DEV && !account && new URLSearchParams(location.search).has('inventory');
+function stockPreview() {
+  for (const type of ['smallPack', 'KN13', 'knife', 'bat', 'AX01', 'axe', 'crowbar', 'medkit',
+    'bandage', 'bandage', 'bandage', 'salvage', 'food', 'apple', 'water', 'soda', 'water',
+    'milk', 'bread', 'chocolate', 'AX05']) {
+    if (!pickupMessage(type)) receiveItem(type);
+  }
+  bag.bind(0, 'water');
+  bag.bind(1, 'bandage');
+  health = 70;
+  vitals.thirst = 40;
+  vitals.hunger = 60;
+  updateHealth();
+  showVitals();
+}
 function placePlayer() {
   const options = new URLSearchParams(location.search);
   if (options.has('marshstalker')) {
@@ -2387,8 +2382,7 @@ function placePlayer() {
       player.position.y = elevation(player.position.x, player.position.z);
     }
     pitch = .08;
-    inventory.push('axe');
-    equip('axe');
+    receiveItem('axe');
     return;
   }
   const town = towns.find(t => t.id === options.get('village'));
@@ -2515,13 +2509,13 @@ function reset() {
   lastBite = -Infinity;
   biteFlash.style.opacity = 0;
   wearPack(null);
-  inventory.length = 0;
-  selectedSlot = 0;
-  inventoryMessage = '';
+  bag.restore();
+  inventoryPanel.reset();
   equipped = null;
   placePlayer();
   updateWeapon();
   Object.assign(vitals, freshVitals());
+  if (inventoryDemo) stockPreview();
   showVitals();
   for (const item of lootItems) {
     item.taken = false;
@@ -2569,7 +2563,7 @@ document.addEventListener('mousemove', event => {
   pitch = THREE.MathUtils.clamp(pitch + event.movementY * .0025, -Math.PI / 2 + .025, Math.PI / 2 - .025);
 });
 document.addEventListener('keydown', event => {
-  if (event.target.id === 'seed-input' || event.target.closest?.('#profile-dialog')) return;
+  if (event.target.id === 'seed-input' || event.target.closest?.('#profile-dialog, #credits, #enlist')) return;
   if (devTools && (playing || openMenu) && event.code === 'F2') {
     event.preventDefault();
     if (event.repeat) return;
@@ -2587,10 +2581,11 @@ document.addEventListener('keydown', event => {
     }
     return;
   }
-  if ((playing || openMenu) && (event.code === 'Tab' || event.code === 'KeyM' || event.code === 'KeyB')) {
+  if (openMenu === 'inventory' && inventoryPanel.handleKey(event)) return;
+  if ((playing || openMenu) && ['KeyI', 'Tab', 'KeyM', 'KeyB'].includes(event.code)) {
     event.preventDefault();
     if (event.repeat) return;
-    const name = { Tab: 'inventory', KeyM: 'map', KeyB: 'build' }[event.code];
+    const name = { KeyI: 'inventory', Tab: 'inventory', KeyM: 'map', KeyB: 'build' }[event.code];
     if (openMenu === name) resumeGame();
     else showMenu(name);
     return;
@@ -2605,12 +2600,6 @@ document.addEventListener('keydown', event => {
     showPause();
     return;
   }
-  if (openMenu === 'inventory' && event.code.startsWith('Arrow')) {
-    event.preventDefault();
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[event.code];
-    selectSlot(THREE.MathUtils.clamp(selectedSlot + step, 0, inventory.length - 1));
-    return;
-  }
   if (!playing) return;
   keys[event.code] = true;
   if (event.repeat) return;
@@ -2619,6 +2608,8 @@ document.addEventListener('keydown', event => {
     jump();
   }
   if (event.code === 'KeyE') interact();
+  if (event.code === 'KeyV' && !mounted && !playerAction && !doorMotion && !airborne && !buildMode &&
+      meleeSwing === null && velocity.lengthSq() < .01) playCharacterClip(player, 'Wave', true);
   if (event.code === 'KeyH') useCamp();
   if (event.code === 'KeyF') reinforceDoor();
   if (event.code === 'KeyG' && !playerAction && !mounted && !buildMode && !doorMotion && !airborne) {
@@ -2639,6 +2630,11 @@ document.addEventListener('keydown', event => {
   }
   if (event.code === 'Digit3') equip('bat');
   if (event.code === 'Digit4') equip('crowbar');
+  if ((event.code === 'Digit5' || event.code === 'Digit6') &&
+      !playerAction && !mounted && !airborne && !doorMotion && meleeSwing === null) {
+    const type = bag.shortcuts[event.code === 'Digit5' ? 0 : 1];
+    if (type && useSupply(inventory.indexOf(type))) animateSupply();
+  }
   if (buildMode && event.code === 'KeyP') setBuildMode('annex');
   if (buildMode && event.code === 'KeyR') buildRotation = (buildRotation + 1) % 4;
   if (buildMode && event.code === 'KeyX') setBuildMode(null);
@@ -2955,7 +2951,8 @@ function update(timestamp) {
     const onDock = loadingHeight(player.position.x, player.position.z) !== null;
     const onSteps = !!stair || onDock || (Math.abs(player.position.x - pilot.stairs.center) < pilot.stairs.width / 2 &&
       player.position.z > pilot.stairs.start - .4 && player.position.z < pilot.stairs.end + .4);
-    const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps,
+    const crouching = keys.KeyC && !airborne && !mounted && meleeSwing === null && !buildMode;
+    const { running, pace } = advanceVitals(vitals, dt, moving, Boolean(keys.ShiftLeft) && !onSteps && !crouching,
       Boolean(mounted && Math.abs(mounted.bike.speed) > .5));
     showVitals();
     if (playerAction) {
@@ -2968,7 +2965,7 @@ function update(timestamp) {
     } else {
       const depth = creekDepth(player.position.x, player.position.z);
       const wading = depth && !airborne ? THREE.MathUtils.smoothstep(waterLevel(player.position.x, player.position.z) - player.position.y, 0, .52) : 0;
-      const targetSpeed = (onSteps ? 2.1 : running ? 6.2 : 3.45) * pace * (1 - .53 * wading);
+      const targetSpeed = (crouching ? 1.05 : onSteps ? 2.1 : running ? 6.2 : 3.45) * pace * (1 - .53 * wading);
       const beforeX = player.position.x, beforeZ = player.position.z;
       movement.normalize().multiplyScalar(targetSpeed);
       velocity.lerp(movement, 1 - Math.exp(-(airborne ? 4 : moving ? 11 : 18) * dt));
@@ -2981,7 +2978,10 @@ function update(timestamp) {
       if (meleeSwing !== null || buildMode) player.rotation.y = yaw;
       else if (speed > .15) turnPlayer(Math.atan2(-dx, -dz), dt, 17);
       const cadence = THREE.MathUtils.clamp(speed / (jogging ? 5.25 : 2.7), .48, 1.38);
-      if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing, speed, vitals.exhausted)) {
+      if (crouching && !landing && !player.userData.characterRig.oneShot) {
+        playCharacterClip(player, speed > .15 ? 'Crouch' : 'CrouchIdle');
+        sampleCharacterPose(player.userData.characterRig, dt);
+      } else if (!updateCharacterModel(player, dt, speed > .15 && !airborne, jogging, cadence, airborne, landing, speed, vitals.exhausted)) {
         animatePerson(player, speed > .15, animationTime, dt, false, jogging);
       }
       if (onSteps && !airborne) {
@@ -3242,7 +3242,7 @@ window.addEventListener('resize', () => {
 function snapshot() {
   return captureWorld({
     player: { position: player.position.toArray(), yaw, pitch, inventory, backpack, equipped, health,
-      wood, score, wave, vitals, mounted: !!mounted, airborne },
+      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, bagLayout: bag.save() },
     vehicles: bicycles, structures, history: buildHistory, loot: lootItems, trees: forest.trees,
     chests, doors, population,
   });
@@ -3271,8 +3271,8 @@ function resumeWorld(save) {
     },
     park(i, x, z, angle) { parkBicycle(bicycles[i], x, z, angle); },
   });
-  inventory.push(...saved.inventory);
   wearPack(saved.backpack);
+  bag.restore(saved.inventory, saved.bagLayout);
   equipped = saved.equipped;
   updateWood(saved.wood);
   score = saved.score;
@@ -3299,9 +3299,40 @@ function resumeWorld(save) {
   startLabel.textContent = 'Continue';
 }
 placePlayer();
+if (inventoryDemo) stockPreview();
 if (account?.state) resumeWorld(account.state);
-startSaving(snapshot);
+progress(5, 'Loading your surroundings…');
 if (!exportingVillage) await updateModels(player.position);
 updateWood(0);
 startButton.disabled = false;
 update();
+welcome({
+  initial: survivor, model: characterKit[0], account,
+  spawn(choice, model) {
+    if (model !== characterKit[0]) {
+      // Keep the player object, inventory, held items and map references intact.
+      const old = player.userData.characterRig;
+      wornPack?.removeFromParent();
+      old.suit.removeFromParent();
+      release(old.model);
+      const actor = new THREE.Group();
+      addCharacterModel(actor, model, false);
+      const rig = actor.userData.characterRig;
+      player.add(rig.suit);
+      player.userData.characterRig = rig;
+      characterKit[0] = model;
+      wearPack(backpack);
+      for (const tool of Object.values(heldTools)) delete tool.userData.grip;
+    }
+    survivor = choice;
+    dress(player.userData.characterRig.model, survivor.finish);
+    document.getElementById('survivor-tag').textContent = survivor.name;
+    needsRender = true;
+    startSaving(snapshot);
+    resumeGame();
+  },
+});
+if (inventoryDemo) {
+  document.getElementById('spawn-note').textContent =
+    'Inventory preview · Press I to inspect your pack. Use 5 for water or 6 for a bandage.';
+}

@@ -25,7 +25,7 @@ const en = {
   pause: 'Game paused.', death: 'Your watch is over. Score: {value}.',
   bagNone: 'No backpack', empty: 'Empty', held: 'Equipped', useBandage: 'Use bandage',
   bandageUsed: 'Bandage used. Health: {value}.', largerBag: 'You have a larger backpack',
-  hasKnife: 'You already have a knife', full: 'Inventory full · Tab',
+  hasKnife: 'You already have a knife', full: 'Inventory full · I',
   openDoor: 'Open door', closeDoor: 'Close door', take: 'Take: {value}',
   bat: 'Baseball bat', crowbar: 'Crowbar', southFarm: 'South farms',
   bunkerLabel: 'Bunker', bunkerWait: 'Loading bunker', enterBunker: 'Enter bunker', leaveBunker: 'Return to surface',

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="920" viewBox="0 0 640 920">
+  <title>Laurel Avenue evacuation plan</title>
+  <defs>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse" x="20" y="10">
+      <path d="M50 0H0V50" fill="none" stroke="#516257" stroke-width="1" opacity=".48"/>
+    </pattern>
+    <pattern id="hazard" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="4" height="10" fill="#db9754" opacity=".28"/>
+    </pattern>
+    <style>text{font: bold 15px Arial,sans-serif;fill:#e2e8d8;letter-spacing:1px} .fine{font: 14px monospace;letter-spacing:1px;fill:#b5c3b4} .call{stroke:#c3b394;fill:none;stroke-width:1.5} .green{fill:#94e0b0} .amber{fill:#ffcc81}</style>
+  </defs>
+  <rect width="640" height="920" fill="#192521"/>
+  <rect width="640" height="920" fill="url(#grid)"/>
+  <rect x="14" y="14" width="612" height="892" fill="none" stroke="#768776"/>
+  <text x="34" y="53" style="font: bold 26px Arial">LAUREL DISTRICT</text>
+  <text x="34" y="77" class="fine">COUNTY EVACUATION PLAN   /   07</text>
+  <path d="M585 42l-12 34 12-9 12 9z" fill="#f3d9aa"/><text x="579" y="38">N</text>
+  <!-- Five drawing units per metre. World origin at (320,660). -->
+  <g fill="#4a554f" stroke="#7b8577">
+    <path d="M280 300h80v400h-80z"/>
+    <path d="M275 700h90v150h-90zM178 702h87v144h-87zM375 702h87v144h-87z"/>
+    <path d="M379 628h80v55h-80zM379 540h80v70h-80zM379 455h80v70h-80zM379 370h80v70h-80z"/>
+    <path d="M160 623h34v66h-34zM160 538h34v66h-34zM160 453h34v66h-34zM160 368h34v66h-34z"/>
+  </g>
+  <path d="M204 359h62v291h-62z" fill="#304e3c"/>
+  <path d="M291 393h59v205h-59z" fill="url(#hazard)"/>
+  <g fill="#2c4b40" stroke="#8ac4a4" stroke-width="3">
+    <path d="M309 300h-94V110h210v190h-94"/>
+    <path d="M225 146h50v44h-50zM225 209h50v52h-50zM365 146h50v44h-50zM365 209h50v52h-50z"/>
+    <circle cx="295" cy="140" r="20"/>
+    <path d="M284 290h18v18h-18zM338 290h18v18h-18z"/>
+  </g>
+  <g stroke="#cdd5c8" stroke-width="2" fill="none">
+    <path d="M275 785h39m12 0h39M291 785v65m58-65v65M275 700h34m22 0h34"/>
+  </g>
+  <g stroke-dasharray="7 7" stroke-width="4" fill="none">
+    <path d="M320 820V653L238 626V393L320 347V234" stroke="#94e0b0"/>
+    <path d="M320 653V347" stroke="#ffbf70"/>
+  </g>
+  <g fill="#94e0b0"><circle cx="320" cy="235" r="6"/><path d="M320 300l-9-9 9-9 9 9z"/></g>
+  <g class="call"><path d="M320 300h121l27 21h125M214 174H35M236 505H33M328 481h104l34-29h129M326 821h123l22-22h121M310 701H32"/></g>
+  <text x="34" y="149" class="green">WATERWORKS</text><text x="34" y="168" class="fine">SAFE ZONE</text>
+  <text x="471" y="313" class="green">GATE 07</text><text x="470" y="342" class="fine">GUARDS</text>
+  <text x="34" y="479" class="green">MEMORIAL</text><text x="34" y="499" class="green">GARDEN</text>
+  <text x="34" y="528" class="fine">COVER</text>
+  <text x="468" y="425" class="amber">LAUREL</text><text x="468" y="444" class="amber">AVENUE</text>
+  <text x="468" y="475" class="fine">EXPOSED</text>
+  <text x="34" y="675">ST. ALDEN</text><text x="34" y="695">HOSPITAL</text>
+  <text x="471" y="793">WARD 03</text><text x="471" y="820" class="fine">START</text>
+  <path d="M36 870v8h100v-8" class="call"/><text x="145" y="882" class="fine">20 m</text>
+  <text x="454" y="882" class="fine">BLACKWOOD CO.</text>
+</svg>

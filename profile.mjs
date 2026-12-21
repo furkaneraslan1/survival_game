@@ -98,7 +98,7 @@ export function startSaving(capture) {
     pending = write().finally(() => { pending = null; });
     return pending;
   };
-  el('start').addEventListener('click', () => { started = true; });
+  started = true;
   el('profile-save').hidden = false;
   el('profile-save').onclick = saveNow;
   setInterval(saveNow, 7000);

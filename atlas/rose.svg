@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" stroke="#eac586" stroke-width="1.5">
+<circle cx="40" cy="40" r="28"/><circle cx="40" cy="40" r="32" stroke-dasharray="1 3.19"/>
+<path d="M17 17L40 32L63 17L48 40L63 63L40 48L17 63L32 40Z" fill="#27382e"/>
+<path d="M40 1L47 33L77 40L47 47L40 78L33 47L3 40L33 33Z" fill="#12211f"/>
+<path d="M40 1V40L33 33ZM77 40H40L47 33ZM40 78V40L47 47ZM3 40H40L33 47Z" fill="#f3d9ac"/>
+<circle cx="40" cy="40" r="5" fill="#253b32"/></svg>

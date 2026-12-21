@@ -6,19 +6,24 @@
   <title>Last Watch</title>
   <link rel="icon" href="/assets/watch.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/welcome.css">
+  <link rel="stylesheet" href="/inventory.css">
+  <link rel="stylesheet" href="/chapter.css">
 </head>
 <body>
   <div id="bite-flash" aria-hidden="true"></div>
   <div id="hud">
-    <div class="brand" data-text="title">Last Watch</div>
+    <div class="brand"><div data-text="title">Last Watch</div><span id="survivor-tag"></span></div>
     <div class="stats"><div><small data-text="health">Health</small><strong id="health">100</strong><progress id="health-bar" data-label="health" max="100" value="100"></progress></div><div><small data-text="score">Score</small><strong id="score">0</strong></div><div><small data-text="wave">Wave</small><strong id="wave">1</strong></div></div>
   </div>
   <canvas id="minimap" width="320" height="320" data-label="minimap"></canvas>
   <div id="vitals">
+    <label id="bag-condition"><span data-text="health">Health</span><progress id="bag-health" max="100" value="100"></progress></label>
     <label><span data-text="hunger">Food</span><progress id="hunger" max="100" value="100"></progress></label>
     <label><span data-text="thirst">Water</span><progress id="thirst" max="100" value="100"></progress></label>
     <label><span data-text="stamina">Stamina</span><progress id="stamina" max="100" value="100"></progress></label>
     <strong id="condition" role="status"></strong>
+    <div id="quick-supplies"></div>
   </div>
   <div id="crosshair"></div><div id="interaction"></div><div id="weapon-display"><span data-text="weapon">Weapon</span> <strong id="weapon">Unarmed</strong> <span>1–4</span></div>
   <div id="resources"><span data-text="wood">Wood</span> <strong id="wood-count">0</strong></div>
@@ -27,11 +32,20 @@
     <div id="build-shortcuts"></div>
     <div id="build-caption"></div>
   </div>
-  <div id="hint">WASD <span data-text="move">Move</span> · Shift <span data-text="sprint">Sprint</span> · Space <span data-text="jump">Jump</span> · <b data-text="leftClick">Left click</b> <span data-text="attack">Attack</span> · E <span data-text="interact">Interact</span> · Tab <span data-text="inventory">Inventory</span> · M <span data-text="map">Map</span> · B <span data-text="build">Build</span></div>
-  <div id="overlay">
+  <div id="hint">WASD <span data-text="move">Move</span> · Shift <span data-text="sprint">Sprint</span> · C <span>Crouch</span> · V <span>Wave</span> · Space <span data-text="jump">Jump</span> · <b data-text="leftClick">Left click</b> <span data-text="attack">Attack</span> · E <span data-text="interact">Interact</span> · I <span data-text="inventory">Inventory</span> · M <span data-text="map">Map</span> · B <span data-text="build">Build</span></div>
+  <div id="overlay" class="welcome loading">
     <div class="panel">
-      <h1 data-text="title">Last Watch</h1>
-      <p id="message"></p>
+      <div class="edition"><img src="/assets/watch.svg" alt="">Blackwood County</div>
+      <h1>Last <span>Watch</span></h1>
+      <p id="message">The village has gone quiet. Explore, gather supplies and survive.</p>
+      <div id="loading-world" role="status">
+        <progress id="world-progress" max="6" value="0" aria-label="World loading progress"></progress>
+        <span id="loading-label">Connecting to your world…</span>
+        <button id="retry-load" hidden>Retry</button>
+      </div>
+      <button id="choose" disabled>Choose survivor <span aria-hidden="true">→</span></button>
+      <a id="chapter-link" href="?story">Story · The Last Broadcast <span>↗</span></a>
+      <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
       <div id="profile-bar">
         <strong id="profile-name"></strong> <span id="profile-status"></span>
         <span id="profile-actions" hidden>
@@ -41,24 +55,59 @@
           <button id="profile-logout" hidden>Sign out</button>
         </span>
       </div>
+      <details id="world-options"><summary>World settings</summary>
       <form id="seed-form" class="world-choice">
         <div>World <strong id="world-seed"></strong> <a id="new-world">New world ↻</a></div>
         <input id="seed-input" maxlength="48" aria-label="World seed" placeholder="Enter seed" autocomplete="off">
         <button type="submit">Load seed</button>
       </form>
-      <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
+      </details>
+      <details id="dev-links" hidden><summary>Developer tools</summary>
+      <a class="model-library" href="./casting.html">Survivor studio ↗</a>
       <a class="model-library" href="./?designs">Landscape studies ↗</a>
       <a class="model-library" href="./?survivor">Survivor animations ↗</a>
       <a class="model-library" href="./?roster">Infected field guide ↗</a>
       <a class="model-library" href="./?barinak" data-text="shelterPicker">Shelter selection</a>
       <a class="model-library" href="./secim.html" target="_blank" rel="noopener"><span data-text="modelLibrary">Model library</span> ↗</a>
-      <div class="instructions"><span data-text="mouse">Mouse</span> · <span data-text="look">Look</span></div>
+      </details>
+      <button id="show-credits">Credits &amp; licenses</button>
       <div class="asset-credit">
         <a href="https://mcpato.itch.io/abandoned-farm-psx-environment-asset" target="_blank" rel="noopener">Abandoned Farm · McPato</a>
         · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · <span data-text="adapted">Adapted</span>
       </div>
     </div>
   </div>
+  <dialog id="credits">
+    <form method="dialog"><button>Close ×</button></form>
+    <h2>Survivor credits</h2>
+    <p>Microsoft Rocketbox characters and motion capture, converted by Rohit Biradar. Additional motions from Quaternius Universal Animation Libraries 1 and 2 (CC0), adapted to each skeleton.</p>
+    <p><a href="https://sketchfab.com/3d-models/yote-military-backpack-repro-f715167acdb24174a6258f31057e593b">YOTE military backpack (repro)</a> by weedlog, compressed and fitted with straps. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    <pre></pre>
+  </dialog>
+  <section id="enlist" hidden aria-labelledby="create-title">
+    <header><button id="back-home">← Back</button><strong>Last Watch</strong><span>Survivor selection</span></header>
+    <section class="faces">
+      <h2 id="create-title">Choose your survivor</h2>
+      <nav id="portraits" aria-label="Survivors"></nav>
+    </section>
+    <div class="preview">
+      <div id="stage"><div id="model-status" role="status"></div></div>
+      <div class="view-controls">
+        <button id="turn">Rear view</button>
+        <label>Motion <select id="demo"></select></label>
+      </div>
+    </div>
+    <form id="create-form">
+      <div class="edition" id="survivor-number"></div>
+      <h2 id="chosen"></h2>
+      <label for="nickname">Survivor name</label>
+      <input id="nickname" autocomplete="off" maxlength="22">
+      <div class="colors-title">Clothing <strong id="finish-name"></strong></div>
+      <div id="colors" role="group" aria-label="Clothing finish"></div>
+      <div id="spawn-note"></div>
+      <button id="spawn" disabled>Enter world <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
   <div id="save-error" role="alert"></div>
   <dialog id="profile-dialog">
     <form id="profile-form">
@@ -77,7 +126,7 @@
       <header class="field-header">
         <h2 id="menu-title">Inventory</h2>
         <div class="field-nav">
-          <button id="show-inventory" type="button"><span data-text="inventory">Inventory</span> <kbd>Tab</kbd></button>
+          <button id="show-inventory" type="button"><span data-text="inventory">Inventory</span> <kbd>I</kbd></button>
           <button id="show-map" type="button"><span data-text="map">Map</span> <kbd>M</kbd></button>
           <button id="show-build" type="button"><span data-text="build">Build</span> <kbd>B</kbd></button>
           <button id="resume" type="button" data-text="resume">Resume game</button>
@@ -97,13 +146,43 @@
         <p id="chest-message" role="status"></p>
       </div>
       <div id="inventory-view">
-        <div class="inventory-meta"><span id="pack-name">No backpack</span><strong id="slot-count">1 / 3</strong></div>
-        <div id="inventory-vitals" class="inventory-meta"></div>
-        <div id="inventory-slots" data-label="slots"></div>
-        <div id="item-detail" class="inventory-meta">
-          <span id="selected-item"></span>
-          <button id="use-item" type="button" data-text="useBandage" hidden>Use bandage</button>
+        <div id="bag-handle">
+          <h2 data-text="inventory">Inventory</h2>
+          <button id="close-bag" aria-label="Close inventory (I)">×</button>
         </div>
+        <div id="equipment">
+          <div class="doll-stage">
+            <canvas width="248" height="416" id="survivor-doll"></canvas>
+            <strong id="doll-name"></strong>
+          </div>
+          <button id="hand-slot" class="gear-slot">
+            <svg viewBox="0 0 32 32"><path d="M10 19 24 4l5-1-1 6-15 13M6 16l10 10M10 22l-6 6M3 26l3 3M14 18 24 8"/></svg>
+            <small>Weapon</small>
+          </button>
+          <button id="bag-slot" class="gear-slot">
+            <svg viewBox="0 0 32 32"><path d="M6 27V12q0-6 6-6h8q6 0 6 6v15q0 2-2 2H8q-2 0-2-2ZM12 6V3h8v3M6 15H3v10h3m20-10h3v10h-3M10 18h12v8H10ZM10 13q6-4 12 0"/></svg>
+            <small>Pack</small>
+          </button>
+          <button class="gear-slot" data-quick="0"><kbd>5</kbd>
+            <svg viewBox="0 0 32 32"><path d="M13 4h6v7l6 8v8q0 2-2 2H9q-2 0-2-2v-8l6-8ZM11 4h10M8 19q4-3 8 0t8 0"/></svg>
+          </button>
+          <button class="gear-slot" data-quick="1"><kbd>6</kbd>
+            <svg viewBox="0 0 32 32"><path d="M13 4h6v7l6 8v8q0 2-2 2H9q-2 0-2-2v-8l6-8ZM11 4h10M8 19q4-3 8 0t8 0"/></svg>
+          </button>
+        </div>
+        <div id="bag-pages" aria-label="Inventory pages">
+          <button>I</button><button>II</button><button>III</button>
+        </div>
+        <div id="inventory-slots" data-label="slots"></div>
+        <div id="bag-totals">
+          <div><img src="./assets/items/salvage.webp" alt=""> Wood <b id="bag-wood"></b></div>
+          <div>Slots <b id="slot-count"></b></div>
+        </div>
+        <div id="item-detail">
+          <output id="selected-item"></output>
+          <button id="use-item" hidden>Use</button>
+        </div>
+        <div id="item-tip" role="tooltip" hidden><strong></strong><div></div><small></small></div>
       </div>
       <div id="map-view" class="hidden">
         <canvas id="world-map" width="960" height="960" data-label="mapLabel"></canvas>
@@ -145,6 +224,16 @@
       </div>
     </div>
   </section>
+  <section id="chapter" hidden>
+    <div id="mission"><small id="district"></small><strong id="objective"></strong><span id="range"></span></div>
+    <div id="waypoint" aria-hidden="true"></div>
+    <div id="transmission" role="status"><small></small><div></div></div>
+    <div id="wake"><small>BLACKWOOD COUNTY &nbsp; / &nbsp; DAY 01</small><strong>The Last Broadcast</strong><span>ST. ALDEN HOSPITAL &nbsp; · &nbsp; 06:12</span></div>
+    <div id="route-map" role="dialog" aria-label="Laurel district map" hidden>
+      <div><img src="./assets/laurel.svg" alt="Follow Laurel Avenue north from St. Alden Hospital to Gate 07. The western garden offers more cover."><i id="map-pin"></i></div>
+      <button>Close map &nbsp; M</button>
+    </div>
+  </section>
   <script type="module">
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('designs')) import('./terrain-picker.js');
@@ -154,9 +243,20 @@
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('barinak')) import('./shelter-picker.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('model')) import('./model-preview.js');
     else {
-      const { prepareProfile } = await import('./profile.mjs');
-      await prepareProfile();
-      await import('./main.js');
+      try {
+        const { prepareProfile } = await import('./profile.mjs');
+        await prepareProfile();
+        document.querySelector('#world-progress').value = 1;
+        document.querySelector('#loading-label').textContent = 'Loading survival gear…';
+        if (new URLSearchParams(location.search).has('story')) await import('./chapter.js');
+        else await import('./main.js');
+      } catch (error) {
+        console.error(error);
+        document.querySelector('#loading-label').textContent = 'World could not load. Check your connection and WebGL.';
+        const retry = document.querySelector('#retry-load');
+        retry.hidden = false;
+        retry.onclick = () => location.reload();
+      }
     }
   </script>
 </body>

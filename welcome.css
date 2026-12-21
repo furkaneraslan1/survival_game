@@ -1,0 +1,488 @@
+#overlay,
+#enlist,
+#credits {
+  --amber: #f0bf74;
+  --text: #f6f1e5;
+  --muted: #bac3b9;
+  --line: #ffffff28;
+  color: var(--text);
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+#overlay.welcome {
+  z-index: 5;
+  background:
+    linear-gradient(90deg, #04100fd9, #07120f50 42%, transparent 72%),
+    linear-gradient(0deg, #070e0d9c, transparent 30%),
+    url('./assets/welcome.webp') center / cover;
+}
+#overlay .panel {
+  width: min(440px, 100%);
+}
+#overlay .edition,
+#enlist .edition,
+#enlist header strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--amber);
+  text-transform: uppercase;
+  font:
+    700 12px/1.3 Consolas,
+    monospace;
+  letter-spacing: 3px;
+}
+#overlay .edition img {
+  width: 35px;
+}
+#overlay h1,
+#chosen {
+  font-family: Impact, 'Arial Narrow', sans-serif;
+  text-transform: uppercase;
+  margin: 24px 0;
+  font-weight: normal;
+  font-size: clamp(74px, min(10vw, 16vh), 174px);
+  line-height: 0.9;
+  letter-spacing: 0.012em;
+}
+#overlay h1 span {
+  display: block;
+  color: var(--amber);
+}
+#overlay #message {
+  color: #e4e6dc;
+  font-size: 16px;
+  max-width: 32ch;
+  margin: 0 0 25px;
+}
+#overlay #choose,
+#overlay #start,
+#spawn {
+  color: #182019;
+  background: var(--amber);
+  border: 0;
+  border-radius: 3px;
+  margin: 0;
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.09em;
+  padding: 15px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 310px);
+  min-height: 56px;
+  gap: 8px;
+}
+#overlay #choose:hover,
+#overlay #start:hover,
+#spawn:enabled:hover {
+  background: #ffda99;
+}
+#overlay #choose span,
+#start span:last-child,
+#spawn span {
+  font: 24px/1 Arial;
+  margin: 0;
+}
+#overlay.welcome #start,
+#overlay:not(.welcome) #choose,
+#overlay.loading #choose,
+#overlay.loading :is(#profile-bar, #world-options, #dev-links, #show-credits),
+#overlay:not(.loading) #loading-world,
+#overlay:not(.welcome) .edition,
+#enlist[hidden],
+#overlay [hidden],
+#model-status:empty {
+  display: none;
+}
+#loading-world {
+  max-width: 310px;
+  min-height: 62px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#world-progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-bottom: 13px;
+  appearance: none;
+  border: none;
+  accent-color: var(--amber);
+}
+#world-progress::-webkit-progress-bar {
+  background: #ffffff26;
+}
+#world-progress::-webkit-progress-value {
+  background: var(--amber);
+  transition: width 0.34s;
+}
+#overlay #profile-bar {
+  color: var(--muted);
+  margin: 16px 0;
+  line-height: 1.75;
+}
+#overlay #profile-bar button,
+#show-credits {
+  color: var(--amber);
+  background: none;
+  padding: 0;
+  font: inherit;
+  letter-spacing: 0;
+  margin: 0 0 0 8px;
+}
+#overlay details {
+  font-size: 13px;
+  color: #d5d9d3;
+  margin-top: 10px;
+}
+#overlay summary {
+  cursor: pointer;
+  width: fit-content;
+}
+#overlay summary:hover,
+#overlay #profile-bar button:hover,
+#show-credits:hover {
+  color: white;
+}
+#overlay #show-credits {
+  margin: 20px 0 0;
+  font-size: 12px;
+  color: #aeb9af;
+}
+#overlay .asset-credit {
+  position: static;
+  margin-top: 9px;
+  font-size: 11px;
+}
+#credits {
+  background: #131d19;
+  border: 1px solid var(--line);
+  padding: 28px;
+  width: min(620px, 96vw);
+  line-height: 1.6;
+}
+#credits::backdrop {
+  background: #030b0acf;
+}
+#credits form {
+  float: right;
+}
+#credits button {
+  margin: 0;
+  background: var(--amber);
+  padding: 10px 14px;
+}
+#credits a {
+  color: var(--amber);
+}
+#credits pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+#enlist {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: clamp(255px, 25vw, 410px) 1fr clamp(300px, 26vw, 435px);
+  grid-template-rows: 68px minmax(550px, 1fr);
+  background: radial-gradient(ellipse at 48% 35%, #535b51 0%, #232f2c 36%, #101817 68%);
+}
+#enlist header {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 3vw;
+  border-bottom: 1px solid var(--line);
+  background: #0d1414aa;
+}
+#enlist header span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+#enlist button:not(#spawn),
+#enlist select,
+#nickname {
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: #101715a6;
+  font: inherit;
+  letter-spacing: normal;
+  padding: 9px 14px;
+  border-radius: 4px;
+  margin: 0;
+}
+#enlist button:hover:not(#spawn),
+#enlist select:hover {
+  border-color: var(--amber);
+}
+#enlist :focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+#enlist .faces {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 2.4vw, 48px);
+  background: #0c141357;
+  border-right: 1px solid var(--line);
+}
+#enlist .faces h2 {
+  font-size: clamp(18px, 1.55vw, 28px);
+  letter-spacing: -0.03em;
+  margin: 0 0 20px;
+}
+#portraits {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(5, minmax(75px, 1fr));
+  gap: 10px;
+}
+#enlist #portraits button {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  background: radial-gradient(ellipse at 55% 40%, #515e58, #1e2724 90%);
+}
+#portraits button img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  object-position: center bottom;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.23s;
+}
+#portraits button:hover img {
+  transform: scale(1.055);
+}
+#portraits b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  font-size: 14px;
+  padding: 22px 4px 6px;
+  background: linear-gradient(transparent, #070b0af0);
+}
+#enlist #portraits button[aria-pressed='true'] {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber);
+  color: var(--amber);
+  background: radial-gradient(ellipse at 50% 40%, #a37d49, #352c20);
+}
+#enlist .preview {
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+#enlist #stage {
+  position: absolute;
+  inset: 0 0 56px;
+}
+#enlist canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#model-status {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 45%;
+  padding: 16px;
+  border-radius: 5px;
+  background: #0f1514eb;
+  text-align: center;
+}
+.view-controls {
+  position: absolute;
+  bottom: 18px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.view-controls label {
+  color: var(--muted);
+}
+#enlist select {
+  color-scheme: dark;
+  margin-left: 6px;
+  cursor: pointer;
+  background: #101715;
+}
+#create-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(24px, 3vw, 60px);
+  background: #0d13136b;
+  border-left: 1px solid var(--line);
+}
+#chosen {
+  font-size: clamp(40px, 4.7vw, 85px);
+  margin: 14px 0 38px;
+}
+#create-form label,
+.colors-title {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+#nickname {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 24px;
+  font-size: 17px;
+}
+#finish-name {
+  float: right;
+  color: var(--amber);
+  font-weight: normal;
+}
+#colors {
+  display: flex;
+  gap: 12px;
+}
+#enlist #colors button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--swatch);
+}
+#colors button[aria-pressed='true'] {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+#spawn-note {
+  margin: 36px 0 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+#spawn {
+  width: 100%;
+  margin-top: 0;
+}
+#spawn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+#hud #survivor-tag {
+  display: block;
+  margin-top: 3px;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+  color: #ffe1ab;
+  max-width: 32vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#vitals {
+  top: 82px;
+}
+@media (max-width: 980px) {
+  #enlist {
+    grid-template-columns: 218px 1fr 250px;
+  }
+  #enlist .faces,
+  #create-form {
+    padding: 16px;
+  }
+  #colors {
+    gap: 9px;
+  }
+  .view-controls {
+    font-size: 12px;
+    gap: 6px;
+  }
+  #enlist select,
+  #enlist button:not(#spawn) {
+    padding: 8px;
+  }
+}
+@media (max-width: 760px) {
+  #overlay.welcome {
+    background-position: 66% center;
+    background-image: linear-gradient(90deg, #02100ff0, #040e0c65), url('./assets/welcome.webp');
+  }
+  #enlist {
+    display: flex;
+    flex-direction: column;
+  }
+  #enlist header {
+    padding: 10px 16px;
+    gap: 14px;
+  }
+  #enlist header span {
+    display: none;
+  }
+  #enlist .preview {
+    order: 1;
+    flex: 0 0 max(325px, 46dvh);
+  }
+  #enlist .faces {
+    order: 2;
+    padding: 10px 16px;
+  }
+  #enlist .faces h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  #portraits {
+    display: flex;
+    padding: 3px;
+    overflow-x: auto;
+  }
+  #enlist #portraits button {
+    min-width: 73px;
+    height: 82px;
+  }
+  #create-form {
+    order: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 15px;
+  }
+  #create-form .edition,
+  #chosen {
+    display: none;
+  }
+  #create-form label,
+  .colors-title {
+    grid-row: 1;
+    margin: 0;
+    font-size: 12px;
+  }
+  #nickname,
+  #colors {
+    grid-row: 2;
+    margin: 0;
+    align-items: center;
+  }
+  #enlist #colors button {
+    width: 22px;
+    height: 22px;
+  }
+  #spawn-note,
+  #spawn {
+    grid-column: 1/-1;
+    margin: 0;
+    font-size: 13px;
+  }
+}

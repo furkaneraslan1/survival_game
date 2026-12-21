@@ -631,14 +631,15 @@ async function scenario() {
     check(low < -.35 && high > .35, label + ' alternates feet');
     check(height > 1 && body.spine.quaternion.angleTo(start) < .01, label + ' stable torso over four cycles');
   }
-  for (const [speed, name] of [[3.45, 'Walk'], [6.2, 'Run']]) {
+  for (const [speed, name] of [[1.2, 'Walk'], [3.45, 'Run'], [6.2, 'Sprint']]) {
     updateCharacterModel(player, .05, true, speed > 4, 1, false, 0, speed);
     check(clipIs(player, name), 'Selected gait ' + name);
     checkStride(player, speed, name);
   }
-  check(rig.model.getObjectByName('Pinstripe')?.children.length === 10, 'All Pinstripe parts loaded');
-  check(rig.clips.get('Walk').duration > 1.3 && rig.clips.get('Run').duration < .7,
-    'AN01 and AN03 gaits on Pinstripe');
+  check(rig.survivorId === 'priya' && rig.model.getObjectByName('Outfit_original') && rig.clips.size === 32,
+    'Selected survivor, outfit and complete animation library');
+  check(rig.clips.get('Run').name === 'Jog' && rig.clips.get('Sprint').duration < .7,
+    'Distinct jog and sprint cycles');
   const quad = bicycles.find(bike => bike.quad);
   if (quad.loadFrame) {
     await quad.loadFrame();
@@ -647,7 +648,7 @@ async function scenario() {
   stand(marshSpawn.x, elevation(marshSpawn.x, marshSpawn.z), marshSpawn.z);
   check(nearbyBicycle() === quad && !quad.rider.visible, 'Empty Marshstalker near North City');
   interact();
-  check(mounted?.bike === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Pinstripe drives Marshstalker');
+  check(mounted?.bike === quad && !quad.rider.visible && clipIs(player, 'Drive'), 'Selected survivor drives Marshstalker');
   keys.KeyW = true;
   for (let i = 0; i < 10; i++) updateMountedBicycle(.05);
   clearKeys();
@@ -662,7 +663,7 @@ async function scenario() {
   check(clipIs(player, 'Pickup') && !inventory.length, 'Reach before pickup');
   for (let i = 0; i < 14 && playerAction; i++) advanceAction(.05);
   check(inventory.length === 1 && inventory[0] === 'food', 'Collect exactly once at hand contact');
-  inventory.length = 0;
+  bag.restore();
   stand(31.4, .12, 11.93, -Math.PI / 2);
   jump();
   check(clipIs(player, 'Climb') && !airborne, 'Climb a low ledge');
@@ -684,8 +685,9 @@ async function scenario() {
   axe.click();
   check(equipped === 'axe' && inventory.length === 1, 'Withdraw and equip weapon');
   check(document.querySelector('#pack-items img')?.src === axe.src, 'Show withdrawn weapon in pack');
-  renderInventory();
-  check(slots.querySelector('img')?.src === axe.src, 'Show weapon in Tab inventory');
+  inventoryPanel.open();
+  check(document.querySelector('#inventory-slots img')?.src === axe.src, 'Show weapon in inventory');
+  check(document.querySelector('#hand-slot img')?.src === axe.src, 'Show equipped weapon');
   closeChest();
   check(!ruin.contents.includes('axe'), 'Closing does not respawn supplies');
   stand(10.5, 0, 235.5, -Math.PI / 2);
@@ -703,13 +705,13 @@ async function scenario() {
   closeChest();
   check(!undoBuild() && wood === 142 && chests.includes(chest), 'Protect nonempty storage');
   activeChest = chest;
-  inventory.push('water', 'food', 'bandage');
+  for (let i = 0; i < 45; i++) bag.add('bat');
   check(transferItem(true, 0) === t('full') && chest.contents.length === 1, 'Full inventory leaves item in storage');
   chest.contents.push('smallPack');
   transferItem(true, 1);
-  check(capacity() === 6 && inventory.length === 3, 'Wear a backpack from a chest');
+  check(capacity() === 90 && inventory.length === 45, 'Wear a backpack from a chest');
   while (chest.contents.length < chestCapacity) chest.contents.push('water');
-  check(transferItem(false, 0) === t('storageFull') && inventory.length === 3, 'Full chest leaves inventory intact');
+  check(transferItem(false, 0) === t('storageFull') && inventory.length === 45, 'Full chest leaves inventory intact');
   chest.contents.length = 1;
   transferItem(true, 0);
   closeChest();
@@ -830,9 +832,10 @@ async function scenario() {
   check(clipIs(player, 'Hit') && health === MAX_HEALTH - BITE_DAMAGE, 'Flinch after one bite');
   for (const [type, name] of [['water', 'Drink'], ['apple', 'Eat'], ['bandage', 'Bandage']]) {
     vitals.hunger = vitals.thirst = 20;
-    inventory.push(type);
-    renderInventory();
-    useItem.click();
+    bag.add(type);
+    inventoryPanel.open();
+    document.querySelector('#inventory-slots button').click();
+    document.querySelector('#use-item').click();
     check(pendingSupply === type && !inventory.length, 'Use ' + type + ' once');
     animateSupply();
     check(clipIs(player, name), 'Play ' + name);
@@ -896,19 +899,34 @@ try {
     const response = await route.fetch();
     const body = await response.text() +
       '\nwindow.inputReady = () => playing && !openMenu; window.rotation = () => buildRotation; window.locationXYZ = () => player.position.toArray(); window.testBite = () => { bitePlayer(); return health; };\nwindow.scenario = ' +
-      scenario.toString();
+      scenario.toString() +
+      '\nwindow.packFixture = () => { ["smallPack","axe","water","water","salvage"].forEach(receiveItem); vitals.thirst = 30; };' +
+      '\nwindow.actionFinished = () => !playerAction; window.packState = () => ({ inventory, equipped, thirst: vitals.thirst, layout: snapshot().player.bagLayout });';
     await route.fulfill({ response, body });
   });
   await page.addInitScript(() => localStorage.setItem('son-nobet-language', 'tr'));
   const seed = process.env.WORLD_SEED || '827';
   await page.goto(server.resolvedUrls.local[0] + '?creek&build&seed=' + encodeURIComponent(seed));
   await page.waitForFunction(() => window.scenario);
+  await page.click('#world-options summary');
   assert.equal(await page.innerText('#world-seed'), seed);
   assert.notEqual(new URL(await page.getAttribute('#new-world', 'href')).searchParams.get('seed'), seed);
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.equal(await page.locator('[data-language]').count(), 0);
   assert.equal(await page.locator('#undo-build span').textContent(), 'Undo');
-  await page.click('#start');
+  await page.click('#choose');
+  assert.equal(await page.locator('#portraits button').count(), 10);
+  await page.click('#portraits [data-id=priya]');
+  await page.fill('#nickname', 'Rowan');
+  await page.click('#colors [title=Forest]');
+  await page.click('#spawn');
+  await page.waitForFunction(() => window.inputReady());
+  assert.equal(await page.textContent('#survivor-tag'), 'Rowan');
+  await page.keyboard.press('i');
+  assert.equal(await page.textContent('#slot-count'), '0 / 45');
+  assert.equal(await page.locator('#inventory-slots button').count(), 45);
+  assert.equal(await page.textContent('#doll-name'), 'Rowan');
+  await page.keyboard.press('i');
   await page.waitForFunction(() => window.inputReady());
   await page.keyboard.press('b');
   const menu = page.locator('#build-options button');
@@ -939,6 +957,34 @@ try {
   await page.keyboard.press('x');
   assert.equal(await page.locator('#build-strip').isVisible(), false);
   const results = await page.evaluate(() => window.scenario());
+  await page.evaluate(() => window.packFixture());
+  await page.keyboard.press('i');
+  const slots = page.locator('#inventory-slots button');
+  const pages = page.locator('#bag-pages button');
+  assert.equal(await page.textContent('#slot-count'), '3 / 90');
+  assert.equal(await slots.nth(1).textContent(), '2');
+  await slots.nth(0).click({ button: 'right' });
+  assert.equal((await page.evaluate(() => window.packState())).equipped, null);
+  await slots.nth(0).dragTo(page.locator('#hand-slot'));
+  assert.equal((await page.evaluate(() => window.packState())).equipped, 'axe');
+  await slots.nth(1).dragTo(slots.nth(44));
+  await slots.nth(44).dragTo(page.locator('[data-quick="0"]'));
+  await slots.nth(44).dragTo(pages.nth(1));
+  assert.equal(await slots.nth(0).textContent(), '2');
+  assert.ok(await pages.nth(2).isDisabled());
+  await pages.nth(2).hover();
+  assert.match(await page.textContent('#item-tip'), /large backpack/);
+  const { layout } = await page.evaluate(() => window.packState());
+  assert.deepEqual(layout.positions, [0,45,45,2]);
+  assert.deepEqual(layout.shortcuts, ['water',null]);
+  await page.keyboard.press('i');
+  await page.waitForFunction(() => window.inputReady());
+  await page.keyboard.press('5');
+  const afterDrink = await page.evaluate(() => window.packState());
+  assert.deepEqual(afterDrink.inventory, ['axe','water','salvage']);
+  assert.ok(afterDrink.thirst > 80);
+  assert.equal(await page.textContent('#quick-supplies'), '5×1');
+  await page.waitForFunction(() => window.actionFinished());
   assert.deepEqual(errors, []);
   await page.keyboard.press('m');
   const worldMap = page.locator('#world-map');

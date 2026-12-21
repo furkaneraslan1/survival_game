@@ -2,30 +2,11 @@ import { mapPoint, moveMap, zoomMap } from './map-camera.mjs';
 import { drawCreek, drawFalls } from './creek.js';
 import { city, woods, clearings, elevation, marketSquare, roads, towns, worldLimit } from './landscape.js';
 import { bunker } from './sites.js';
-import { fieldTools } from './supplies.js';
 import { t } from './language.js';
+export { items } from './item-catalog.js';
 
 export const mapRegions = [...towns, city, woods, { id: 'southFarm', x: 0, z: 466 }, { id: 'homeVillage', x: 0, z: -67 }];
 
-export const items = {
-  ...Object.fromEntries(Object.entries(fieldTools).map(([id, tool]) => [id, { type: tool.axe ? 'axeType' : 'melee' }])),
-  knife: { type: 'melee' },
-  bat: { type: 'melee' },
-  crowbar: { type: 'melee' },
-  axe: { type: 'axeType' },
-  bandage: { type: 'healing', heal: 20 },
-  medkit: { type: 'medkitHeal', heal: 45 },
-  food: { type: 'foodHeal', heal: 10, hunger: 45 },
-  water: { type: 'waterEffect', thirst: 60 },
-  apple: { type: 'appleEffect', hunger: 15, thirst: 12 },
-  milk: { type: 'milkEffect', hunger: 12, thirst: 35 },
-  chocolate: { type: 'chocolateEffect', hunger: 25, stamina: 20 },
-  bread: { type: 'breadEffect', hunger: 40 },
-  soda: { type: 'sodaEffect', thirst: 30, stamina: 15 },
-  salvage: { type: 'salvageWood', wood: 2 },
-  smallPack: { capacity: 6 },
-  largePack: { capacity: 9 },
-};
 
 // Elevation never changes during play. Sample it once, then render only the
 // visible markers and tree crowns on top of the cached relief.

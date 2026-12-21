@@ -1,4 +1,5 @@
 import { prepareDoctors } from './doctors.js';
+import { fitHarness } from './survivors.js';
 import { prepareInfected } from './infected-kit.js';
 import infectedUrl from './assets/infected-kit.glb?url';
 import * as THREE from 'three';
@@ -20,6 +21,9 @@ const clipNames = {
   jump: 'Jump', fall: 'Fall', land: 'Land',
   drive: 'Drive', ride: 'Ride', board: 'Board', alight: 'Alight',
   idleattack: 'Idle_Attack', zombieattack: 'Idle_Attack',
+  jog: 'Run', search: 'OpenChest', crouch: 'Crouch', crouchidle: 'CrouchIdle',
+  patrol: 'Patrol', wave: 'Wave', cross: 'Cross', hook: 'Hook',
+  repair: 'Repair', carry: 'Carry', throw: 'Throw',
 };
 const shoulderPosition = new THREE.Vector3();
 const elbowPosition = new THREE.Vector3();
@@ -31,9 +35,9 @@ const parentRotation = new THREE.Quaternion();
 const toolRotation = new THREE.Quaternion();
 const modelDimensions = new WeakMap();
 
-export async function loadCharacterKit(survivorOnly = false) {
+export async function loadCharacterKit(survivorOnly = false, survivor = null) {
   const loader = new GLTFLoader();
-  const survivorPack = loader.loadAsync(survivorMotions).catch(error => {
+  const survivorPack = !survivor && loader.loadAsync(survivorMotions).catch(error => {
     console.warn('Using base survivor clips', error);
     return null;
   });
@@ -46,7 +50,8 @@ export async function loadCharacterKit(survivorOnly = false) {
     return {};
   });
   const urls = survivorOnly ? [survivorUrl] : [survivorUrl, zombieUrl, zombieMedicUrl];
-  const kit = await Promise.all(urls.map(async url => {
+  const kit = await Promise.all(urls.map(async (url, i) => {
+    if (!i && survivor) return survivor;
     try {
       return await loader.loadAsync(url);
     } catch (error) {
@@ -56,7 +61,7 @@ export async function loadCharacterKit(survivorOnly = false) {
   }));
   const selected = await motionsReady;
   for (const [i, key] of ['Survivor', 'Zombie', 'ZombieMedic'].entries()) {
-    if (!kit[i] || !selected[key]) continue;
+    if ((!i && survivor) || !kit[i] || !selected[key]) continue;
     // AnimationMixer caches by UUID. The deterministic bake omits generated IDs.
     const clips = selected[key].map(data =>
       THREE.AnimationClip.parse({ ...data, uuid: THREE.MathUtils.generateUUID() }));
@@ -64,7 +69,7 @@ export async function loadCharacterKit(survivorOnly = false) {
   }
   const authored = await survivorPack;
   if (kit[0] && authored) kit[0].animations.unshift(...authored.animations);
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV && !survivor) {
     const motions = import.meta.glob('./assets/local/motions.json', { import: 'default' });
     const load = motions['./assets/local/motions.json'];
     if (kit[0] && load && (!authored || new URLSearchParams(location.search).has('localMotions'))) {
@@ -98,6 +103,15 @@ export function addCharacterModel(actor, gltf, zombie) {
   if (!gltf) return;
   actor.traverse(node => { if (node.isMesh) node.visible = false; });
   const model = clone(gltf.scene);
+  let harness;
+  if (gltf.survivorId) {
+    const spine = model.getObjectByName('Spine2');
+    harness = new THREE.Group();
+    harness.quaternion.copy(spine.getWorldQuaternion(new THREE.Quaternion()).invert());
+    spine.add(harness);
+    fitHarness(model, harness);
+    harness.visible = false;
+  }
   const suit = new THREE.Group();
   suit.rotation.y = zombie ? 0 : Math.PI;
   suit.add(model);
@@ -124,6 +138,10 @@ export function addCharacterModel(actor, gltf, zombie) {
     if (name === 'rightarm' || name === 'mixamorigrightarm') upperArm = node;
     if (name === 'rightforearm' || name === 'mixamorigrightforearm') forearm = node;
     if (node.isMesh) {
+      if (gltf.survivorId && node.name === 'Hair') {
+        node.material.alphaTest = .35;
+        node.material.depthWrite = true;
+      }
       if (zombie && node.visible) {
         surfaces.push(node);
         if (node.material.name === 'Clinical detail' || smallPart.test(node.material.name)) fine.push(node);
@@ -141,7 +159,8 @@ export function addCharacterModel(actor, gltf, zombie) {
     const name = clipNames[canonical(clip.name.split('|').at(-1))];
     if (name && !clips.has(name)) clips.set(name, clip);
   }
-  const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false };
+  const rig = { mixer, clips, model, hand, knife, upperArm, forearm, left, legs, active: null, name: '', oneShot: false,
+    survivorId: gltf.survivorId, harness };
   if (zombie) rig.detail = { surfaces, fine, tier: 0 };
   rig.spine = model.getObjectByName('Spine');
   rig.head = model.getObjectByName('Head');
@@ -216,6 +235,7 @@ export function playCharacterClip(actor, name, once = false, speed = 1) {
 export function updateCharacterModel(actor, dt, moving, running = false, cadence = 1, airborne = false, landing = 0, speed = 0, exhausted = false) {
   const rig = actor.userData.characterRig;
   if (!rig) return false;
+  if (moving && rig.name === 'Wave') rig.oneShot = false;
   // Blend back to the stride early when landing at speed.
   const recover = speed > 2 && landing > 0 && landing < .13;
   const flight = (airborne || (landing > 0 && !recover)) && rig.clips.has('Jump');
@@ -230,10 +250,10 @@ export function updateCharacterModel(actor, dt, moving, running = false, cadence
     // Measured stance speeds of the retargeted clips in metres per second.
     // Hysteresis keeps stamina and shallow turns from alternating gaits.
     const sprint = rig.clips.has('Sprint') && speed > (rig.name === 'Sprint' ? 4.75 : 5.15);
-    const jog = speed > (rig.name === 'Run' ? 3.65 : 3.85);
+    const jog = rig.survivorId ? speed > (rig.name === 'Run' ? 2.3 : 2.55) : speed > (rig.name === 'Run' ? 3.65 : 3.85);
     const gait = sprint ? 'Sprint' : jog ? 'Run' : 'Walk';
     playCharacterClip(actor, gait);
-    const strideSpeed = jog ? 7.2 : 1.05;
+    const strideSpeed = rig.survivorId ? (sprint ? 6.2 : jog ? 3.45 : 1.2) : jog ? 7.2 : 1.05;
     rig.active.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / strideSpeed, .48, 1.85));
   } else if (!rig.oneShot || !rig.active?.isRunning()) {
     const sprint = running && rig.clips.has('Run');

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101512" />
+    <title>Survivor studio · Last Watch</title>
+    <link rel="icon" href="/assets/watch.svg" />
+    <link rel="stylesheet" href="./casting.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="/assets/watch.svg" alt="" /> LAST WATCH</a>
+      <span>Survivor studio</span>
+      <button id="about">Asset credits</button>
+      <a href="./?survivor=Walk" target="_blank" rel="noopener">View Pinstripe ↗</a>
+    </header>
+    <main>
+      <aside class="roster">
+        <div class="row">
+          <h2>Survivors</h2>
+          <span id="count"></span>
+        </div>
+        <nav id="cast" aria-label="Survivors"></nav>
+        <div class="row">
+          <button id="prev" aria-label="Previous survivor">←</button
+          ><button id="filter" aria-pressed="false">Shortlist (0)</button
+          ><button id="next" aria-label="Next survivor">→</button>
+        </div>
+      </aside>
+      <section class="viewer">
+        <div id="stage" aria-label="Animated 3D model">
+          <p id="status" role="status">Loading survivor…</p>
+          <div class="viewbar">
+            <button data-view="front" aria-pressed="true">Front</button>
+            <button data-view="rear" aria-pressed="false">Rear</button>
+            <button data-view="close" aria-pressed="false">Face</button>
+          </div>
+          <div id="hint">Drag to rotate &nbsp;·&nbsp; Scroll to zoom</div>
+        </div>
+        <footer>
+          <div class="row">
+            <strong id="action"></strong><span id="source"></span>
+            <output id="time" for="seek"></output>
+          </div>
+          <div class="row">
+            <button id="play" aria-label="Pause" title="Play or pause (space)">Ⅱ</button>
+            <input type="range" min="0" max="1000" value="0" aria-label="Clip position" id="seek" />
+            <button id="rate" title="Change playback speed">1×</button>
+          </div>
+        </footer>
+      </section>
+      <aside class="details">
+        <div class="row">
+          <span id="code"></span><button id="save" aria-pressed="false">☆ Shortlist</button>
+        </div>
+        <h1></h1>
+        <p id="metrics"></p>
+        <div id="wear" class="row">
+          <button id="finish" aria-pressed="true">Weathered</button>
+          <button id="pack" aria-pressed="true">Backpack</button>
+        </div>
+        <h2>Motions</h2>
+        <div id="motions"></div>
+        <p class="note">
+          Hold <kbd>W</kbd> to jog, add <kbd>Shift</kbd> to sprint or <kbd>C</kbd> to crouch. Equipment and
+          actions are previews only.
+        </p>
+      </aside>
+    </main>
+    <dialog>
+      <form method="dialog"><button>Close ×</button></form>
+      <h2>Asset credits</h2>
+      <p>
+        All ten survivors and the three motion libraries below are free. The studio loads local copies. Your
+        shortlist stays in this browser.
+      </p>
+      <h3>Microsoft Rocketbox <small>MIT</small></h3>
+      <p>
+        Character models, idle, walk and wave motion capture from
+        <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft</a>, converted by
+        <a href="https://github.com/memoriesrohit/avatar-studio">Rohit Biradar</a>. Reduced to one outfit per
+        character. Walking travel was removed for the preview.
+        <a href="/assets/casting/THIRD_PARTY_NOTICES.md">Microsoft notice</a> ·
+        <a href="/assets/casting/LICENSE">Conversion license</a>
+      </p>
+      <h3>Quaternius <small>CC0</small></h3>
+      <p>
+        <a href="https://quaternius.com/packs/universalanimationlibrary.html"
+          >Universal Animation Library 1 Standard</a
+        >
+        covers movement, repair, pickup, cross and hit.
+        <a href="https://quaternius.com/packs/universalanimationlibrary2.html">Library 2 Standard</a> adds
+        carry, search, chop, hook and throw. Retargeted to each survivor. Actions are shown without hand
+        props.
+      </p>
+      <h3>Backpack <small>CC BY 4.0</small></h3>
+      <p>
+        <a
+          href="https://sketchfab.com/3d-models/yote-military-backpack-repro-f715167acdb24174a6258f31057e593b"
+          >YOTE military backpack (repro)</a
+        >
+        by weedlog, scaled and mounted to the spine.
+        <a href="https://creativecommons.org/licenses/by/4.0/">License</a>
+      </p>
+    </dialog>
+    <script type="module" src="./casting.js"></script>
+  </body>
+</html>
