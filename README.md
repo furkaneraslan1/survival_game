@@ -1,6 +1,6 @@
 # Last Watch · Blackwood County
 
-[Play The Last Broadcast](http://127.0.0.1:5173/) · [Opening chapter and controls](CHAPTER-01.md)
+[Play The Last Broadcast](http://127.0.0.1:5173/) · [Opening chapter and controls](CHAPTER-01.md) · [Game design and roadmap](docs/blackwood/README.md) · [Map editor](atlas/README.md)
 
 Choose a survivor, name and outfit, then begin in Ward 03 at St. Alden Hospital at 06:12. Escape into the full 6 × 6 km county and reach Mara at Waterworks. Take Laurel Avenue east, follow the western bypass or explore on your own. The former sandbox, vehicle-start and survey URLs all open this story.
 
