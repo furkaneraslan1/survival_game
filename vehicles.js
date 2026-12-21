@@ -44,6 +44,7 @@ export function parkVehicle(vehicle, x, z, yaw) {
   vehicle.yaw = yaw;
   vehicle.speed = 0;
   if (vehicle.car) {
+    vehicle.braking = false;
     vehicle.parkLights();
     for (const w of vehicle.wheels) w.pivot.rotation.y = 0;
     return poseCar(vehicle, x, z, yaw);

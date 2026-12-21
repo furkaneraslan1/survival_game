@@ -1,3 +1,4 @@
+import { createCarAudio } from './car-audio.js';
 import { createLighting } from './lighting.js';
 import { createCar, driveCar, carClear } from './car.js';
 import { account, startSaving } from './profile.mjs';
@@ -1216,6 +1217,7 @@ function updateJump(dt) {
 progress(4, 'Preparing survivors and vehicles…');
 const characterKit = await characterKitLoading;
 const vehicles = [marshstalker(scene)];
+const carAudio = createCarAudio();
 const car = createCar(scene, { x: marshStop.x, z: marshStop.z + 8, yaw: 0 });
 vehicles.push(car);
 parkVehicle(car, car.stop.x, car.stop.z, car.stop.yaw);
@@ -1229,6 +1231,7 @@ function carObstacle(x, z, radius, y) {
 }
 
 function carImpact(hit, speed, damage) {
+  carAudio.impact(speed);
   const force = speed >= 12 ? 3 : speed >= 7 ? 2 : 1;
   let message = 'carImpact';
   if (hit.species !== undefined) {
@@ -1524,6 +1527,7 @@ function showMenu(name, developer = false) {
   if (name !== 'inventory') inventoryPanel.hideTip();
   setBuildMode(null);
   playing = false;
+  carAudio.leave();
   clearKeys();
   if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
   document.querySelector('#menu-title').textContent = t(activeChest && !activeChest.built ? 'lootChest' : name);
@@ -1552,6 +1556,7 @@ function showMenu(name, developer = false) {
 function showPause() {
   setBuildMode(null);
   playing = false;
+  carAudio.leave();
   clearKeys();
   screen = 'pause';
   updateStartScreen();
@@ -1564,6 +1569,7 @@ function resumeGame() {
   menu.classList.add('hidden');
   if (document.pointerLockElement === renderer.domElement) {
     playing = true;
+    resumeCarAudio();
     overlay.classList.add('hidden');
     return;
   }
@@ -1768,6 +1774,7 @@ function updateMountedVehicle(dt) {
       touchesCar(x, z, y) ||
       loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
   }
+  if (vehicle.car) carAudio.update(vehicle);
   player.position.copy(vehicle.root.position);
   player.rotation.set(-vehicle.root.rotation.x, vehicle.yaw, 0, 'YXZ');
 }
@@ -1777,6 +1784,7 @@ function finishDismount() {
   player.rotation.set(0, yaw, 0);
   parkVehicle(vehicle, vehicle.root.position.x, vehicle.root.position.z, vehicle.yaw);
   mounted = null;
+  carAudio.leave();
   updateWeapon();
   playCharacterClip(player, 'Idle');
 }
@@ -1822,6 +1830,7 @@ function interact() {
   setBuildMode(null);
   updateWeapon();
   if (vehicle.car) {
+    resumeCarAudio();
     mounted.phase = 'Ride';
     pitch = .26;
     player.position.copy(vehicle.root.position);
@@ -2563,6 +2572,7 @@ startButton.addEventListener('click', () => {
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === renderer.domElement && !openMenu) {
     playing = true;
+    resumeCarAudio();
     overlay.classList.add('hidden');
   } else if (playing) {
     showPause();
@@ -2656,7 +2666,18 @@ document.addEventListener('keydown', event => {
   if (buildMode && event.code === 'KeyX') setBuildMode(null);
 });
 document.addEventListener('keyup', event => { keys[event.code] = false; });
-window.addEventListener('blur', clearKeys);
+function resumeCarAudio() {
+  if (playing && mounted?.vehicle.car && !document.hidden) carAudio.enter();
+}
+window.addEventListener('blur', () => {
+  clearKeys();
+  carAudio.leave();
+});
+window.addEventListener('focus', resumeCarAudio);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) carAudio.leave();
+  else resumeCarAudio();
+});
 document.addEventListener('mousedown', event => {
   if (event.button !== 0 || !playing || playerAction || airborne || mounted || doorMotion || document.pointerLockElement !== renderer.domElement) return;
   if (buildMode) {
@@ -2826,6 +2847,7 @@ function hitInfected(vehicle) {
         zombie.carContact || zombie.flight || Math.abs(p.y - elevation(p.x, p.z)) > .95) continue;
 
     zombie.carContact = true;
+    carAudio.impact(speed, true);
     zombie.biteTime = 0;
     const mass = zombie.site?.kind === 'brute' ? 1.35 : 1;
     const impulse = Math.min(16, speed) / mass;
@@ -2938,6 +2960,7 @@ function bitePlayer() {
   }
 
   playing = false;
+  carAudio.leave();
   playerAction?.supply?.removeFromParent();
   playerAction = null;
   for (const tool of Object.values(heldTools)) tool.visible = false;

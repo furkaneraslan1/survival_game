@@ -12,6 +12,8 @@ Use **E** to enter or exit at low speed, **W** to accelerate and **A/D** to stee
 
 The Ranger follows slopes across both axles. Steep drops and deep water remain blocked. Hard impacts reduce vehicle condition and top speed. Trees take one hit at 2 m/s, two at 7 m/s and three at 12 m/s. Three cumulative hits fell a tree. Reinforced doors lose two board strength per hit. A disabled Ranger cannot move. Stop and press **T** in the driver seat to spend 2 wood and restore up to 25 condition. Account saves retain vehicle condition.
 
+Ranger audio uses Web Audio. Engine pitch and volume follow speed in both directions. Braking adds tyre noise. Solid obstacles and infected have different impact sounds. Pause, leave the vehicle or switch tabs to silence the mix.
+
 Ramming infected works in both directions. Below 1 m/s there is no hit. Above that speed the impact knocks infected aside and damages the Ranger. At 3, 8, 12 and 17 m/s the impact deals 1, 2, 3 and 4 damage respectively. Brutes resist knockback and cause more vehicle damage. The same contact only counts once.
 
 Only the Marshstalker and Ranger spawn as vehicles. Older account saves keep their positions and skip removed bicycle slots.

@@ -197,6 +197,7 @@ export function driveCar(car,keys,dt,blocked,onImpact,ground = elevation,onTrave
     }
     if (!car.condition) { car.speed = 0; break; }
   }
+  car.braking = braking;
   car.setRearLights(braking, car.speed < 0);
   return car.yaw-initial;
 }
