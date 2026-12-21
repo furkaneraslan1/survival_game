@@ -4,9 +4,10 @@ import { createSites } from './county-sites.js';
 import { createRoads } from './county-roads.js';
 import { createGround } from './county-ground.js';
 import { streamTiles } from './county-stream.mjs';
-export function createCounty(scene, { story = false, attach } = {}) {
+export function createCounty(scene, { story = false, attach, trees = [] } = {}) {
   const ground = createGround(scene),
     nature = createNature(scene);
+  for (const [key, count] of trees) nature.hits.set(key, count);
   const sites = createSites({ story });
   const parts = [ground, createRoads(), sites, nature];
   const stream = streamTiles(

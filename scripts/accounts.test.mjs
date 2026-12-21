@@ -41,7 +41,7 @@ test('account worlds survive restart and cannot overwrite one another', { skip: 
   await request('save', a, save, 409);
   await request('save', a, {...save, revision:1, state:{'region:1:0': {trees:[[3,2]]}}});
   assert.equal((await request('session', a)).state['region:1:0'].trees[0][1], 2);
-  await request('save', a, {...save, revision:2, state:{'region:1:0': null}});
+  await request('save', a, {...save, revision:2, state:{'region:1:0': null, story:{stage:2,player:{wood:8}}}});
   await request('logout', a, {});
   assert.equal(await request('session', a), null);
   await service.close();
@@ -49,7 +49,7 @@ test('account worlds survive restart and cannot overwrite one another', { skip: 
   await request('login', '', {...alice, password:'wrong-password'}, 401);
   const restored = await request('session', await request('login', '', alice));
   assert.equal(restored.seed, world.seed);
-  assert.deepEqual(restored.state, save.state);
+  assert.deepEqual(restored.state, {...save.state,story:{stage:2,player:{wood:8}}});
   assert.equal(restored.revision, 3);
   assert.equal((await request('session', b)).state, null);
 });

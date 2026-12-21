@@ -1,8 +1,9 @@
+import { legacyFixture } from './legacy-fixture.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
-const server = await createServer({ cacheDir: 'node_modules/.vite-light-test',
+const server = await createServer({ plugins: [legacyFixture()], cacheDir: 'node_modules/.vite-light-test',
   server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 let browser;
 try {

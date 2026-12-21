@@ -1,3 +1,4 @@
+import { legacyFixture } from './legacy-fixture.mjs';
 import { riverPlan } from '../generation.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
@@ -878,7 +879,7 @@ async function scenario() {
   return results;
 }
 
-const server = await createServer({ cacheDir: 'node_modules/.vite-build-test', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+const server = await createServer({ plugins: [legacyFixture()], cacheDir: 'node_modules/.vite-build-test', server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 let browser;
 try {
   await server.listen();

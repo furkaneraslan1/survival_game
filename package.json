@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "db:local": "node scripts/local-postgres.mjs",
-    "test": "npm run test:unit && npm run test:build && npm run test:chapter && npm run test:account",
+    "test": "npm run test:unit && npm run test:build && npm run test:chapter && npm run test:motor && npm run test:account",
     "test:chapter": "node scripts/test-chapter.mjs",
+    "test:motor": "node scripts/test-story-vehicles.mjs",
     "test:county": "node scripts/test-county.mjs",
     "test:unit": "node --test scripts/county.test.mjs scripts/inventory.test.mjs scripts/terrain.test.mjs scripts/map.test.mjs scripts/generation.test.mjs scripts/interiors.test.mjs scripts/accounts.test.mjs",
     "dev": "vite --host 127.0.0.1",

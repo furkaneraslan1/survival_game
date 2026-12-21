@@ -116,7 +116,7 @@ try {
   for (const route of ['Laurel Avenue', 'Hospital bypass', 'Clinic delivery']) {
     const bypass = route === 'Hospital bypass';
     const detour = route === 'Clinic delivery';
-    await page.goto(server.resolvedUrls.local[0] + (bypass ? '?story&night' : '?story'));
+    await page.goto(server.resolvedUrls.local[0] + (bypass ? '?story&night' : detour ? '?county' : ''));
     await page.click('#choose');
     await page.click('#spawn');
     await ready();

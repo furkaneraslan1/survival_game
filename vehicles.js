@@ -8,11 +8,11 @@ import marshUrl from './assets/meshy-marshstalker.glb?url';
 
 export const marshStop = { x: districtLayout.city.x, z: districtLayout.city.z - 104, yaw: 0 };
 
-export function marshstalker(scene) {
+export function marshstalker(scene, stop = marshStop, ground = elevation) {
   const root = new THREE.Group();
   root.name = 'Marshstalker';
   scene.add(root);
-  const quad = { root, stop: marshStop, quad: true, wheels: [] };
+  const quad = { root, stop, quad: true, wheels: [] };
   quad.loadFrame = async () => {
     try {
       const { scene: frame } = await new GLTFLoader().loadAsync(marshUrl);
@@ -36,25 +36,25 @@ export function marshstalker(scene) {
       console.warn('Marshstalker unavailable', error);
     }
   };
-  parkVehicle(quad, marshStop.x, marshStop.z, marshStop.yaw);
+  parkVehicle(quad, stop.x, stop.z, stop.yaw, ground);
   return quad;
 }
 
-export function parkVehicle(vehicle, x, z, yaw) {
+export function parkVehicle(vehicle, x, z, yaw, ground = elevation) {
   vehicle.yaw = yaw;
   vehicle.speed = 0;
   if (vehicle.car) {
     vehicle.braking = false;
     vehicle.parkLights();
     for (const w of vehicle.wheels) w.pivot.rotation.y = 0;
-    return poseCar(vehicle, x, z, yaw);
+    return poseCar(vehicle, x, z, yaw, ground);
   }
   vehicle.root.rotation.set(0, yaw + Math.PI, 0);
-  vehicle.root.position.set(x, elevation(x, z), z);
+  vehicle.root.position.set(x, ground(x, z), z);
   if (vehicle.rider) vehicle.rider.visible = false;
 }
 
-export function driveQuad(vehicle, keys, dt, blocked) {
+export function driveQuad(vehicle, keys, dt, blocked, ground = elevation) {
   const steer = Number(Boolean(keys.KeyA)) - Number(Boolean(keys.KeyD));
   const limit = keys.ShiftLeft ? 17 : 13;
   const desired = keys.KeyS ? 0 : keys.KeyW ? limit : keys.KeyR ? -3 : 0;
@@ -65,8 +65,8 @@ export function driveQuad(vehicle, keys, dt, blocked) {
     const dx = Math.sin(yaw) * .68, dz = Math.cos(yaw) * .68;
     for (const end of [0, -1, 1]) {
       const px = x + dx * end, pz = z + dz * end;
-      if (Math.max(Math.abs(px), Math.abs(pz)) >= worldLimit - .5 ||
-          blocked(px, pz, end ? .39 : .5, elevation(px, pz))) return false;
+      if (Math.max(Math.abs(px), Math.abs(pz)) >= (vehicle.limit ?? worldLimit) - .5 ||
+          blocked(px, pz, end ? .39 : .5, ground(px, pz))) return false;
     }
     return true;
   }
@@ -82,12 +82,12 @@ export function driveQuad(vehicle, keys, dt, blocked) {
       vehicle.speed = 0;
       break;
     }
-    position.set(x, elevation(x, z), z);
+    position.set(x, ground(x, z), z);
     if (vehicle.quad) for (const wheel of vehicle.wheels) wheel.rotation.x += distance / steps / .263;
   }
   const { x, z } = position;
-  const slope = Math.atan2(elevation(x + dx * .65, z + dz * .65) -
-    elevation(x - dx * .65, z - dz * .65), 1.3);
+  const slope = Math.atan2(ground(x + dx * .65, z + dz * .65) -
+    ground(x - dx * .65, z - dz * .65), 1.3);
   vehicle.root.rotation.set(-slope, vehicle.yaw + Math.PI, 0, 'YXZ');
   return turn;
 }

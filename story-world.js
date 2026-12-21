@@ -15,9 +15,9 @@ import {
 } from './story-route.mjs';
 import { meshHeight } from './county-land.mjs';
 
-export function createStoryWorld(scene, assets) {
+export function createStoryWorld(scene, assets, trees) {
   const collision = createCollision();
-  const county = createCounty(scene, { story: true, attach: collision.attach });
+  const county = createCounty(scene, { story: true, trees, attach: collision.attach });
   const { stream, ground, nature } = county;
   const doors = [];
   function site(origin, transform, inverse, waterworks) {
@@ -55,7 +55,7 @@ export function createStoryWorld(scene, assets) {
   // Build nearby ground before the first frame, then stream ahead while walking.
   stream.seek(spawn.x, spawn.z);
   stream.pump(30);
-  return { ...collision, stream, doors, update };
+  return { ...collision, stream, doors, update, nature };
 }
 
 function makeStops(scene, collision) {

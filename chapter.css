@@ -1,32 +1,25 @@
-#chapter-link,
-#county-link {
-  display: flex;
-  width: min(100%, 310px);
-  justify-content: space-between;
-  align-items: center;
-  border: 1px solid #e8c18588;
-  background: #101a18ba;
-  padding: 12px 19px;
-  margin-top: 10px;
-  color: #f6d69d;
-  font:
-    700 14px 'Segoe UI',
-    sans-serif;
-  text-decoration: none;
-}
-#chapter-link:hover,
-#county-link:hover {
-  background: #463c2a;
-}
-#overlay.loading #chapter-link,
-#overlay.loading #county-link {
-  display: none;
-}
-body.story :is(#minimap, #resources, #world-options, #profile-bar, .stats > div:not(:first-child)) {
+body.story :is(#dev-links, #world-options, .stats > div:not(:first-child)) {
   display: none;
 }
 #wake[hidden],
 body.waking :is(#hud, #hint, #vitals, #crosshair, #weapon-display, #mission, #waypoint, #interaction) {
+  display: none;
+}
+body.story #minimap {
+  outline: 2px solid #dfeac64f;
+}
+body.story #resources {
+  left: auto;
+  right: 32px;
+  bottom: 112px;
+  padding: 6px 12px;
+  background: #0b1413ad;
+}
+body.story:has(#interaction.riding) #crosshair,
+body.story #weapon-display[hidden],
+body.story:has(#overlay:not(.hidden), #field-menu:not(.hidden), #route-map:not([hidden]))
+  :is(#resources, #minimap),
+body.waking :is(#minimap, #resources) {
   display: none;
 }
 body.story #hud {
@@ -66,6 +59,12 @@ body.story #interaction {
   color: #ffe1a8;
   border: 1px solid #ffe1a857;
   z-index: 1;
+}
+body.story #interaction.riding {
+  top: auto;
+  bottom: 12%;
+  max-width: 48vw;
+  text-align: center;
 }
 body.story #notice {
   bottom: 155px;
@@ -270,6 +269,11 @@ body.story:has(#overlay:not(.hidden), #field-menu:not(.hidden), #route-map:not([
   border: 5px solid transparent;
   border-top: 0;
   border-bottom: 7px solid white;
+}
+@media (max-width: 1150px) {
+  #transmission {
+    max-width: 46vw;
+  }
 }
 @media (max-width: 980px) {
   #mission {

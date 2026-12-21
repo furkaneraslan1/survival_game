@@ -46,7 +46,7 @@ export function accountService(url = databaseUrl, schema) {
       if (action === 'save') {
         if (!data.state || Array.isArray(data.state) || typeof data.state !== 'object' ||
             !Number.isSafeInteger(data.revision) || typeof data.seed !== 'string' ||
-            !Object.keys(data.state).every(k => /^(version|player|vehicles|construction|region:-?\d+:-?\d+)$/.test(k)))
+            !Object.keys(data.state).every(k => /^(version|player|vehicles|construction|story|region:-?\d+:-?\d+)$/.test(k)))
           return fail('Invalid save');
         const status = await db.save(sid, now, data);
         if (status === 401) return fail('Sign in again to save', 401);

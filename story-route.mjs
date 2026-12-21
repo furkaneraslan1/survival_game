@@ -26,6 +26,11 @@ export const pickups = plan.pickups.map(([type, x, z, y]) => ({
   y,
   ...(type === 'smallPack' ? fromIntake : fromCampus)({ x, z }),
 }));
+// The hospital motor pool has emergency tools. Both walking routes stay clear.
+pickups.push(
+  { x: campus.x + 2.2, z: campus.z + 12.5, type: 'salvage', y: 0.04 },
+  { x: campus.x - 1.9, z: campus.z + 7, type: 'axe', y: 0.04 }
+);
 export function refugeAt(p, margin = 0) {
   if (plan.sheltered(toIntake(p), margin)) return waterworks;
   return landmarks.find((l, i) => i > 1 && distance(l, p) < 48 + margin);
@@ -97,6 +102,31 @@ for (const [x, z] of [
   [4, 14],
 ])
   infectedStarts.push({ x: gate.x + x, z: gate.z + z });
+
+// Extra equipment beside aid caches on both routes.
+const equipment = [
+  'knife',
+  'salvage',
+  'milk',
+  'KN01',
+  'bat',
+  'soda',
+  'AX01',
+  'bread',
+  'KN13',
+  'chocolate',
+  'AX03',
+  'largePack',
+  'AX05',
+];
+for (const [i, stop] of encounters.entries()) {
+  pickups.push({
+    x: stop.x + Math.cos(stop.angle) * 1.25,
+    z: stop.z - Math.sin(stop.angle) * 1.25,
+    type: equipment[i % equipment.length],
+    y: 0.04,
+  });
+}
 
 // Later roads remain explorable after check-in. Keep only the positions here,
 // so a long road never requires a county's worth of animated skeletons.

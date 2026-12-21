@@ -1,10 +1,95 @@
 import { countyChart } from './county-chart.js';
 import { landmarks } from './atlas/geography.mjs';
 import { proposal } from './atlas/proposal.mjs';
-import { fromCampus, gate, encounters, routes, spawn, steward } from './story-route.mjs';
+import { fromCampus, campus, gate, encounters, routes, spawn, steward } from './story-route.mjs';
 import { clamp, roadPath } from './county-land.mjs';
 
-export function createStoryMap(player, yaw, stage) {
+// North stays up, matching the pause map. Roads are projected once from the county plan.
+export function createRadar(canvas, player, fleet, infected) {
+  const ctx = canvas.getContext('2d');
+  const paths = proposal.features
+    .filter((f) => f.form !== 'area' && f.form !== 'pin')
+    .map((f) => {
+      const path = new Path2D();
+      for (const [x, z] of roadPath(f)) path.lineTo(x, z);
+      return { path, river: f.kind === 'river' };
+    });
+  return function radar(yaw, goal) {
+    const k = fleet.active ? 1.15 : 3.6;
+    const x = player.x,
+      z = player.z;
+    ctx.fillStyle = '#192e29';
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.save();
+    ctx.translate(160, 160);
+    ctx.scale(k, k);
+    ctx.translate(-x, -z);
+    for (const { path, river } of paths) {
+      ctx.strokeStyle = river ? '#2d6277' : '#6d786b';
+      ctx.lineWidth = river ? 24 : 7;
+      ctx.stroke(path);
+    }
+    for (const [i, line] of routes.entries()) {
+      ctx.beginPath();
+      for (const q of line) ctx.lineTo(q.x, q.z);
+      ctx.lineWidth = 4 / k;
+      ctx.strokeStyle = i ? '#9bf2cc' : '#ffba5d';
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#465552';
+    ctx.strokeStyle = '#90978c';
+    ctx.lineWidth = 1;
+    for (const [dx, dz, w, h] of [
+      [-25, -38, 50, 30],
+      [-28, -7.7, 16, 13.4],
+      [-28, 9.3, 16, 13.4],
+    ]) {
+      ctx.fillRect(campus.x + dx, campus.z + dz, w, h);
+      ctx.strokeRect(campus.x + dx, campus.z + dz, w, h);
+    }
+    ctx.fillStyle = '#67e7af55';
+    ctx.fillRect(gate.x - 21, gate.z - 38, 42, 38);
+    ctx.restore();
+    function dot(point, r, color, bound = false) {
+      let u = (point.x - x) * k,
+        v = (point.z - z) * k;
+      const d = Math.hypot(u, v);
+      if (bound && d > 140) {
+        u *= 140 / d;
+        v *= 140 / d;
+      }
+      if (!bound && d > 155) return;
+      ctx.beginPath();
+      ctx.arc(160 + u, 160 + v, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#121d1d';
+      ctx.stroke();
+    }
+    for (const e of infected) if (e.hp) dot(e.actor.position, 5, '#ff8368');
+    for (const v of fleet.vehicles) if (v !== fleet.active) dot(v.root.position, 8, '#85dbff');
+    if (goal) dot(goal, 9, '#ffbe5a', true);
+    ctx.save();
+    ctx.translate(160, 160);
+    ctx.rotate(-yaw);
+    ctx.beginPath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(13, 14);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-13, 14);
+    ctx.closePath();
+    ctx.fillStyle = '#fff';
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 22px Segoe UI';
+    ctx.fillText('N', 151, 31);
+  };
+}
+
+export function createStoryMap(player, yaw, stage, vehicles) {
   const el = (id) => document.getElementById(id);
   const canvas = el('district-plan'),
     c = canvas.getContext('2d');
@@ -104,6 +189,23 @@ export function createStoryMap(player, yaw, stage) {
       if (u < 0 || u > 960 || v < 0 || v > 960) continue;
       const side = u > 645 ? -1 : 1;
       caption(l.name, u + side * 32, clamp(v + 8, 26, 947), side < 0 ? 'right' : 'left', 26);
+    }
+    for (const v of vehicles) {
+      const { x, z } = v.root.position;
+      const u = X(x),
+        w = Z(z);
+      if (zoom < 3 || u < 0 || u > 960 || w < 0 || w > 960) continue;
+      const side = v.car ? 1 : -1;
+      const end = u + side * 60;
+      line(
+        [
+          { x, z },
+          { x: x + (side * 60) / k, z: z + 65 / k },
+        ],
+        '#88d7ff',
+        3
+      );
+      caption(v.car ? 'Ranger' : 'ATV', end, w + 74, side === 1 ? 'left' : 'right', 22, '#88d7ff');
     }
     if (stage() === 2 || stage() === 3) {
       const goal = stage() === 2 ? gate : steward;

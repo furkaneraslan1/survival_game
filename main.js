@@ -1,3 +1,5 @@
+import { BUILD_TILE, WALL_HEIGHT, buildPieces, buildIcon, makePiece } from './construction.js';
+import { chestCapacity, storagePanel } from './storage-panel.js';
 import { createCarAudio } from './car-audio.js';
 import { createLighting } from './lighting.js';
 import { createCar, driveCar, carClear } from './car.js';
@@ -156,7 +158,6 @@ function batchFurniture(group) {
   }
 }
 // Share the batched timber and hardware across all searchable and built chests.
-const chestCapacity = 12;
 const chestShell = new THREE.Group();
 const chestLid = new THREE.Group();
 const blanket = mat(0x536d61);
@@ -546,47 +547,11 @@ if (exportingVillage) {
     return exportVillage([...worldObjects, ...vehicles.map(vehicle => vehicle.root)]);
   };
 }
-const BUILD_TILE = 3;
-const WALL_HEIGHT = 2.55;
 const windowGlass = new THREE.MeshStandardMaterial({
   color: 0x9cd1d7, roughness: .18, transparent: true, opacity: .28, depthWrite: false,
 });
-const buildPieces = {
-  wall: { cost: 3, height: WALL_HEIGHT, depth: .2 },
-  doorway: { cost: 4, height: WALL_HEIGHT, depth: .2 },
-  windowWall: { cost: 3, height: WALL_HEIGHT, depth: .2 },
-  window: { cost: 1, height: 1.12, depth: .12 },
-  rail: { cost: 1, height: .86, depth: .14 },
-  stairs: { cost: 5, height: WALL_HEIGHT, depth: BUILD_TILE },
-  floor: { cost: 2, height: .14, depth: BUILD_TILE },
-  roof: { cost: 5, height: .19, depth: BUILD_TILE },
-  storage: { cost: 6, height: .72, depth: .85 },
-  camp: { cost: 4, height: .35, depth: 1.86 },
-  annex: { cost: 8, height: 2.68, depth: 3 },
-};
 const buildDirections = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const buildTypes = Object.keys(buildPieces);
-const buildIcons = {
-  wall: 'M3 4H25V24H3ZM3 9H25M3 14H25M3 19H25M7 4V24M21 4V24',
-  doorway: 'M3 24V4H25V24H3ZM9 24V8H19V24M15 16H17',
-  windowWall: 'M3 4H25V24H3ZM7 9H21V18H7ZM3 21H25M3 6H25',
-  window: 'M4 4H24V23H4ZM14 4V23M4 13H24M2 25H26',
-  rail: 'M3 9H25M3 16H25M5 7V23M23 7V23M11 9V16M17 9V16',
-  stairs: 'M2 23H26V4H20V9H14V14H8V19H2ZM8 19H26M14 14H26M20 9H26',
-  floor: 'M2 15L14 8L26 15L14 22ZM2 15V18L14 25L26 18V15M6 13L18 20M10 10L22 17',
-  annex: 'M2 24H26M5 24V10M23 24V10M2 10L14 4L26 10H2Z',
-  camp: 'M7 4H21V25H7ZM7 11H21M10 7H18M10 20H18',
-  storage: 'M2 7H26V23H2ZM2 12H26M7 7V23M21 7V23M12 11H16V15H12Z',
-  roof: 'M2 16L12 6H18L26 16H2ZM6 16V21H22V16M10 16L17 6M15 16L20 10',
-};
-function buildIcon(type) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 28 28');
-  const path = document.createElementNS(svg.namespaceURI, 'path');
-  path.setAttribute('d', buildIcons[type]);
-  svg.append(path);
-  return svg;
-}
 const shortcuts = document.querySelector('#build-shortcuts');
 const undoButton = document.querySelector('#undo-build');
 buildTypes.forEach((type, index) => {
@@ -608,67 +573,8 @@ const buildGhost = new THREE.Group();
 scene.add(buildGhost);
 buildGhost.visible = false;
 
-function buildMesh(group, type, material, collidable = false) {
-  const { height, depth } = buildPieces[type];
-  const add = (w, h, d, x, y, z) => {
-    const piece = box(w, h, d, material, x, y, z, group);
-    if (collidable && type !== 'stairs' && type !== 'window') addCollider(piece, type === 'roof' || type === 'floor');
-    else piece.castShadow = false;
-    return piece;
-  };
-  if (type === 'annex') {
-    const beam = collidable ? doorWood : material;
-    add(3, .14, 3, 0, .07, 0);
-    for (const side of [-1, 1]) {
-      for (const end of [-1, 1]) add(.14, 2.54, .14, side * 1.41, 1.41, end * 1.41);
-      box(.16, .2, 3, beam, side * 1.41, 2.57, 0, group);
-      for (const end of [-1, 1]) {
-        box(.66, .11, .13, beam, side * 1.18, 2.3, end * 1.41, group).rotation.z = side * .78;
-      }
-    }
-    add(3, .13, 3, 0, 2.69, 0);
-    for (let i = 0; i < 8; i++) box(.36, .055, 3.02, collidable ? shingles : material, (i - 3.5) * .375, 2.78, 0, group);
-    if (collidable) batchFurniture(group);
-  } else if (type === 'camp') {
-    add(.88, .16, 1.86, 0, .08, 0);
-    box(.74, .13, .38, collidable ? trim : material, 0, .225, -.66, group);
-    box(.86, .09, 1.14, collidable ? blanket : material, 0, .2, .34, group);
-    for (const z of [.05, .65]) box(.87, .02, .055, collidable ? trim : material, 0, .25, z, group);
-    if (collidable) batchFurniture(group);
-  } else if (type === 'storage') {
-    add(1.29, height, depth, 0, height / 2, 0);
-    add(.17, .19, .09, 0, .54, .46);
-  } else if (type === 'stairs') {
-    for (let i = 0; i < 14; i++) {
-      const run = i === 13 ? .79 : .17;
-      add(3, .16, run, 0, (i + 1) * height / 14 - .08, 1.5 - i * .17 - run / 2);
-    }
-    for (const x of [-1.28, 1.28]) {
-      const beam = box(.17, .22, 3.35, material, x, 1.13, .38, group);
-      beam.rotation.x = .82;
-    }
-    if (collidable) batchFurniture(group);
-  } else if (type === 'window') {
-    for (const side of [-1, 1]) {
-      add(.09, height, depth, side * .905, 1.53, 0);
-      add(1.72, .09, depth, 0, 1.53 + side * .515, 0);
-    }
-    add(.06, .94, depth, 0, 1.53, 0);
-    add(1.72, .055, depth, 0, 1.57, 0);
-    add(2.06, .075, .37, 0, .95, 0);
-    const glass = box(1.9, 1.12, collidable ? .024 : .24, collidable ? windowGlass : material, 0, 1.53, 0, group);
-    glass.castShadow = false;
-    return glass;
-  } else if (type === 'windowWall') {
-    add(3, .97, depth, 0, .485, 0);
-    add(3, .46, depth, 0, height - .23, 0);
-    for (const side of [-1, 1]) add(.55, 1.12, depth, side * 1.225, 1.53, 0);
-  } else if (type === 'doorway') {
-    for (const side of [-1, 1]) add(.79, height, depth, side * 1.105, height / 2, 0);
-    add(1.42, .45, depth, 0, height - .225, 0);
-  } else {
-    add(BUILD_TILE, height, depth, 0, height / 2, 0);
-  }
+function buildMesh(...args) {
+  return makePiece({box,addCollider,doorWood,shingles,trim,blanket,windowGlass,batchFurniture}, ...args);
 }
 function fitWindow(wall) {
   // Keep the existing wall collider. Fill only the gap for an open window wall.
@@ -1658,28 +1564,7 @@ function transferItem(fromChest, index) {
   return t(fromChest ? 'withdrawn' : 'stored', t(type));
 }
 function renderChest(message = '') {
-  const chest = activeChest.contents.map((type, index) => ({ type, index, count: 1 }));
-  const pack = bag.cells().filter(Boolean);
-  for (const [id, list, limit] of [['chest', chest, chestCapacity], ['pack', pack, capacity()]]) {
-    const container = document.getElementById(id + '-items');
-    document.getElementById(id + '-count').textContent = list.length + ' / ' + limit;
-    container.replaceChildren();
-    if (!list.length) container.textContent = t('empty');
-    list.forEach(({ type, index, count }) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      const label = document.createElement('strong');
-      const action = document.createElement('small');
-      const held = id === 'pack' && type === equipped && index === inventory.indexOf(type);
-      label.textContent = t(type) + (count > 1 ? ' × ' + count : '') + (held ? ' · ' + t('held') : '');
-      action.textContent = id === 'pack' ? t('storeItem') : items[type].capacity ? t('wearItem') : t('takeItem');
-      if (count > 1) action.textContent += ' 1';
-      button.append(itemImage(type), label, action);
-      button.addEventListener('click', () => renderChest(transferItem(id === 'chest', index)));
-      container.append(button);
-    });
-  }
-  document.getElementById('chest-message').textContent = message || t('storageHelp');
+  storagePanel(activeChest, bag, equipped, (from, i) => renderChest(transferItem(from, i)), message);
 }
 function closeChest() {
   if (!activeChest) return;

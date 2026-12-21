@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/inventory.css">
   <link rel="stylesheet" href="/chapter.css">
 </head>
-<body>
+<body class="story">
   <div id="bite-flash" aria-hidden="true"></div>
   <div id="hud">
     <div class="brand"><div data-text="title">Last Watch</div><span id="survivor-tag"></span></div>
@@ -38,15 +38,13 @@
     <div class="panel">
       <div class="edition"><img src="/assets/watch.svg" alt="">Blackwood County</div>
       <h1>Last <span>Watch</span></h1>
-      <p id="message">The village has gone quiet. Explore, gather supplies and survive.</p>
+      <p id="message">Chapter 01 · The Last Broadcast. Wake up at St. Alden Hospital and cross Blackwood County to reach Waterworks.</p>
       <div id="loading-world" role="status">
         <progress id="world-progress" max="6" value="0" aria-label="World loading progress"></progress>
         <span id="loading-label">Connecting to your world…</span>
         <button id="retry-load" hidden>Retry</button>
       </div>
       <button id="choose" disabled>Choose survivor <span aria-hidden="true">→</span></button>
-      <a id="chapter-link" href="?story">Play story · Blackwood County <span>↗</span></a>
-      <a id="county-link" href="?county">County survey · Free camera <span>↗</span></a>
       <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
       <div id="profile-bar">
         <strong id="profile-name"></strong> <span id="profile-status"></span>
@@ -113,8 +111,8 @@
   <div id="save-error" role="alert"></div>
   <dialog id="profile-dialog">
     <form id="profile-form">
-      <h2>Personal world</h2>
-      <p>Sign in to continue or create a new account with its own map. Guest progress stays separate.</p>
+      <h2>Save your story</h2>
+      <p>Sign in or register to save your journey through Blackwood County. Guest progress stays separate.</p>
       <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"></label>
       <p id="profile-error" role="alert"></p>
@@ -245,13 +243,7 @@
     </div>
   </section>
   <script type="module">
-    if (new URLSearchParams(location.search).has('county')) {
-      import('./county.js').catch(error => {
-        console.error(error);
-        document.body.textContent = 'County preview could not start. Check WebGL and reload.';
-      });
-    }
-    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
+    if (import.meta.env.DEV && new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('designs')) import('./terrain-picker.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('survivor')) import('./survivor-guide.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('roster')) import('./infected-guide.js');
@@ -261,11 +253,10 @@
     else {
       try {
         const { prepareProfile } = await import('./profile.mjs');
-        await prepareProfile();
+        await prepareProfile({ story: true });
         document.querySelector('#world-progress').value = 1;
         document.querySelector('#loading-label').textContent = 'Loading survival gear…';
-        if (new URLSearchParams(location.search).has('story')) await import('./chapter.js');
-        else await import('./main.js');
+        await import('./chapter.js');
       } catch (error) {
         console.error(error);
         document.querySelector('#loading-label').textContent = 'World could not load. Check your connection and WebGL.';

@@ -1,3 +1,4 @@
+import { legacyFixture } from './legacy-fixture.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright-core';
@@ -13,7 +14,7 @@ if (!databaseUrl) {
 const schema = 'test_world_' + randomBytes(8).toString('hex');
 const service = accountService(databaseUrl, schema);
 const server = await createServer({ configFile:false, cacheDir:'node_modules/.vite-account-test', server:{ host:'127.0.0.1', port:0 }, logLevel:'error',
-  plugins:[{name:'test-world', configureServer(s) { s.middlewares.use('/api/world', service.handle); }}] });
+  plugins:[legacyFixture(),{name:'test-world', configureServer(s) { s.middlewares.use('/api/world', service.handle); }}] });
 const errors = [];
 let browser;
 try {

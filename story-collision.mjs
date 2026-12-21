@@ -25,27 +25,31 @@ export function createCollision() {
     return () => {
       for (const k of keys) {
         const walls = grid.get(k);
-        walls.delete(wall);
+        if (!walls?.delete(wall)) continue;
         if (!walls.size) grid.delete(k);
       }
     };
   }
   function attach(group) {
     const release = [];
-    group.userData.solid = (...args) => release.push(solid(...args));
+    group.userData.solid = (...args) => {
+      const detach = solid(...args);
+      release.push(detach);
+      return detach;
+    };
     group.userData.circle = (x, z, diameter, h) =>
       release.push(solid(x, z, diameter, diameter, h, 0, null, true));
     group.addEventListener('removed', () => {
       for (const remove of release) remove();
     });
   }
-  function intersects(x, z, dx, dz, r, h) {
+  function intersects(x, z, dx, dz, r, h, ignore) {
     for (let i = cell(Math.min(x, x + dx) - r); i <= cell(Math.max(x, x + dx) + r); i++) {
       for (let j = cell(Math.min(z, z + dz) - r); j <= cell(Math.max(z, z + dz) + r); j++) {
         const walls = grid.get(key(i, j));
         if (!walls) continue;
         for (const a of walls) {
-          if (a.height < h || a.door?.enabled === false) continue;
+          if ((ignore && a.door === ignore) || a.height < h || a.door?.enabled === false) continue;
           if (a.round) {
             const u = x - a.x,
               v = z - a.z,
@@ -81,9 +85,9 @@ export function createCollision() {
     }
     return false;
   }
-  const blocked = (x, z, r = 0.32, y = 0) => intersects(x, z, 0, 0, r, y);
-  const visible = (a, b, h = 1.2) => !intersects(a.x, a.z, b.x - a.x, b.z - a.z, 0, h);
-  function move(p, dx, dz, infected = false) {
+  const blocked = (x, z, r = 0.32, y = 0, ignore) => intersects(x, z, 0, 0, r, y, ignore);
+  const visible = (a, b, h = 1.2, ignore) => !intersects(a.x, a.z, b.x - a.x, b.z - a.z, 0, h, ignore);
+  function move(p, dx, dz, infected = false, surface = floorAt) {
     const r = infected ? 0.36 : 0.32;
     function attempt(x, z) {
       if (
@@ -92,7 +96,7 @@ export function createCollision() {
         (infected && sheltered({ x, z }, r))
       )
         return;
-      const y = floorAt(x, z);
+      const y = surface(x, z, p.y);
       if (y < 0.08 || Math.abs(p.y - y) > 0.24 + Math.hypot(x - p.x, z - p.z) * 0.85) return;
       p.x = x;
       p.z = z;

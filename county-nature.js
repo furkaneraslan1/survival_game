@@ -296,6 +296,8 @@ function disposeTree(scene) {
 }
 
 export function createNature(scene) {
+  const hits = new Map();
+  const keyOf = ({ x, z }) => x + ',' + z;
   const crowns = silhouetteMaterial();
   const stone = new T.MeshStandardMaterial({ roughness: 0.97, flatShading: true });
   const rock = new T.DodecahedronGeometry(1);
@@ -354,14 +356,17 @@ export function createNature(scene) {
     if (detail > 1) return;
     const { x, z, size } = bounds;
     const terrain = group.children.find((child) => child.userData.terrain);
-    const placements = grove(bounds, detail ? 4 : 2, terrain?.geometry.attributes.color.array);
+    const placements = grove(bounds, detail ? 4 : 2, terrain?.geometry.attributes.color.array).filter(
+      (tree) => hits.get(keyOf(tree)) !== 3
+    );
     if (placements.length) {
       const mesh = silhouettes(placements, crowns);
       group.add(mesh);
       if (!detail) {
         if (group.userData.solid)
           for (const tree of placements)
-            if (!tree.hedge) group.userData.solid(tree.x, tree.z, 0.43 * tree.scale, 0.43 * tree.scale, 6);
+            if (!tree.hedge)
+              tree.remove = group.userData.solid(tree.x, tree.z, 0.43 * tree.scale, 0.43 * tree.scale, 6);
         const chunk = { mesh, placements };
         chunks.add(chunk);
         group.addEventListener('removed', () => {
@@ -414,6 +419,7 @@ export function createNature(scene) {
         const index = mesh.geometry.index;
         for (let i = 0; i < placements.length; i++) {
           const tree = placements[i];
+          if (tree.felled) continue;
           const { x, y, z, scale: s, yaw, species, shade } = tree;
           const close =
             (x - p.x) ** 2 + (y + 6 * s - p.y) ** 2 + (z - p.z) ** 2 < (tree.hedge ? 10 : 28) ** 2;
@@ -484,5 +490,31 @@ export function createNature(scene) {
     chunks.clear();
     cells.clear();
   }
-  return { build, update, dispose };
+  function treeAt(x, z, r) {
+    for (const { placements } of chunks) {
+      for (const tree of placements) {
+        if (tree.hedge || tree.felled) continue;
+        const pad = r + 0.215 * tree.scale;
+        if (Math.abs(x - tree.x) < pad && Math.abs(z - tree.z) < pad) return tree;
+      }
+    }
+  }
+  function chop(tree, force) {
+    const key = keyOf(tree);
+    const count = Math.min(3, (hits.get(key) || 0) + force);
+    hits.set(key, count);
+    if (count < 3) return false;
+    tree.felled = true;
+    tree.remove?.();
+    for (const { mesh, placements } of chunks) {
+      const i = placements.indexOf(tree);
+      if (i < 0) continue;
+      const index = mesh.geometry.index;
+      index.array.fill(0, i * 6, i * 6 + 6);
+      index.needsUpdate = true;
+    }
+    dirty = true;
+    return true;
+  }
+  return { build, update, dispose, treeAt, chop, hits };
 }

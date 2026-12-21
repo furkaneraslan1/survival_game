@@ -1,10 +1,12 @@
 # The Last Broadcast
 
-[Play the opening](http://127.0.0.1:5173/?story) · Blackwood County · Day 1 · 06:12
+[Play the opening](http://127.0.0.1:5173/) · Blackwood County · Day 1 · 06:12
 
 You wake to the sound of your own heart monitor. The bed next to yours is empty. A voice on the ward radio is repeating the same instruction. Get out of St. Alden and find Gate 07.
 
 Head through triage and turn left outside for Laurel Avenue. The road swings north and then northeast to Waterworks. The longer bypass starts to the right, behind the hotel. Both routes meet at the south gate. You can leave the road and explore freely.
+
+The Ranger is to the left beyond the ambulance, with repair timber nearby. The Marshstalker ATV and an axe are on the right. Press **E** to enter or exit at low speed. On foot, **L** operates the flashlight. In the Ranger, **L** switches the headlights and **T** repairs the parked vehicle for two wood. Park short of Gate 07 and call the guards on foot.
 
 ## Reaching Gate 07
 
@@ -32,9 +34,9 @@ Mara knows who cleared the hospital last night. She also knows someone has just 
 
 ## Implementation notes
 
-- Story and free flight use the same county in east X and south Z metres. The ward starts at (1840, 2672.5) and the guarded entrance is at (2590, 2099). The hand-built buildings retain their local coordinates. The story places them on the county terrain and transforms their collision shapes and interactions.
-- Terrain, roads, exterior buildings and vegetation stream around the player. The camera, NPCs and player follow the same ground triangles. Only nearby infected need animated models. Deaths and pickups persist for this session.
+- Story uses the county in east X and south Z metres. The ward starts at (1840, 2672.5) and the guarded entrance is at (2590, 2099). The hand-built buildings retain their local coordinates. The story places them on the county terrain and transforms their collision shapes and interactions.
+- Terrain, roads, exterior buildings and vegetation stream around the player. The camera, NPCs and player follow the same ground triangles. Only nearby infected need animated models. Deaths and pickups persist during a run.
 - Waterworks has the story NPCs. Ironhaven, the Citadel and Eden have protected compounds and roads. Their quests are still to come.
 - The perimeter has physical walls and a working gate. Infected movement separately excludes the refuge, including the open threshold. No infected start inside. The gate closes after passage.
-- The story shares the survivor picker, animation rigs, supply models, vitals and inventory with the open world. It runs in its own session. Reloading starts over. The existing account save and seeded world remain separate.
+- Guest runs last until reload. Account runs autosave the chapter in a separate `story` section, preserving any previously generated worlds.
 - Run `npm run test:chapter` to walk both escape routes and the delivery detour, check the locked ward, use inventory and map controls, exercise the gate and verify the final conversation and one-time reward.

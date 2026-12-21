@@ -1,9 +1,10 @@
+import { legacyFixture } from './legacy-fixture.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 import { mkdir } from 'node:fs/promises';
 
-const server = await createServer({
+const server = await createServer({ plugins: [legacyFixture('county')],
   cacheDir: 'node_modules/.vite-county-test',
   server: { host: '127.0.0.1', port: 0, hmr: false },
   logLevel: 'error',

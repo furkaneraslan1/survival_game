@@ -67,7 +67,7 @@ export function poseCar(car, x, z, yaw, ground = elevation) {
   car.yaw = yaw;
 }
 
-function obstruction(x,z,yaw,blocked,ground) {
+function obstruction(x,z,yaw,blocked,ground,limit = worldLimit) {
   const dx = Math.sin(yaw), dz = Math.cos(yaw);
   let previousLeft, previousRight;
   // Compare adjacent samples, not bumper height against the centre.
@@ -76,7 +76,7 @@ function obstruction(x,z,yaw,blocked,ground) {
     let left;
     for (const across of [-.47,.47]) {
       const px = x + dx*along + dz*across, pz = z + dz*along - dx*across;
-      if (Math.max(Math.abs(px),Math.abs(pz)) >= worldLimit-.7) return 'boundary';
+      if (Math.max(Math.abs(px),Math.abs(pz)) >= limit-.7) return 'boundary';
       const h = ground(px,pz);
       const previous = across < 0 ? previousLeft : previousRight;
       if ((previous !== undefined && Math.abs(h-previous) > 1) ||
@@ -113,7 +113,7 @@ export function driveCar(car,keys,dt,blocked,onImpact,ground = elevation,onTrave
     const yaw = car.yaw+turn;
     const x = car.root.position.x-Math.sin(yaw)*stride;
     const z = car.root.position.z-Math.cos(yaw)*stride;
-    const hit = obstruction(x,z,yaw,blocked,ground);
+    const hit = obstruction(x,z,yaw,blocked,ground,car.limit);
     if (hit) {
       const speed = Math.abs(car.speed);
       car.speed = 0;
