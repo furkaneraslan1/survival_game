@@ -833,9 +833,12 @@ function animatePerson(person, moving, time, dt, zombie = false, running = false
   person.userData.arms[1].rotation.x = zombie ? -1.1 - swing * .2 : swing;
 }
 function blocked(x, z, radius = .35, base = elevation(x, z)) {
-  return rockBarrier(x, z, radius) || nearbyWalls(x, z).some(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
+  return !!solidAt(x, z, radius, base);
+}
+function solidAt(x, z, radius, base) {
+  return rockBarrier(x, z, radius) || nearbyWalls(x, z).find(w => !w.walkable && w.max.y > base + .19 && w.min.y < base + 1.64 &&
     x > w.min.x - radius && x < w.max.x + radius && z > w.min.z - radius && z < w.max.z + radius) ||
-    forest.treesNear(x, z, radius + .78).some(tree =>
+    forest.treesNear(x, z, radius + .78).find(tree =>
       tree.hits < 3 && Math.hypot(tree.x - x, tree.z - z) < radius + tree.radius);
 }
 const velocity = new THREE.Vector3();
@@ -1218,10 +1221,35 @@ bicycles.push(car);
 parkBicycle(car, car.stop.x, car.stop.z, car.stop.yaw);
 
 function carObstacle(x, z, radius, y) {
-  return atCliff(x, z) || (creekDepth(x, z) > .28 && y <= waterLevel(x, z)) ||
+  if (creekDepth(x, z) > .28 && y <= waterLevel(x, z)) return 'water';
+  return atCliff(x, z) ||
     loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) ||
-    blocked(x, z, radius, y) || bicycles.some(b => b !== car &&
+    solidAt(x, z, radius, y) || bicycles.some(b => b !== car &&
       Math.hypot(x - b.root.position.x, z - b.root.position.z) < radius + .7);
+}
+
+function carImpact(hit, speed, damage) {
+  const force = speed >= 12 ? 3 : speed >= 7 ? 2 : 1;
+  let message = 'carImpact';
+  if (hit.species !== undefined) {
+    for (let i = 0; i < force && hit.hits < 3; i++) forest.cutTree(hit, car.root.position);
+    message = hit.hits >= 3 ? 'carFelledTree' : 'carHitTree';
+  } else if (hit.entry?.strength) {
+    const door = hit.entry;
+    door.strength = Math.max(0, door.strength - force * 2);
+    if (!door.strength) unboard(door);
+    message = door.strength ? 'carHitBoards' : 'carBrokeBoards';
+  }
+  setNotice(car.condition ? message : 'carDisabled', damage);
+}
+
+function repairCar() {
+  if (car.speed !== 0) return setNotice('carStop');
+  if (car.condition >= 100) return;
+  if (wood < 2) return setNotice('carNeedsWood');
+  updateWood(-2);
+  car.setCondition(car.condition + 25);
+  setNotice('carRepaired', car.condition);
 }
 
 function touchesCar(x, z, base) {
@@ -1745,7 +1773,7 @@ function updateMountedBicycle(dt) {
   const rig = player.userData.characterRig;
   let rate = 1;
   if (phase === 'Ride') {
-    yaw += bike.car ? driveCar(bike, keys, dt, carObstacle) : driveBicycle(bike, keys, dt, (x, z, radius, y) =>
+    yaw += bike.car ? driveCar(bike, keys, dt, carObstacle, carImpact) : driveBicycle(bike, keys, dt, (x, z, radius, y) =>
       touchesCar(x, z, y) ||
       loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
     rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
@@ -2463,6 +2491,7 @@ function placePlayer() {
 }
 function reset() {
   lighting.restore();
+  car.setCondition(100);
   pendingSupply = null;
   playerAction?.supply?.removeFromParent();
   playerAction = null;
@@ -2616,6 +2645,7 @@ document.addEventListener('keydown', event => {
   if (event.code === 'KeyV' && !mounted && !playerAction && !doorMotion && !airborne && !buildMode &&
       meleeSwing === null && velocity.lengthSq() < .01) playCharacterClip(player, 'Wave', true);
   if (event.code === 'KeyH') useCamp();
+  if (event.code === 'KeyT' && mounted?.bike.car) repairCar();
   if (event.code === 'KeyL') lighting.toggle(mounted?.bike.car ? car : null);
   if (event.code === 'KeyF') reinforceDoor();
   if (event.code === 'KeyG' && !playerAction && !mounted && !buildMode && !doorMotion && !airborne) {
@@ -3028,6 +3058,10 @@ function update(timestamp) {
     } else if (mounted) {
       interaction.textContent = mounted.phase === 'Ride'
         ? t(mounted.bike.car ? 'drivingCar' : mounted.bike.quad ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
+      if (mounted.bike.car) {
+        interaction.textContent += ' · ' + t('carCondition', car.condition);
+        if (car.condition < 100 && !car.speed) interaction.textContent += t('carRepairHint');
+      }
     } else if (buildMode) {
       const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
@@ -3134,8 +3168,12 @@ function update(timestamp) {
   }
   const pivot = cameraRay.origin.copy(player.position);
   pivot.y += mounted ? 1.76 : 1.54;
-  const flat = Math.cos(pitch);
-  lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(pitch), -Math.cos(yaw) * flat);
+  // Follow the road grade while preserving free look around the vehicle.
+  const viewPitch = mounted?.bike.car
+    ? THREE.MathUtils.clamp(pitch + car.root.rotation.x * Math.cos(yaw - car.yaw) * .8, -1.25, 1.25)
+    : pitch;
+  const flat = Math.cos(viewPitch);
+  lookDirection.set(-Math.sin(yaw) * flat, -Math.sin(viewPitch), -Math.cos(yaw) * flat);
   const edge = Math.max(Math.abs(pilot.x - pivot.x), Math.abs(pilot.z - pivot.z));
   const below = farmBasement(player.position.x, player.position.z, player.position.y) || cellarAt(player.position.x, player.position.z, player.position.y);
   const sheltered = updateShelters(player.position);
@@ -3249,7 +3287,7 @@ window.addEventListener('resize', () => {
 function snapshot() {
   return captureWorld({
     player: { position: player.position.toArray(), yaw, pitch, inventory, backpack, equipped, health,
-      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, lighting: lighting.save(), bagLayout: bag.save() },
+      wood, score, wave, vitals, mounted: !!mounted, airborne, survivor, carCondition: car.condition, lighting: lighting.save(), bagLayout: bag.save() },
     vehicles: bicycles, structures, history: buildHistory, loot: lootItems, trees: forest.trees,
     chests, doors, population,
   });
@@ -3278,6 +3316,7 @@ function resumeWorld(save) {
     },
     park(i, x, z, angle) { parkBicycle(bicycles[i], x, z, angle); },
   });
+  car.setCondition(Number.isFinite(saved.carCondition) ? saved.carCondition : 100);
   wearPack(saved.backpack);
   bag.restore(saved.inventory, saved.bagLayout);
   equipped = saved.equipped;

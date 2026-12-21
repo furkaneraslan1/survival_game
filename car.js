@@ -63,7 +63,7 @@ export function createCar(scene, stop) {
   part(body,0,.81,0,1.88,.64,4.12,.12);
   part(glass,0,1.37,-.39,1.73,.66,2.94,.14);
   part(roof,0,1.72,-.41,1.84,.14,3,.07);
-  part(body,0,1.12,1.54,1.76,.11,.94,.05);
+  const hood = part(body,0,1.12,1.54,1.76,.11,.94,.05);
   part(rubber,0,.86,2.06,1.1,.32,.06);
   for (const y of [.77,.86,.95]) part(trim,0,y,2.1,1,.025,.02);
   part(roof,0,.74,-2.075,.5,.14,.03);
@@ -106,36 +106,63 @@ export function createCar(scene, stop) {
       wheel.add(face, ring, new THREE.Mesh(tread, treadRubber));
     }
   }
-  return { root, stop, car:true, wheels, brake, reverse, headlights, setHeadlights, parkLights, setRearLights, rear, speed:0, yaw:stop.yaw };
+  function setCondition(value) {
+    const hp = THREE.MathUtils.clamp(Math.round(value), 0, 100);
+    const dent = 1 - hp / 100;
+    hood.rotation.x = .26 * dent;
+    hood.position.y = 1.12 + .08 * dent;
+    body.color.setHex(0xc85a23).multiplyScalar(1 - .62 * dent);
+    this.condition = hp;
+  }
+  return { root, stop, car:true, condition:100, setCondition, wheels, brake, reverse, headlights, setHeadlights, parkLights, setRearLights, rear, speed:0, yaw:stop.yaw };
 }
 
-export function poseCar(car, x, z, yaw) {
-  const dx = Math.sin(yaw)*1.32, dz = Math.cos(yaw)*1.32;
-  const front = elevation(x-dx,z-dz), rear = elevation(x+dx,z+dz);
-  car.root.position.set(x,(front+rear)/2,z);
-  car.root.rotation.set(-Math.atan2(front-rear,2.64),yaw+Math.PI,0,'YXZ');
+// Sample both axles across the track, so a cross-slope also rolls the chassis.
+export function poseCar(car, x, z, yaw, ground = elevation) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw);
+  const sample = (along, side) => ground(x - dx*along - dz*side, z - dz*along + dx*side);
+  const fl = sample(1.32,-.92), fr = sample(1.32,.92);
+  const rl = sample(-1.32,-.92), rr = sample(-1.32,.92);
+  const pitch = Math.atan2(fl + fr - rl - rr, 5.28);
+  const roll = Math.atan2(fr + rr - fl - rl, 3.68);
+  car.root.position.set(x, Math.max((fl+fr+rl+rr)/4, ground(x,z)-.22), z);
+  car.root.rotation.set(-pitch,yaw+Math.PI,roll,'YXZ');
   car.yaw = yaw;
 }
 
-export function carClear(x,z,yaw,blocked) {
+function obstruction(x,z,yaw,blocked,ground) {
   const dx = Math.sin(yaw), dz = Math.cos(yaw);
+  let previousLeft, previousRight;
+  // Compare adjacent samples, not bumper height against the centre.
+  // Allow continuous grades up to about 45 degrees but reject sheer banks.
   for (const along of [-1.47,-.49,.49,1.47]) {
+    let left;
     for (const across of [-.47,.47]) {
       const px = x + dx*along + dz*across, pz = z + dz*along - dx*across;
-      const h = elevation(px,pz);
-      if (Math.max(Math.abs(px),Math.abs(pz)) >= worldLimit-.7 ||
-          Math.abs(h-elevation(x,z)) > 1 || blocked(px,pz,.68,h)) return false;
+      if (Math.max(Math.abs(px),Math.abs(pz)) >= worldLimit-.7) return 'boundary';
+      const h = ground(px,pz);
+      const previous = across < 0 ? previousLeft : previousRight;
+      if ((previous !== undefined && Math.abs(h-previous) > 1) ||
+          (across > 0 && Math.abs(h-left) > .94)) return 'bank';
+      if (across < 0) left = previousLeft = h;
+      else previousRight = h;
+      const hit = blocked(px,pz,.68,h);
+      if (hit) return hit;
     }
   }
-  return true;
+  return null;
 }
 
-export function driveCar(car,keys,dt,blocked) {
+export function carClear(x,z,yaw,blocked) {
+  return !obstruction(x,z,yaw,blocked,elevation);
+}
+
+export function driveCar(car,keys,dt,blocked,onImpact,ground = elevation) {
   const both = keys.KeyW && keys.KeyS;
   const desired = both ? 0 : keys.KeyW ? 26 : keys.KeyS ? -6 : 0;
   // Stop before engaging the opposite gear, even on a long frame.
   const braking = both || desired * car.speed < 0;
-  const target = braking ? 0 : desired;
+  const target = braking || !car.condition ? 0 : desired * (.55 + .45 * car.condition/100);
   const rate = braking ? 15 : target ? 6 : 2.8;
   car.speed += THREE.MathUtils.clamp(target-car.speed,-rate*dt,rate*dt);
   car.rear.visible = true;
@@ -149,11 +176,19 @@ export function driveCar(car,keys,dt,blocked) {
     const yaw = car.yaw+turn;
     const x = car.root.position.x-Math.sin(yaw)*stride;
     const z = car.root.position.z-Math.cos(yaw)*stride;
-    if (!carClear(x,z,yaw,blocked)) {
+    const hit = obstruction(x,z,yaw,blocked,ground);
+    if (hit) {
+      const speed = Math.abs(car.speed);
       car.speed = 0;
+      // A held throttle against a wall must not cause repeated damage.
+      if (speed >= 2 && hit !== 'boundary' && hit !== 'water') {
+        const damage = Math.ceil(speed * speed / 8);
+        car.setCondition(car.condition - damage);
+        onImpact?.(hit, speed, damage);
+      }
       break;
     }
-    poseCar(car,x,z,yaw);
+    poseCar(car,x,z,yaw,ground);
     // Each axle rolls along its own arc. Blocked steps never turn the tyres.
     for (const { wheel, pivot, front } of car.wheels) {
       const travel = stride - pivot.position.x * turn;

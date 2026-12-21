@@ -10,6 +10,8 @@ Last Watch (Son Nöbet) is a third-person zombie survival game set across a 3,60
 
 Use **E** to enter or exit at low speed, **W** to accelerate and **A/D** to steer. Hold **S** to brake and then reverse. Hold **W** and **S** together to stop. Press **L** in the Ranger to toggle headlights and tail lights. Brake and reverse lights work automatically. Exiting turns off the car lights and restores your flashlight. Try [the car start](./?car&seed=827) or run `node scripts/test-car.mjs`.
 
+The Ranger follows slopes across both axles. Steep drops and deep water remain blocked. Hard impacts reduce vehicle condition and top speed. Trees take one hit at 2 m/s, two at 7 m/s and three at 12 m/s. Three cumulative hits fell a tree. Reinforced doors lose two board strength per hit. A disabled Ranger cannot move. Stop and press **T** in the driver seat to spend 2 wood and restore up to 25 condition. Account saves retain vehicle condition.
+
 ## Daylight and flashlight
 
 Press **L** during play to toggle the flashlight in either mode. The clock beside the vitals starts at 16:00. A full day takes 30 minutes of simulation time, with sunrise at 06:00 and sunset at 18:00. Pausing stops the clock. The flashlight has unlimited power. Account saves include the time and flashlight setting. The story remains a temporary session.

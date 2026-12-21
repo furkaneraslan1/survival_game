@@ -22,6 +22,69 @@ try {
         beams: car.headlights.children.filter(o => o.isSpotLight && o.intensity > 0).length,
         rear: car.rear.visible,
       });
+      window.testImpacts = () => {
+        let naturalRise = 0;
+        // Seek a clear uphill stretch on the actual seeded map.
+        for (let x=100; x<800 && naturalRise<1; x+=10) {
+          for (let z=-300; z<360 && naturalRise<1; z+=12) {
+            if (elevation(x,z-8)-elevation(x,z)<1.3 || !carClear(x,z,0,carObstacle)) continue;
+            parkBicycle(car,x,z,0);
+            const base = car.root.position.y;
+            for (let i=0;i<41;i++) driveCar(car,{KeyW:true},.04,carObstacle);
+            naturalRise = car.root.position.y - base;
+          }
+        }
+        if (naturalRise<1) throw Error('No uphill route completed');
+        car.setCondition(100);
+        const free = () => false;
+        const hill = (x,z) => -z * .8 + x * .24;
+        parkBicycle(car, 0, 0, 0);
+        for (let i=0; i<30; i++) driveCar(car,{KeyW:true},.04,free,null,hill);
+        if (car.root.position.y < 3 || Math.abs(car.root.rotation.z) < .1) throw Error('Hill traversal failed');
+        const rise = car.root.position.y;
+        const p = car.root.position;
+        const cliff = p.z - 1;
+        driveCar(car,{KeyW:true},.04,free,carImpact,(x,z)=>z < cliff ? 5 : 0);
+        if (car.speed || car.condition === 100) throw Error('Cliff collision missing');
+        const after = car.condition;
+        for (let i=0;i<20;i++) driveCar(car,{KeyW:true},.04,()=>true,carImpact);
+        if (after !== car.condition) throw Error('Repeated damage without movement');
+
+        // Find a real trunk with a clear approach, then ram it twice.
+        const tree = forest.trees.find(t => !t.hits &&
+          carClear(t.x,t.z+3.1,0,carObstacle) &&
+          carObstacle(t.x+.47,t.z+.2,.68,t.y) === t);
+        if (!tree) throw Error('No test tree');
+        const ram = speed => {
+          parkBicycle(car,tree.x,tree.z+3.1,0);
+          car.speed = speed;
+          for(let i=0;i<12 && car.speed;i++) driveCar(car,{},.04,carObstacle,carImpact);
+        };
+        ram(5);
+        if (tree.hits !== 1) throw Error('Low speed tree hit: '+tree.hits);
+        ram(16);
+        if (tree.hits !== 3 || carObstacle(tree.x,tree.z,.68,tree.y) === tree) throw Error('Tree still solid');
+        const condition = snapshot().player.carCondition;
+        if (condition >= after) throw Error('Damage not saved');
+        const door = doors.find(d => d.doorBounds && !d.open && !d.strength);
+        boardDoor(door,6);
+        carImpact(door.doorBounds,8,8);
+        if (door.strength !== 2) throw Error('Boards not damaged');
+        carImpact(door.doorBounds,8,8);
+        if (door.boards || door.strength) throw Error('Boards not removed');
+        car.speed = 26;
+        driveCar(car,{},.04,()=>true,carImpact);
+        driveCar(car,{KeyW:true},.04,free,carImpact);
+        if (car.condition || car.speed) throw Error('Disabled car still drives');
+        updateWood(2);
+        const before = wood;
+        repairCar();
+        if (car.condition !== 25 || wood !== before-2) throw Error('Repair failed');
+        const repaired = car.condition;
+        driveCar(car,{KeyW:true},.04,free);
+        if (car.speed <= 0) throw Error('Repaired car still disabled');
+        return {naturalRise,rise,condition,treeHits:tree.hits,repaired};
+      };
       window.testCar = () => {
         const start = car.root.position.clone();
         const tick = (key,n) => {
@@ -72,6 +135,7 @@ try {
     await page.waitForFunction(()=>window.testCar);
     const result = await page.evaluate(()=>window.testCar());
     console.log(query,result);
+    if (query.includes("car")) console.log(await page.evaluate(()=>window.testImpacts()));
     assert.ok(result.distance > 1 && result.turn > 0 && result.stopped === 0 && result.reverse < 0 && result.exited);
   }
   await page.goto(server.resolvedUrls.local[0] + '?night&car&seed=827');
