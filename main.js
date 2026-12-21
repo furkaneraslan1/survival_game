@@ -1,4 +1,5 @@
 import { createLighting } from './lighting.js';
+import { createCar, driveCar, carClear } from './car.js';
 import { account, startSaving } from './profile.mjs';
 import { welcome, initialIdentity, progress } from './welcome.js';
 import { loadSurvivor, dress, positionPack, release } from './survivors.js';
@@ -1009,6 +1010,7 @@ function stairHeight({ center, width, start, end }, x, z) {
   return Math.max(.12, THREE.MathUtils.clamp((z - start) / (end - start), 0, 1) * STOREY);
 }
 function canWalkAt(x, z, base) {
+  if (touchesCar(x, z, base)) return false;
   if (atCliff(x, z) || blocked(x, z, .35, base)) return false;
   const stair = metroStair(x, z, base);
   const dock = loadingHeight(x, z);
@@ -1211,6 +1213,40 @@ function updateJump(dt) {
 progress(4, 'Preparing survivors and vehicles…');
 const characterKit = await characterKitLoading;
 const bicycles = await loadBicycles(scene);
+const car = createCar(scene, { x: marshStop.x, z: marshStop.z + 8, yaw: 0 });
+bicycles.push(car);
+parkBicycle(car, car.stop.x, car.stop.z, car.stop.yaw);
+
+function carObstacle(x, z, radius, y) {
+  return atCliff(x, z) || (creekDepth(x, z) > .28 && y <= waterLevel(x, z)) ||
+    loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) ||
+    blocked(x, z, radius, y) || bicycles.some(b => b !== car &&
+      Math.hypot(x - b.root.position.x, z - b.root.position.z) < radius + .7);
+}
+
+function touchesCar(x, z, base) {
+  const p = car.root.position;
+  if (Math.abs(base - p.y) > 1.8 || Math.hypot(x-p.x, z-p.z) > 3) return false;
+  const c = Math.cos(car.yaw), s = Math.sin(car.yaw);
+  return Math.abs((x-p.x)*c - (z-p.z)*s) < 1.28 && Math.abs((x-p.x)*s + (z-p.z)*c) < 2.46;
+}
+
+function parkNearPlayer() {
+  const p = player.position;
+  for (const distance of [1.85, 3, 5, 8, 12]) {
+    for (let i = 0; i < 16; i++) {
+      const angle = yaw + i * Math.PI / 8;
+      const x = p.x - Math.sin(angle)*distance, z = p.z - Math.cos(angle)*distance;
+      for (const heading of [angle + Math.PI/2, angle - Math.PI/2]) {
+        if (!carClear(x, z, heading, carObstacle) ||
+            !carClear(x - 3*Math.sin(heading), z - 3*Math.cos(heading), heading, carObstacle)) continue;
+        parkBicycle(car, x, z, heading);
+        player.rotation.y = yaw = angle;
+        return;
+      }
+    }
+  }
+}
 
 const player = person();
 dress(player.userData.characterRig.model, survivor.finish);
@@ -1692,13 +1728,14 @@ function dismountBicycle() {
   if (phase !== 'Ride' || Math.abs(bike.speed) > 2.4) return;
   const { x, z } = bike.root.position;
   for (const side of [-1, 1]) {
-    const px = x + Math.cos(bike.yaw) * 1.05 * side;
-    const pz = z - Math.sin(bike.yaw) * 1.05 * side;
+    const px = x + Math.cos(bike.yaw) * (bike.car ? 1.65 : 1.05) * side;
+    const pz = z - Math.sin(bike.yaw) * (bike.car ? 1.65 : 1.05) * side;
     if (Math.max(Math.abs(px), Math.abs(pz)) > worldLimit - .4 || blocked(px, pz, .43) ||
+        (bike.car && !canWalkAt(px, pz, elevation(px, pz))) ||
         !clearMeleePath(bike.root.position, new THREE.Vector3(px, elevation(px, pz), pz))) continue;
     mounted.exit = new THREE.Vector3(px, elevation(px, pz), pz);
     bike.speed = 0;
-    if (bike.quad) finishDismount();
+    if (bike.quad || bike.car) finishDismount();
     else startBicycleClip('Alight', true);
     return;
   }
@@ -1708,13 +1745,14 @@ function updateMountedBicycle(dt) {
   const rig = player.userData.characterRig;
   let rate = 1;
   if (phase === 'Ride') {
-    yaw += driveBicycle(bike, keys, dt, (x, z, radius, y) =>
+    yaw += bike.car ? driveCar(bike, keys, dt, carObstacle) : driveBicycle(bike, keys, dt, (x, z, radius, y) =>
+      touchesCar(x, z, y) ||
       loadingHeight(x, z) !== null || metroStair(x, z) || farmSteps(x, z) || stairwell(x, z) || blocked(x, z, radius, y));
     rate = THREE.MathUtils.clamp(bike.speed / 8, -1, 1.65);
   }
   player.position.copy(bike.root.position);
   player.rotation.set(-bike.root.rotation.x, bike.yaw, 0, 'YXZ');
-  if (bike.quad) return;
+  if (bike.quad || bike.car) return;
   bike.mixer.update(dt * rate);
   sampleCharacterPose(rig, dt * rate);
   mounted.elapsed += dt;
@@ -1769,13 +1807,17 @@ function interact() {
     return;
   }
   const bike = nearbyBicycle();
-  if (!bike || !player.userData.characterRig?.clips.has('Ride')) return;
+  if (!bike || (!bike.car && !player.userData.characterRig?.clips.has('Ride'))) return;
   velocity.setScalar(0);
   mounted = { bike };
   yaw = bike.yaw;
   setBuildMode(null);
   updateWeapon();
-  if (bike.quad) {
+  if (bike.car) {
+    mounted.phase = 'Ride';
+    pitch = .26;
+    player.position.copy(bike.root.position);
+  } else if (bike.quad) {
     mounted.phase = 'Ride';
     playCharacterClip(player, 'Drive');
     sampleCharacterPose(player.userData.characterRig, 0);
@@ -2253,6 +2295,12 @@ function stockPreview() {
 }
 function placePlayer() {
   const options = new URLSearchParams(location.search);
+  if (options.has('car')) {
+    player.position.set(car.stop.x - 1.8, elevation(car.stop.x - 1.8, car.stop.z), car.stop.z);
+    player.rotation.y = yaw = -Math.PI/2;
+    pitch = .16;
+    return;
+  }
   if (options.has('marshstalker')) {
     const { x, z } = marshSpawn;
     player.position.set(x, elevation(x, z), z);
@@ -2411,6 +2459,7 @@ function placePlayer() {
   yaw = Math.atan2(x - nearest.x, z - nearest.z);
   player.rotation.y = yaw;
   pitch = .16;
+  parkNearPlayer();
 }
 function reset() {
   lighting.restore();
@@ -2817,7 +2866,7 @@ function bitePlayer() {
   clearKeys();
   document.exitPointerLock();
   setBuildMode(null);
-  if (mounted?.bike.quad) {
+  if (mounted?.bike.quad || mounted?.bike.car) {
     const { bike } = mounted;
     parkBicycle(bike, player.position.x, player.position.z, bike.yaw);
     mounted = null;
@@ -2978,7 +3027,7 @@ function update(timestamp) {
       interaction.textContent = '';
     } else if (mounted) {
       interaction.textContent = mounted.phase === 'Ride'
-        ? t(mounted.bike.quad ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
+        ? t(mounted.bike.quad || mounted.bike.car ? 'driving' : 'riding', Math.round(Math.abs(mounted.bike.speed) * 3.6)) : '';
     } else if (buildMode) {
       const { x, z, y, rotation, issue, pier } = buildSite(buildMode);
       const cost = buildPieces[buildMode].cost;
@@ -2998,7 +3047,7 @@ function update(timestamp) {
         : chest ? 'E · ' + t(chest.built ? 'storage' : 'lootChest') + (chest.contents.length ? '' : ' · ' + t('empty'))
         : nearDoor ? 'E · ' + t(nearDoor.open ? 'closeDoor' : 'openDoor')
         : nearLoot ? (pickupMessage(nearLoot.type) || 'E · ' + t('take', t(nearLoot.type)))
-        : vehicle ? 'E · ' + t(vehicle.quad ? 'mountQuad' : 'mountBike') : tree ? t('treeProgress', tree.hits) : '';
+        : vehicle ? 'E · ' + t(vehicle.car ? 'mountCar' : vehicle.quad ? 'mountQuad' : 'mountBike') : tree ? t('treeProgress', tree.hits) : '';
       if (nearDoor && !nearDoor.open && !hatch && !action) {
         if (nearDoor.boards) interaction.textContent = t('unboard', nearDoor.strength);
         else interaction.textContent += t('boardDoor');
@@ -3100,8 +3149,8 @@ function update(timestamp) {
   const inHome = nearFarm || insideSites(pivot.x, pivot.z) || belowHatch || inMetro || insideOutpost(pivot.x, pivot.z) ||
     below || sheltered || cityFloorAt(pivot.x, pivot.z, player.position.y) !== null;
   shoulderBlend = THREE.MathUtils.damp(shoulderBlend, inHome ? 1 : 1 - THREE.MathUtils.smoothstep(edge, 9, 12), 9, dt);
-  const offset = inMetro ? .2 : .85 - .47 * shoulderBlend;
-  camera.position.copy(pivot).addScaledVector(lookDirection, mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
+  const offset = mounted?.bike.car ? 0 : inMetro ? .2 : .85 - .47 * shoulderBlend;
+  camera.position.copy(pivot).addScaledVector(lookDirection, mounted?.bike.car ? -7.8 : mounted ? -5.7 : -4.65 + shoulderBlend * 2.35);
   camera.position.x += Math.cos(yaw) * offset;
   camera.position.z -= Math.sin(yaw) * offset;
   cameraRay.direction.subVectors(camera.position, pivot);
@@ -3121,7 +3170,7 @@ function update(timestamp) {
     }
   }
   cameraRay.at(limit, camera.position);
-  player.visible = limit > .58;
+  player.visible = !mounted?.bike.car && limit > .58;
   camera.lookAt(cameraAim.copy(camera.position).add(lookDirection));
   sky.position.copy(camera.position);
   const pilotDistance = (pilot.x - player.position.x) ** 2 + (pilot.z - player.position.z) ** 2;
@@ -3244,8 +3293,8 @@ function resumeWorld(save) {
     player.position.fromArray(saved.position);
     const p = player.position;
     if (saved.airborne) p.y = walkingHeight(p.x, p.z, p.y);
-    if (saved.mounted || blocked(p.x, p.z, .35, p.y)) {
-      const free = [1.25, -1.25, 2, -2].find(dx => canWalkAt(p.x + dx, p.z, p.y));
+    if (saved.mounted || touchesCar(p.x, p.z, p.y) || blocked(p.x, p.z, .35, p.y)) {
+      const free = [1.25, -1.25, 2, -2, 3, -3].find(dx => canWalkAt(p.x + dx, p.z, p.y));
       if (free) p.x += free;
       else placePlayer();
     }
