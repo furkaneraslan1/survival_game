@@ -3349,6 +3349,7 @@ function update(timestamp) {
   forest.updateCreek?.(animationTime, player.position);
   if (!undergroundOnly) forest.updateDetail(camera.position, camera, view);
   lighting.draw(player.position, mounted?.vehicle.car ? car : null);
+  car.reflect(sky.material.uniforms.daylight.value);
   if (playing) drawMinimap(player.position, yaw, below, animationTime);
   if (undergroundOnly) renderUnderground();
   else renderer.render(scene, camera);
