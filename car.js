@@ -21,7 +21,34 @@ export function createCar(scene, stop) {
   const body = paint(0xc85a23), steel = paint(0x353933), trim = paint(0xa9aaa0);
   const rubber = paint(0x181a19), glass = paint(0x19303b), roof = paint(0xe4d9b9);
   const brake = paint(0xb20f06), lamps = paint(0xffedbf);
-  lamps.emissive.setHex(0xffdfa2);
+  const reverse = paint(0x939a9e);
+  const headlights = new THREE.Group();
+  headlights.visible = false;
+  root.add(headlights);
+  // Keep one rear beam while driving so braking doesn't recompile scene shaders.
+  const rear = new THREE.SpotLight(0xff210b, 0, 8, 1.05, .82, 1.6);
+  rear.position.set(0, .84, -2.16);
+  rear.target.position.set(0, 0, -5);
+  rear.visible = false;
+  root.add(rear, rear.target);
+  function setRearLights(braking, reversing) {
+    brake.emissive.setHex(braking ? 0xff1907 : headlights.visible ? 0x970800 : 0);
+    brake.emissiveIntensity = braking ? 3 : 1;
+    reverse.emissive.setHex(reversing ? 0xeaf5ff : 0);
+    reverse.emissiveIntensity = 2;
+    rear.color.setHex(reversing ? 0xeaf5ff : 0xff210b);
+    rear.intensity = reversing ? 17 : braking ? 7 : headlights.visible ? .7 : 0;
+  }
+  function setHeadlights(on) {
+    headlights.visible = on;
+    lamps.emissive.setHex(on ? 0xffdfa2 : 0);
+    lamps.emissiveIntensity = 3;
+  }
+  function parkLights() {
+    setHeadlights(false);
+    setRearLights(false, false);
+    rear.visible = false;
+  }
   const cube = new THREE.BoxGeometry();
   function part(material, x, y, z, w, h, d, radius = 0) {
     const mesh = new THREE.Mesh(radius ? new RoundedBoxGeometry(w,h,d,2,radius) : cube, material);
@@ -49,7 +76,12 @@ export function createCar(scene, stop) {
   for (const side of [-1,1]) {
     part(steel,0,.48,side*2.04,1.95,.22,.22,.05);
     part(lamps,.73*side,.86,2.055,.32,.23,.065,.03);
-    part(brake,.76*side,.85,-2.058,.23,.37,.07,.03);
+    const beam = new THREE.SpotLight(0xffedcf, 260, 44, .36, .73, 1.5);
+    beam.position.set(.73*side, .86, 2.13);
+    beam.target.position.set(1.65*side, 0, 18);
+    headlights.add(beam, beam.target);
+    part(brake,.76*side,.91,-2.058,.23,.25,.07,.03);
+    part(reverse,.76*side,.715,-2.058,.23,.105,.07,.018);
     part(steel,.64*side,1.83,-.4,.06,.08,2.58);
     part(steel,1.01*side,1.23,.84,.27,.15,.14,.04);
     part(steel,.94*side,.64,0,.06,.1,3.84);
@@ -74,7 +106,7 @@ export function createCar(scene, stop) {
       wheel.add(face, ring, new THREE.Mesh(tread, treadRubber));
     }
   }
-  return { root, stop, car:true, wheels, brake, speed:0, yaw:stop.yaw };
+  return { root, stop, car:true, wheels, brake, reverse, headlights, setHeadlights, parkLights, setRearLights, rear, speed:0, yaw:stop.yaw };
 }
 
 export function poseCar(car, x, z, yaw) {
@@ -106,7 +138,7 @@ export function driveCar(car,keys,dt,blocked) {
   const target = braking ? 0 : desired;
   const rate = braking ? 15 : target ? 6 : 2.8;
   car.speed += THREE.MathUtils.clamp(target-car.speed,-rate*dt,rate*dt);
-  car.brake.emissive.setHex(braking ? 0xff1608 : 0x400000);
+  car.rear.visible = true;
   const steer = Number(!!keys.KeyA)-Number(!!keys.KeyD);
   const angle = steer*.54/(1+Math.abs(car.speed)*.084);
   for (const w of car.wheels) if (w.front) w.pivot.rotation.y = angle;
@@ -128,5 +160,6 @@ export function driveCar(car,keys,dt,blocked) {
       wheel.rotation.x += travel / (wheelRadius * (front ? Math.cos(angle) : 1));
     }
   }
+  car.setRearLights(braking, car.speed < 0);
   return car.yaw-initial;
 }

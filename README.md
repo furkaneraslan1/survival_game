@@ -8,7 +8,7 @@ Last Watch (Son Nöbet) is a third-person zombie survival game set across a 3,60
 
 ## Ranger
 
-Use **E** to enter or exit at low speed, **W** to accelerate and **A/D** to steer. Hold **S** to brake and then reverse. Hold **W** and **S** together to stop. Try [the car start](./?car&seed=827) or run `node scripts/test-car.mjs`.
+Use **E** to enter or exit at low speed, **W** to accelerate and **A/D** to steer. Hold **S** to brake and then reverse. Hold **W** and **S** together to stop. Press **L** in the Ranger to toggle headlights and tail lights. Brake and reverse lights work automatically. Exiting turns off the car lights and restores your flashlight. Try [the car start](./?car&seed=827) or run `node scripts/test-car.mjs`.
 
 ## Daylight and flashlight
 

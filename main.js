@@ -2616,7 +2616,7 @@ document.addEventListener('keydown', event => {
   if (event.code === 'KeyV' && !mounted && !playerAction && !doorMotion && !airborne && !buildMode &&
       meleeSwing === null && velocity.lengthSq() < .01) playCharacterClip(player, 'Wave', true);
   if (event.code === 'KeyH') useCamp();
-  if (event.code === 'KeyL') lighting.toggle();
+  if (event.code === 'KeyL') lighting.toggle(mounted?.bike.car ? car : null);
   if (event.code === 'KeyF') reinforceDoor();
   if (event.code === 'KeyG' && !playerAction && !mounted && !buildMode && !doorMotion && !airborne) {
     const gain = salvageChest(interactionTarget().chest);
@@ -3234,7 +3234,7 @@ function update(timestamp) {
   }
   forest.updateCreek?.(animationTime, player.position);
   if (!undergroundOnly) forest.updateDetail(camera.position, camera, view);
-  lighting.draw(player.position);
+  lighting.draw(player.position, mounted?.bike.car ? car : null);
   if (playing) drawMinimap(player.position, yaw, below, animationTime);
   if (undergroundOnly) renderUnderground();
   else renderer.render(scene, camera);

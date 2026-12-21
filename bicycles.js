@@ -94,7 +94,7 @@ export function parkBicycle(bike, x, z, yaw) {
   bike.yaw = yaw;
   bike.speed = 0;
   if (bike.car) {
-    bike.brake.emissive.setHex(0x400000);
+    bike.parkLights();
     for (const w of bike.wheels) w.pivot.rotation.y = 0;
     return poseCar(bike, x, z, yaw);
   }

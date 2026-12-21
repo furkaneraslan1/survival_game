@@ -84,24 +84,37 @@ export function createLighting(scene, camera, ambient, sun) {
   const start = import.meta.env.DEV && new URLSearchParams(location.search).has('night') ? 22 : 16;
   let hour, enabled, minute = -1;
 
-  function setLamp(on) {
-    enabled = on;
-    beam.visible = on;
-    beam.intensity = on ? 85 : 0;
+  let driving = false;
+  const label = watch.querySelector('span');
+  function updateIndicator(car) {
+    driving = !!car;
+    beam.visible = enabled && !driving;
+    beam.intensity = beam.visible ? 85 : 0;
+    const on = driving ? car.headlights.visible : enabled;
+    const name = driving ? 'Headlights' : 'Flashlight';
+    label.lastChild.textContent = ' ' + name;
+    label.title = name + (on ? ' on' : ' off');
     watch.classList.toggle('lit', on);
-    watch.querySelector('span').title = on ? 'Flashlight on' : 'Flashlight off';
+  }
+
+  function toggle(car = null) {
+    if (car) car.setHeadlights(!car.headlights.visible);
+    else enabled = !enabled;
+    updateIndicator(car);
   }
 
   function restore(state) {
     hour = Number.isFinite(state?.hour) && state.hour >= 0 && state.hour < 24 ? state.hour : start;
-    setLamp(state?.enabled === true);
+    enabled = state?.enabled === true;
+    updateIndicator(null);
   }
 
   function advance(seconds) {
     hour = (hour + seconds / 75) % 24;
   }
 
-  function draw(position) {
+  function draw(position, car = null) {
+    if (driving !== !!car) updateIndicator(car);
     const next = Math.floor(hour * 60);
     if (minute !== next) {
       minute = next;
@@ -122,7 +135,7 @@ export function createLighting(scene, camera, ambient, sun) {
     sun.position.copy(position).addScaledVector(direction, height < 0 ? -52 : 52);
     sun.intensity = height < 0 ? .36 * smooth(-height, 0, .23) : direct * smooth(height, 0, .43);
 
-    if (enabled) {
+    if (beam.visible) {
       camera.getWorldDirection(forward);
       beam.position.copy(position);
       beam.position.y += 1.45;
@@ -132,5 +145,5 @@ export function createLighting(scene, camera, ambient, sun) {
   }
 
   restore();
-  return { sky, advance, draw, restore, toggle: () => setLamp(!enabled), save: () => ({ hour, enabled }) };
+  return { sky, advance, draw, restore, toggle, save: () => ({ hour, enabled }) };
 }
