@@ -89,7 +89,7 @@ export function createRadar(canvas, player, fleet, infected) {
   };
 }
 
-export function createStoryMap(player, yaw, stage, vehicles) {
+export function createStoryMap(player, yaw, stage, vehicles, pick) {
   const el = (id) => document.getElementById(id);
   const canvas = el('district-plan'),
     c = canvas.getContext('2d');
@@ -279,6 +279,11 @@ export function createStoryMap(player, yaw, stage, vehicles) {
     magnify(Math.exp(-e.deltaY * 0.0017), e.offsetX * ratio, e.offsetY * ratio);
   };
   canvas.onpointerdown = (e) => {
+    if (pick && e.shiftKey && e.button === 0) {
+      const ratio = canvas.width / canvas.clientWidth;
+      pick({ x: cx + (e.offsetX * ratio - half) / scale(), z: cz + (e.offsetY * ratio - half) / scale() });
+      return;
+    }
     canvas.setPointerCapture(e.pointerId);
     drag = { x: e.clientX, z: e.clientY };
   };

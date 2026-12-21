@@ -127,12 +127,13 @@ const spawns = infectedStarts.map((pos, i) => {
   return { ...pos, i, model, kind, hp: kind === 'brute' ? 4 : 2 };
 });
 let lastSpawn = { x: Infinity, z: Infinity };
-function populate() {
-  if (distance(p, lastSpawn) < 8) return;
+function populate(force = false) {
+  if (!force && distance(p, lastSpawn) < 8) return;
   lastSpawn = { x: p.x, z: p.z };
   for (let i = infected.length - 1; i >= 0; i--) {
     const enemy = infected[i];
-    if (distance(p, enemy.actor.position) < 90) continue;
+    const recycle = import.meta.env.DEV && force && enemy.home.test && !enemy.hp;
+    if (!recycle && distance(p, enemy.actor.position) < 90) continue;
     const { actor, home } = enemy;
     home.hp = enemy.hp;
     home.active = false;
@@ -497,7 +498,10 @@ function fight(dt) {
       }
     }
     if (prey) {
-      prey.hp -= fieldTools[equipped]?.damage ?? (equipped ? 2 : 1);
+      prey.hp -=
+        import.meta.env.DEV && dev.flags.lethal
+          ? prey.hp
+          : (fieldTools[equipped]?.damage ?? (equipped ? 2 : 1));
       prey.windup = 0;
       prey.next = clock + 0.95;
       if (prey.hp <= 0) kill(prey);
@@ -544,7 +548,7 @@ function defend() {
 }
 function enemies(dt) {
   populate();
-  if (distance(p, gate) < 65) defend();
+  if (!(import.meta.env.DEV && dev.flags.frozen) && distance(p, gate) < 65) defend();
   for (const enemy of infected) {
     const { actor } = enemy,
       q = actor.position;
@@ -552,6 +556,10 @@ function enemies(dt) {
     actor.visible = d < 54;
     if (!actor.visible) continue;
     updateInfectedDetail(actor, d * d);
+    if (import.meta.env.DEV && dev.flags.frozen && enemy.hp) {
+      enemy.windup = 0;
+      continue;
+    }
     if (enemy.flight) {
       const f = enemy.flight;
       q.y -= f.lift;
@@ -569,7 +577,10 @@ function enemies(dt) {
     }
     const sight = enemy.home.kind === 'medic' ? 17 : 12;
     const seen =
-      !sheltered(p) && d < (fleet.active ? 25 : keys.has('KeyC') ? sight / 2 : sight) && world.visible(q, p);
+      !(import.meta.env.DEV && dev.flags.ghost) &&
+      !sheltered(p) &&
+      d < (fleet.active ? 25 : keys.has('KeyC') ? sight / 2 : sight) &&
+      world.visible(q, p);
     if (seen && d > 3 && enemy.home.kind === 'howler' && !(enemy.howlAt > clock)) {
       enemy.howlAt = clock + 16;
       for (const other of infected) if (distance(other.actor.position, q) < 38) other.alert = clock + 9;
@@ -578,7 +589,7 @@ function enemies(dt) {
       notice(t('horde'));
     }
     if (seen) enemy.alert = Math.max(enemy.alert, clock + 2.6);
-    const chase = !sheltered(p) && clock < enemy.alert;
+    const chase = !(import.meta.env.DEV && dev.flags.ghost) && !sheltered(p) && clock < enemy.alert;
     let moving = false;
     if (chase && d > 0.01) {
       actor.lookAt(p.x, q.y, p.z);
@@ -594,7 +605,13 @@ function enemies(dt) {
     if (enemy.windup && enemy.windup <= clock) {
       enemy.windup = 0;
       enemy.next = clock + 1.3;
-      if (seen && !fleet.driving && d < 1.78 && clock - damageTime > 0.75) {
+      if (
+        seen &&
+        !(import.meta.env.DEV && dev.flags.god) &&
+        !fleet.driving &&
+        d < 1.78 &&
+        clock - damageTime > 0.75
+      ) {
         damageTime = clock;
         health = Math.max(0, health - 15);
         sound(95, 0.35, 0.08, 43);
@@ -645,7 +662,11 @@ function follow(dt) {
 }
 function step(dt) {
   clock += dt;
-  watch.advance(dt);
+  if (!(import.meta.env.DEV && dev.flags.stopTime)) watch.advance(dt);
+  if (import.meta.env.DEV && dev.flags.flight) {
+    dev.fly(dt, yaw, pitch);
+    return;
+  }
   if (wakeTime < 4.8) {
     wakeTime += dt;
     const rise = T.MathUtils.smoothstep(wakeTime, 0.4, 3);
@@ -696,13 +717,17 @@ function step(dt) {
   );
   vitals.hunger += (hunger - vitals.hunger) * 0.56;
   vitals.thirst += (thirst - vitals.thirst) * 0.56;
-  const speed = (crouching ? 1.05 : running ? 5.85 : 3.26) * pace;
+  if (import.meta.env.DEV && dev.flags.endless) Object.assign(vitals, freshVitals());
+  const speed =
+    (crouching ? 1.05 : running ? 5.85 : 3.26) * pace * (import.meta.env.DEV ? dev.flags.speed : 1);
   if (fleet.active) yaw += fleet.move(keys, dt);
   if (jump) p.y -= 9 * jump * (0.6 - jump);
   if (moving) {
     const oldX = p.x,
       oldZ = p.z;
-    world.move(p, movement.x * speed * dt, movement.z * speed * dt, false, camp.height);
+    const steps = Math.ceil(import.meta.env.DEV ? dev.flags.speed : 1);
+    for (let i = 0; i < steps; i++)
+      world.move(p, (movement.x * speed * dt) / steps, (movement.z * speed * dt) / steps, false, camp.height);
     if (clock >= nextFootfall && (p.x !== oldX || p.z !== oldZ)) {
       sound(roomAt(p) ? 142 : 98, 0.077, 0.022, 47);
       nextFootfall = clock + (running ? 0.24 : 0.36);
@@ -818,14 +843,15 @@ function showPanel(name) {
   keys.clear();
   if (document.pointerLockElement) document.exitPointerLock();
   camp.select('');
-  menu.classList.toggle('hidden', name === 'map');
+  menu.classList.toggle('hidden', name === 'map' || name === 'dev');
   menu.classList.toggle('bag-open', name === 'bag');
   el('inventory-view').classList.toggle('hidden', name !== 'bag');
   el('storage-view').classList.toggle('hidden', name !== 'storage');
   el('build-view').classList.toggle('hidden', name !== 'build');
   el('menu-title').textContent = t(name === 'bag' ? 'inventory' : name);
   map.hidden = name !== 'map';
-  if (name === 'bag') {
+  if (import.meta.env.DEV && name === 'dev') dev.open();
+  else if (name === 'bag') {
     inventory.open();
   } else if (name === 'build') camp.menu(resume);
   else if (name === 'map') {
@@ -837,7 +863,13 @@ const showPlan = createStoryMap(
   p,
   () => yaw,
   () => stage,
-  fleet.vehicles
+  fleet.vehicles,
+  import.meta.env.DEV
+    ? (point) => {
+        showPanel('dev');
+        dev.pick(point);
+      }
+    : null
 );
 el('close-plan').onclick = el('resume').onclick = resume;
 el('show-inventory').onclick = () => showPanel('bag');
@@ -862,6 +894,7 @@ document.addEventListener('mousemove', (e) => {
   pitch = T.MathUtils.clamp(pitch + e.movementY * 0.0024, -0.78, 0.93);
 });
 document.addEventListener('mousedown', (e) => {
+  if (import.meta.env.DEV && dev.flags.flight) return;
   if (playing && camp.selected && e.button === 0) {
     camp.input('KeyE', yaw, pitch);
     updateHud();
@@ -883,6 +916,21 @@ document.addEventListener('mousedown', (e) => {
   sound(190, 0.16, 0.022, 64);
 });
 document.addEventListener('keydown', (e) => {
+  if (import.meta.env.DEV && started && health) {
+    if (!e.altKey && !e.ctrlKey && !e.metaKey && ['F2', 'F3', 'F4'].includes(e.code)) {
+      if (el('profile-dialog').open || el('credits').open) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (e.code === 'F3') return dev.stats();
+      if (e.code === 'F4') return dev.hideHud();
+      return panel === 'dev' ? dev.close() : showPanel('dev');
+    }
+    if (panel === 'dev') return;
+    if (dev.flags.flight && playing) {
+      keys.add(e.code);
+      return;
+    }
+  }
   // Accept menu shortcuts while waiting for pointerlockchange after resume.
   // Movement and actions below still require an active lock.
   if (!started || !overlay.classList.contains('hidden')) return;
@@ -968,6 +1016,7 @@ function frame(now) {
   if (!playing) return;
   step(dt);
   draw();
+  if (import.meta.env.DEV) dev.sample(now);
 }
 // Story is a separate account section. Never rewrite a generated world's
 // player, regions, construction, or vehicle coordinates with county data.
@@ -1033,6 +1082,69 @@ function restoreStory(s) {
   wakeTime = 4.8;
   el('wake').hidden = true;
 }
+// Vite removes the panel, its CSS and the mutation callbacks from production.
+const dev = import.meta.env.DEV
+  ? (await import('./story-dev.js')).createStoryDev({
+      p,
+      player,
+      world,
+      camera,
+      renderer,
+      watch,
+      keys,
+      fleet,
+      camp,
+      bag,
+      vitals,
+      spawns,
+      infected,
+      kill,
+      populate,
+      equipPack,
+      equipWeapon,
+      inventory,
+      read: () => ({ health, yaw, backpack, kills }),
+      health(value) {
+        health = value;
+        damageTime = -5;
+      },
+      giveParcel() {
+        delivery.visible = false;
+        errand = 'carrying';
+      },
+      place(point, facing, nextStage) {
+        jump = landing = 0;
+        pendingClip = swing = null;
+        yaw = player.rotation.y = facing;
+        pitch = 0.15;
+        p.set(point.x, point.y, point.z);
+        if (nextStage !== undefined) {
+          stage = nextStage;
+          entering = true;
+          world.doors.forEach((door, i) => {
+            door.open = i < 2 && i < stage;
+            door.update(2);
+          });
+        }
+        populate(true);
+        lastMessage = lastNotice = -1;
+        el('transmission').hidden = true;
+        follow(1);
+      },
+      skipWake() {
+        wakeTime = 4.8;
+        el('wake').hidden = true;
+        document.body.classList.remove('waking');
+      },
+      refresh() {
+        updateHud();
+      },
+      show() {
+        showPanel('dev');
+      },
+      close: resume,
+    })
+  : null;
 welcome({
   initial: survivor,
   model: kit[0],
@@ -1055,7 +1167,7 @@ welcome({
     if (saved) restoreStory(saved);
     else document.body.classList.add('waking');
     populate();
-    startSaving(snapshot);
+    startSaving(snapshot, import.meta.env.DEV ? () => !dev.modified : undefined);
     started = true;
     updateHud();
     if (window.AudioContext) {

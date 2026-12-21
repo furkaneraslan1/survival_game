@@ -72,7 +72,7 @@ export function differences(before, after) {
   return patch;
 }
 
-export function startSaving(capture) {
+export function startSaving(capture, canSave = () => true) {
   if (!account) return;
   const status = el('profile-status');
   let baseline = account.state || {}, pending;
@@ -84,7 +84,7 @@ export function startSaving(capture) {
       const result = await api('save', { seed: account.seed, revision: account.revision, state });
       account.revision = result.revision;
       baseline = snapshot;
-      status.textContent = 'Saved · ' + new Date().toLocaleTimeString();
+      if (canSave()) status.textContent = 'Saved · ' + new Date().toLocaleTimeString();
       return true;
     } catch (err) {
       status.textContent = 'Not saved · ' + err.message;
@@ -95,6 +95,7 @@ export function startSaving(capture) {
   saveNow = async () => {
     if (!started) return true;
     while (pending) await pending;
+    if (!canSave()) return true;
     el('save-error').textContent = '';
     pending = write().finally(() => { pending = null; });
     return pending;

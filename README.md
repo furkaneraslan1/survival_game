@@ -22,6 +22,21 @@ The Marshstalker ATV and an axe are on the right. Hold Shift to boost, S to brak
 
 Each tree takes three axe strikes and yields three wood. Build on clear terrain outside the hospital and refuges. Use E beside a storage chest to transfer items or beside a camp bed to rest. Look for weapons, food and equipment at aid caches.
 
+## Story developer tools
+
+Run `npm run dev` and spawn as a survivor. Press **F2** or choose **Developer tools** while paused. Use **F2** or **Escape** to resume. These controls are absent from production builds.
+
+| Panel | Controls |
+| --- | --- |
+| Survivor | Toggle god mode, unlimited needs, stealth or one-hit melee. Change movement speed, restore or damage health, equip a survival kit, add wood or give items. |
+| Travel | Jump to a chapter scene to set its doors and objective. Travel to a refuge or enter X/Z to move without changing the objective. Shift-click the county map to select a destination, then choose Teleport. Go back returns to the previous position. |
+| Infected | Freeze encounters, spawn a chosen type in front of you or clear enemies within 50 m. Refuges stay protected. |
+| World | Set or freeze the hour, repair or damage the Ranger, bring either vehicle to clear ground, go to a parked vehicle or copy coordinates. |
+
+Turn on **Fly through walls** under Travel, resume and use WASD, Space to rise, C to descend and Shift to boost. Open F2 again and switch flight off to land. Exit vehicles before flying or teleporting.
+
+**F3** toggles FPS, draw calls, triangles, tile count and position. **F4** hides the HUD for screenshots. Viewing the tools, using F3/F4 and copying coordinates keep saving enabled. The first gameplay override disables saves until reload, including after toggling the override off. Reload to return to the last normal account save or start over as a guest. Run `npm run test:tools` to check the panel against a simulated signed-in game.
+
 ## Progress
 
 Guest appearance is remembered locally. Guest progress lasts until reload. Signed-in characters resume from a separate `story` account section including inventory, quests, lighting, vehicles, construction, picked-up items, cut trees and infected health. Death restarts the chapter. Existing seeded worlds are preserved in their original sections. They cannot be played from this branch. This branch needs its matching account server to save the new section.

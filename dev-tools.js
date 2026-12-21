@@ -1,3 +1,4 @@
+import './dev-tools.css';
 // Only mounted by Vite's development entry point.
 export function createDevTools({ limit, places, player, teleport, refill, timber }) {
   const tools = document.querySelector('.map-tools');
