@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { buildDistrict } from './chapter-scene.js';
+import { createStoryWorld } from './story-world.js';
+import { createStoryMap } from './story-map.js';
+import { createSky } from './county-sky.js';
 import {
   gate,
   steward,
@@ -8,8 +10,15 @@ import {
   sheltered,
   infectedStarts,
   pickups,
+  documents,
+  parcel,
+  roomAt,
   objectives,
-} from './chapter-layout.mjs';
+  campus,
+  refugeAt,
+  floorAt,
+  directions,
+} from './story-route.mjs';
 import { welcome, initialIdentity, progress } from './welcome.js';
 import { loadSurvivor, dress, positionPack } from './survivors.js';
 import {
@@ -36,9 +45,9 @@ const overlay = el('overlay'),
 applyLanguage();
 document.body.classList.add('story');
 el('message').textContent =
-  'Chapter 01 · The Last Broadcast. Wake up in St. Alden Hospital and find the people behind a distress call.';
+  'Chapter 01 · The Last Broadcast. Wake up at St. Alden Hospital and cross Blackwood County to reach Waterworks.';
 el('chapter-link').href = './';
-el('chapter-link').innerHTML = 'Return to open world <span>↗</span>';
+el('chapter-link').innerHTML = 'Return to sandbox <span>↗</span>';
 el('hint').textContent =
   'WASD  Move    ·    Shift  Sprint    ·    E  Interact    ·    Left click  Attack    ·    I  Inventory    ·    M  Route map';
 el('weapon-display').lastElementChild.textContent = '';
@@ -54,21 +63,24 @@ const [kit, assets, watchman, marshal, medic] = await Promise.all([
 ]);
 progress(4, 'Setting the watch at Gate 07…');
 const scene = new T.Scene();
-const camera = new T.PerspectiveCamera(63, innerWidth / innerHeight, 0.04, 320);
+const camera = new T.PerspectiveCamera(63, innerWidth / innerHeight, 0.06, 1100);
 const renderer = new T.WebGLRenderer({ antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.13;
 document.body.append(renderer.domElement);
-const world = buildDistrict(scene, assets);
+const world = createStoryWorld(scene, assets);
+const sky = createSky(scene, renderer, { story: true });
+// One in-game minute per second of active play. Pausing freezes the daylight.
+const hour = () => (6.2 + clock / 60) % 24;
 const mainGate = world.doors[2];
 
 function person(model, x, z, rotation, finish) {
   const actor = new T.Group();
   addCharacterModel(actor, model, !finish);
   if (finish) dress(actor.userData.characterRig.model, finish);
-  actor.position.set(x, 0, z);
+  actor.position.set(x, floorAt(x, z), z);
   actor.rotation.y = rotation;
   scene.add(actor);
   return actor;
@@ -76,15 +88,15 @@ function person(model, x, z, rotation, finish) {
 
 const player = new T.Group();
 const p = player.position;
-p.set(spawn.x, 0, spawn.z);
+
 scene.add(player);
 const mara = person(medic, steward.x, steward.z, Math.PI, 'Rust');
 world.solid(steward.x, steward.z, 0.6, 0.6, 1.8);
 const sentries = [-1, 1].map((side) => {
-  const actor = person(side < 0 ? watchman : marshal, side * 5.45, -70.41, Math.PI, 'Forest');
-  actor.position.y = 3.65;
+  const actor = person(side < 0 ? watchman : marshal, gate.x + side * 5.45, gate.z + 1.59, Math.PI, 'Forest');
+  actor.position.y = mara.position.y + 3.65;
   const gun = new T.Group();
-  gun.position.set(side * 5.45, 4.96, -69.15);
+  gun.position.set(gate.x + side * 5.45, mara.position.y + 4.96, gate.z + 2.85);
   scene.add(gun);
   for (const [w, h, d, y, z] of [
     [0.14, 0.19, 0.59, 0, 0],
@@ -102,11 +114,44 @@ const sentries = [-1, 1].map((side) => {
   gun.add(flash);
   return { actor, gun, flash, next: 0 };
 });
-const infected = infectedStarts.map(([x, z], i) => {
-  const model = kit.infected[i] || kit[1 + (i % 2)];
-  return { actor: person(model, x, z, i * 1.7), hp: 2, windup: 0, next: 0, alert: 0 };
-});
-const supplies = pickups.map(([type, x, z, y]) => {
+// Keep nearby bodies and combat state when crossing a tile boundary. Reuse
+// their meshes outside sight range, retaining deaths for the entire session.
+const infected = [];
+const idle = [];
+const spawns = infectedStarts.map((pos, i) => ({ ...pos, i, hp: 2 }));
+let lastSpawn = { x: Infinity, z: Infinity };
+function populate() {
+  if (distance(p, lastSpawn) < 8) return;
+  lastSpawn = { x: p.x, z: p.z };
+  for (let i = infected.length - 1; i >= 0; i--) {
+    const enemy = infected[i];
+    if (distance(p, enemy.actor.position) < 90) continue;
+    const { actor, home } = enemy;
+    home.hp = enemy.hp;
+    home.active = false;
+    home.x = actor.position.x;
+    home.z = actor.position.z;
+    actor.removeFromParent();
+    idle.push(actor);
+    infected.splice(i, 1);
+  }
+  for (const home of spawns) {
+    if (home.active || !home.hp || distance(home, p) > 74) continue;
+    const { x, z, i } = home;
+    const model = kit.infected[i % kit.infected.length] || kit[1 + (i % 2)];
+    const actor = idle.pop() || person(model, x, z, 0);
+    if (!actor.parent) scene.add(actor);
+    actor.position.set(x, floorAt(x, z), z);
+    actor.rotation.set(0, i * 1.7, 0);
+    actor.visible = false;
+    playCharacterClip(actor, 'Idle');
+    home.active = true;
+    infected.push({ home, actor, hp: home.hp, windup: 0, next: 0, alert: 0 });
+  }
+}
+let kills = 0;
+const supplies = pickups.map(({ type, x, z, y }) => {
+  y += floorAt(x, z);
   const mesh = lootModel(assets, type);
   mesh.position.add(new T.Vector3(x, y, z));
   scene.add(mesh);
@@ -115,12 +160,26 @@ const supplies = pickups.map(([type, x, z, y]) => {
   scene.add(marker);
   return { type, x, z, mesh, marker };
 });
+// A quest parcel has a separate lifetime from consumable inventory items.
+const delivery = lootModel(assets, 'medkit');
+delivery.position.add(new T.Vector3(parcel.x, parcel.y + floorAt(parcel.x, parcel.z), parcel.z));
+scene.add(delivery);
+const prompts = [...documents, parcel].map((location) => {
+  const marker = new T.Mesh(new T.OctahedronGeometry(0.095), new T.MeshBasicMaterial({ color: 0x80f6dc }));
+  marker.position.set(location.x, floorAt(location.x, location.z) + location.y + 0.47, location.z);
+  scene.add(marker);
+  return { location, marker };
+});
+let errand = 'unknown';
+const errandLabel = document.createElement('span');
+errandLabel.id = 'errand';
+el('mission').append(errandLabel);
 let started = false,
   playing = false,
   panel = '',
   clock = 0,
   wakeTime = 0,
-  yaw = 0,
+  yaw = Math.PI,
   pitch = 0.12,
   boom = 2;
 let health = 75,
@@ -136,7 +195,7 @@ let swing = null,
   entering = true,
   nextFootfall = 0;
 const keys = new Set();
-const vitals = { ...freshVitals(), hunger: 65, thirst: 49 };
+const vitals = { ...freshVitals(), hunger: 86, thirst: 72 };
 const isWeapon = (type) => type === 'crowbar';
 const bag = createInventory(() => (backpack ? items[backpack].capacity : pageSize), isWeapon);
 const tool = new T.Group();
@@ -198,8 +257,9 @@ function notice(text) {
   el('notice').textContent = text;
   lastNotice = clock + 2;
 }
-function target() {
-  if (stage === 2 && mainGate.open) return { x: 0, z: gate.z - 4 };
+function target(course) {
+  if (stage === 2 && mainGate.open) return { x: gate.x, z: gate.z - 4 };
+  if (stage === 2) return course.goal;
   return objectives[stage]?.[0];
 }
 function nearby() {
@@ -209,8 +269,12 @@ function nearby() {
     }
   }
   if (distance(p, steward) < 2.9) return { text: 'Speak to Mara', talk: true };
-  const item = supplies.find((s) => s.mesh.visible && distance(p, s) < 2.3 && world.visible(p, s));
-  return item ? { text: 'Take ' + t(item.type), item } : null;
+  if (delivery.visible && distance(p, parcel) < 2.06 && world.visible(p, parcel))
+    return { text: 'Take Mara’s sealed case', collect: true };
+  const item = supplies.find((s) => !s.taken && distance(p, s) < 2.3 && world.visible(p, s));
+  if (item) return { text: 'Take ' + t(item.type), item };
+  const record = documents.find((d) => distance(p, d) < 2.25 && world.visible(p, d));
+  return record ? { text: 'Read ' + record.title, record } : null;
 }
 function interact() {
   const action = nearby();
@@ -222,20 +286,38 @@ function interact() {
     if (action.i === 0)
       speak(
         'Emergency broadcast · 07',
-        'Take Laurel Avenue north. Look for the number seven on the water tower.'
+        'Get to Gate 07 at Waterworks. Take Laurel Avenue east, then follow the road north.'
       );
     if (action.i === 1)
-      speak('Pencil marks on the exit map', '“Street’s overrun. Cut left through Memorial Garden.”');
+      speak(
+        'Pencil marks on the exit map',
+        '“Main road east. For quieter ground take the west trail behind the hotel. Check M.”'
+      );
     if (action.i === 2) {
       entering = !sheltered(p);
       speak('Gate watch', entering ? 'Come straight in. We’ll cover you!' : 'Stay in sight of the towers.');
     }
+  } else if (action.record) {
+    const record = action.record;
+    if (record.dispatch && errand === 'unknown') errand = 'requested';
+    speak(record.title, record.text, 9);
+  } else if (action.collect) {
+    delivery.visible = false;
+    errand = 'carrying';
+    playCharacterClip(player, 'Pickup', true);
+    speak('Laurel Pharmacy', 'The case is still sealed. Take it to Mara at Waterworks.', 5);
   } else if (action.talk) {
+    const delivered = errand === 'carrying' && bag.add('medkit');
+    if (delivered) {
+      errand = 'delivered';
+      notice('Delivery complete   ·   Mara gave you a medkit');
+    }
     stage = 4;
     playCharacterClip(mara, 'Wave', true);
     speak(
       'Mara  /  Waterworks',
-      'You came from St. Alden? We cleared that ward last night. Someone just used its radio to ask for you by name.',
+      (delivered ? 'You found our case! Take this kit. ' : 'You came from St. Alden? ') +
+        'We cleared that ward last night. Someone just used its radio to ask for you by name.',
       10
     );
   } else {
@@ -247,6 +329,7 @@ function interact() {
       positionPack(mount, lootModel(assets, type));
     } else if (!bag.add(type)) return;
     if (isWeapon(type)) equipWeapon(type);
+    action.item.taken = true;
     mesh.visible = marker.visible = false;
     playCharacterClip(player, 'Pickup', true);
     notice(t(type) + '  ·  I  Inventory');
@@ -257,45 +340,71 @@ function interact() {
 
 const focusPoint = new T.Vector3();
 function updateHud() {
-  const safe = sheltered(p);
+  const haven = refugeAt(p);
+  const safe = !!haven;
   el('health').textContent = health;
   el('health-bar').value = el('bag-health').value = health;
   for (const id of ['hunger', 'thirst', 'stamina']) el(id).value = vitals[id];
   el('mission').classList.toggle('safe', safe);
-  el('district').textContent = safe
-    ? 'Waterworks   /   Safe zone'
-    : p.z > 8
-      ? 'St. Alden Hospital'
-      : p.x < -11
-        ? 'Memorial Garden'
-        : 'Laurel Avenue';
+  const room = roomAt(p);
+  const course = directions(p);
+  el('district').textContent =
+    room ||
+    (safe
+      ? haven.name + '   /   Safe zone'
+      : distance(p, campus) < 30
+        ? 'St. Alden   /   Forecourt'
+        : course.name === 'Waterworks' && distance(p, gate) > 55
+          ? 'Blackwood County'
+          : course.name);
+  errandLabel.textContent =
+    errand === 'requested'
+      ? 'Optional  ·  Collect the case at Laurel Pharmacy'
+      : errand === 'carrying'
+        ? 'Optional  ·  Deliver the case to Mara'
+        : '';
   el('objective').textContent =
     stage === 4
       ? 'Chapter 01 complete'
       : stage === 2 && mainGate.open
         ? 'Get inside the walls'
         : objectives[stage][1];
-  const goal = target();
+  const goal = target(course);
   el('range').textContent = goal
-    ? Math.ceil(distance(p, goal)) + ' m    ·    M  Route map'
+    ? Math.ceil(stage === 2 && !mainGate.open ? course.remaining : distance(p, goal)) +
+      ' m    ·    M  County map'
     : safe
       ? 'You made it inside. Explore the refuge.'
       : 'Outside the walls · M  Route map';
   const action = nearby();
   el('interaction').textContent = action ? 'E   ·   ' + action.text : '';
   const mark = el('waypoint');
+  const bearing = el('next-turn');
+  bearing.hidden = true;
   mark.hidden = true;
   if (goal && distance(p, goal) > 3) {
-    focusPoint.set(goal.x, stage === 3 ? 2.16 : stage === 2 ? 5.8 : 2.1, goal.z).project(camera);
+    focusPoint
+      .set(goal.x, floorAt(goal.x, goal.z) + (stage === 2 && !mainGate.open ? 4.2 : 2.1), goal.z)
+      .project(camera);
     if (focusPoint.z < 1 && Math.abs(focusPoint.x) < 0.97 && Math.abs(focusPoint.y) < 0.94) {
       mark.hidden = false;
       mark.style.left = 50 + focusPoint.x * 50 + '%';
       mark.style.top = 50 - focusPoint.y * 50 + '%';
+    } else if (stage === 2) {
+      bearing.hidden = false;
+      const dx = goal.x - p.x,
+        dz = goal.z - p.z;
+      const right = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+      const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw);
+      const angle = Math.atan2(right, forward);
+      bearing.textContent =
+        Math.abs(angle) > 2.6 ? '↶  Turn around' : angle > 0 ? 'Turn right  →' : '←  Turn left';
     }
   }
 }
 
 function kill(enemy) {
+  kills++;
   enemy.hp = 0;
   playCharacterClip(enemy.actor, 'Death', true);
 }
@@ -333,7 +442,7 @@ function defend() {
     flash.visible = guard.next - clock > 1.02;
     let threat = null,
       range = 18;
-    const muzzle = { x: gun.position.x, z: -68.77 };
+    const muzzle = { x: gun.position.x, z: gate.z + 3.23 };
     for (const enemy of infected) {
       const q = enemy.actor.position;
       const dist = distance(q, muzzle);
@@ -345,7 +454,7 @@ function defend() {
     if (!threat) continue;
     const q = threat.actor.position;
     actor.rotation.y = Math.atan2(actor.position.x - q.x, actor.position.z - q.z);
-    gun.lookAt(q.x, 1.25, q.z);
+    gun.lookAt(q.x, q.y + 1.25, q.z);
     if (clock >= guard.next) {
       guard.next = clock + 1.12;
       flash.visible = true;
@@ -355,7 +464,8 @@ function defend() {
   }
 }
 function enemies(dt) {
-  if (p.z < -48) defend();
+  populate();
+  if (distance(p, gate) < 65) defend();
   for (const enemy of infected) {
     const { actor } = enemy,
       q = actor.position;
@@ -372,7 +482,7 @@ function enemies(dt) {
     const chase = !sheltered(p) && clock < enemy.alert;
     let moving = false;
     if (chase && d > 0.01) {
-      actor.lookAt(p.x, 0, p.z);
+      actor.lookAt(p.x, q.y, p.z);
       if (d > 1.35 && !enemy.windup) {
         const step = (dt * 1.65) / d;
         world.move(q, (p.x - q.x) * step, (p.z - q.z) * step, true);
@@ -405,9 +515,9 @@ const pivot = new T.Vector3(),
   probe = new T.Vector3();
 let lastHud = -1;
 function follow(dt) {
-  pivot.copy(p).y = 1.48;
+  pivot.copy(p).y += 1.48;
   direction.set(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
-  const inside = p.z > 7;
+  const inside = !!roomAt(p);
   view.copy(direction).multiplyScalar(inside ? -2.65 : -4.3);
   view.x += Math.cos(yaw) * 0.48;
   view.z -= Math.sin(yaw) * 0.48;
@@ -415,7 +525,11 @@ function follow(dt) {
   view.normalize();
   for (let i = 0.1; i < length; i += 0.1) {
     probe.copy(pivot).addScaledVector(view, i);
-    if (probe.y < 0.24 || (inside && probe.y > 3.51) || world.blocked(probe.x, probe.z, 0.15, probe.y)) {
+    if (
+      probe.y < floorAt(probe.x, probe.z) + 0.24 ||
+      (probe.y > p.y + 3.51 && roomAt(probe)) ||
+      world.blocked(probe.x, probe.z, 0.15, probe.y - p.y)
+    ) {
       length = Math.max(0.08, i - 0.12);
       break;
     }
@@ -432,8 +546,16 @@ function step(dt) {
     const rise = T.MathUtils.smoothstep(wakeTime, 0.4, 3);
     const out = T.MathUtils.smoothstep(wakeTime, 3.15, 4.7);
     player.visible = false;
-    camera.position.set(-3.3 + 3.78 * out, 1.04 + rise * 0.57 + 0.22 * out, 32.73 + 1.9 * out);
-    camera.lookAt(-3.2 + 3.68 * out, 5.1 - 3.68 * rise - 0.75 * out, 30 - 5 * rise);
+    camera.position.set(
+      campus.x + 3.3 - 3.78 * out,
+      p.y + 1.04 + rise * 0.57 + 0.22 * out,
+      campus.z - 32.73 - 1.9 * out
+    );
+    camera.lookAt(
+      campus.x + 3.2 - 3.68 * out,
+      p.y + 5.1 - 3.68 * rise - 0.75 * out,
+      campus.z - 30 + 5 * rise
+    );
     el('wake').style.opacity = Math.min(1, wakeTime * 2, 1 - out);
     el('wake').style.backgroundColor = 'rgba(0,0,0,' + Math.max(0, 1 - wakeTime * 0.85) + ')';
     if (Math.floor(wakeTime) !== Math.floor(wakeTime - dt) && wakeTime < 3.1) sound(820, 0.13, 0.022);
@@ -457,6 +579,8 @@ function step(dt) {
   right.set(Math.cos(yaw), 0, -Math.sin(yaw));
   movement.copy(forward).multiplyScalar(z).addScaledVector(right, x).normalize();
   const moving = !!(x || z);
+  // The county crossing takes several minutes. Preserve sprint timing but scale needs to the journey.
+  const { hunger, thirst } = vitals;
   const { running, pace } = advanceVitals(
     vitals,
     dt,
@@ -464,13 +588,15 @@ function step(dt) {
     keys.has('ShiftLeft') || keys.has('ShiftRight'),
     false
   );
+  vitals.hunger += (hunger - vitals.hunger) * 0.56;
+  vitals.thirst += (thirst - vitals.thirst) * 0.56;
   const speed = (running ? 5.85 : 3.26) * pace;
   if (moving) {
     const oldX = p.x,
       oldZ = p.z;
     world.move(p, movement.x * speed * dt, movement.z * speed * dt);
     if (clock >= nextFootfall && (p.x !== oldX || p.z !== oldZ)) {
-      sound(p.z > 8 ? 142 : 98, 0.077, 0.022, 47);
+      sound(roomAt(p) ? 142 : 98, 0.077, 0.022, 47);
       nextFootfall = clock + (running ? 0.24 : 0.36);
     }
     const facing = Math.atan2(-movement.x, -movement.z);
@@ -489,7 +615,7 @@ function step(dt) {
   }
   fight(dt);
   for (const door of world.doors) door.update(dt);
-  if (mainGate.open && entering && p.z < gate.z - 2.25) {
+  if (mainGate.open && entering && sheltered(p) && p.z < gate.z - 2.25) {
     mainGate.open = false;
     if (stage === 2) {
       stage = 3;
@@ -497,14 +623,26 @@ function step(dt) {
       playCharacterClip(mara, 'Wave', true);
     }
   }
-  if (mainGate.open && !entering && p.z > gate.z + 2.25) mainGate.open = false;
+  if (mainGate.open && ((!entering && p.z > gate.z + 2.25) || distance(p, gate) > 9)) mainGate.open = false;
   enemies(dt);
-  for (const { actor } of sentries) updateCharacterModel(actor, dt, false);
+  const nearGate = distance(p, gate) < 160;
+  for (const { actor, gun } of sentries) {
+    gun.visible = actor.visible = nearGate;
+    if (nearGate) updateCharacterModel(actor, dt, false);
+  }
+  mara.visible = nearGate;
   if (distance(p, steward) < 10) mara.rotation.y = Math.atan2(steward.x - p.x, steward.z - p.z);
-  updateCharacterModel(mara, dt, false);
+  if (nearGate) updateCharacterModel(mara, dt, false);
   for (const item of supplies) {
-    item.marker.visible = item.mesh.visible && distance(p, item) < 10;
+    const range = distance(p, item);
+    item.mesh.visible = !item.taken && range < 60;
+    item.marker.visible = item.mesh.visible && range < 10 && world.visible(p, item);
     item.marker.rotation.y = clock * 2;
+  }
+  for (const { location, marker } of prompts) {
+    marker.visible =
+      (location !== parcel || delivery.visible) && distance(p, location) < 10 && world.visible(p, location);
+    marker.rotation.y = clock * 2;
   }
   follow(dt);
   if (clock - lastHud > 0.065) {
@@ -517,7 +655,9 @@ function pause() {
   playing = false;
   keys.clear();
   overlay.classList.remove('hidden', 'welcome');
-  el('message').textContent = health ? 'The Last Broadcast · Paused' : 'Your watch ended on Laurel Avenue.';
+  el('message').textContent = health
+    ? 'The Last Broadcast · Paused'
+    : 'Your watch ended in Blackwood County.';
   el('start-label').textContent = health ? 'Resume' : 'Restart chapter';
   el('start').disabled = false;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -541,14 +681,16 @@ function showPanel(name) {
     menu.classList.add('bag-open');
     inventory.open();
   } else {
-    const pin = el('map-pin');
-    pin.style.left = ((320 + p.x * 5) / 640) * 100 + '%';
-    pin.style.top = ((660 + p.z * 5) / 920) * 100 + '%';
-    pin.style.setProperty('--bearing', -yaw + 'rad');
-    map.querySelector('button').focus();
+    showPlan(Boolean(roomAt(p)));
+    el('close-plan').focus();
   }
 }
-map.querySelector('button').onclick = resume;
+const showPlan = createStoryMap(
+  p,
+  () => yaw,
+  () => stage
+);
+el('close-plan').onclick = resume;
 el('start').onclick = () => (health ? resume() : location.reload());
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === renderer.domElement && !panel) {
@@ -573,7 +715,8 @@ document.addEventListener('mousedown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (!started || (!playing && !panel)) return;
   if (panel === 'bag' && inventory.handleKey(e)) return;
-  if (e.code === 'Tab') e.preventDefault();
+  if (e.code === 'Tab' && panel !== 'map') e.preventDefault();
+  if (panel === 'map' && e.code === 'Tab') return;
   if (e.repeat) return;
   if (panel && e.code === 'Escape') return resume();
   if (wakeTime < 4.8) {
@@ -594,7 +737,8 @@ document.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
 function draw() {
-  world.light(p);
+  world.update(p, clock);
+  sky.update(camera, hour());
   camera.updateMatrixWorld();
   renderer.render(scene, camera);
 }
@@ -623,6 +767,9 @@ welcome({
   spawn(choice, model) {
     survivor = choice;
     addCharacterModel(player, model, false);
+    p.set(spawn.x, floorAt(spawn.x, spawn.z), spawn.z);
+    player.rotation.y = Math.PI;
+    populate();
     const rig = player.userData.characterRig;
     dress(rig.model, survivor.finish);
     player.add(tool);
@@ -645,5 +792,5 @@ welcome({
   },
 });
 el('spawn-note').textContent =
-  'Chapter 01 · You wake up alone in Ward 3. This story preview is a separate, temporary session.';
+  'Chapter 01 · You wake up alone in Ward 3. Explore Blackwood County. Story progress lasts until reload.';
 el('spawn').firstChild.textContent = 'Begin chapter ';

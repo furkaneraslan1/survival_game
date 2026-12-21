@@ -25,21 +25,58 @@ export const objectives = [
 export const infectedStarts = [
   [5, 15],
   [6, -9],
-  [-4, -26],
-  [3, -33],
-  [8, -39],
-  [-18, -44],
-  [-6, -52],
-  [4, -60],
+  [-5, -16],
 ];
 export const pickups = [
   ['bandage', -1.65, 30, 0.87],
   ['water', 1.6, 18, 0.86],
   ['crowbar', -1.9, 12, 0.87],
-  ['medkit', -16, -24, 0.81],
-  ['apple', -16.7, -24, 0.81],
   ['smallPack', 5, -90, 0.81],
+  ['bandage', 17, 36.87, 1.04],
+  ['water', -15, 4.52, 0.98],
+  ['bandage', 15.1, 10.37, 1.02],
+  ['apple', 25, -21.76, 0.93],
+  ['medkit', 24, 3.56, 1.02],
 ];
+
+export const documents = [
+  {
+    x: -16.8,
+    z: 10.81,
+    y: 1.04,
+    title: 'Admissions log',
+    text: '04:32. The last van left without the clinic parcel. Check the west records room for the dispatch slip.',
+  },
+  {
+    x: -17,
+    z: 35.94,
+    y: 1.06,
+    dispatch: true,
+    title: 'Dispatch slip',
+    text: 'Hold one sealed case for Mara, Gate 07. Laurel Pharmacy has it behind the front doors, on the prescription counter.',
+  },
+  {
+    x: 18,
+    z: -20.26,
+    y: 1.04,
+    title: 'Night porter’s ledger',
+    text: 'Room 203 rang again. I pulled the switchboard plug last Tuesday. It was the same voice as the one on the ward radio.',
+  },
+];
+export const parcel = { x: 24.14, z: 1, y: 1.01 };
+
+export function roomAt({ x, z }) {
+  if (z >= 8 && z <= 38 && Math.abs(x) <= 25) {
+    if (x < -9) return z < 25 ? 'Reception' : 'Patient records';
+    if (x > 9) return z < 25 ? 'CT imaging' : 'Recovery bay';
+    return z < 25 ? 'Triage' : 'Ward 03';
+  }
+  if (x >= 12 && x <= 28) {
+    if (Math.abs(z - 1) < 6.8) return 'Laurel Pharmacy';
+    if (Math.abs(z + 16) < 6.8) return 'Northline Hotel';
+  }
+  return '';
+}
 
 export function newDistrict() {
   const walls = [];
@@ -48,33 +85,5 @@ export function newDistrict() {
     walls.push(wall);
     return wall;
   }
-  function blocked(x, z, r = 0.32, y = 0) {
-    return walls.some(
-      (w) => w.enabled && w.height > y && Math.abs(x - w.x) < w.w + r && Math.abs(z - w.z) < w.d + r
-    );
-  }
-  function move(p, dx, dz, infected = false) {
-    const radius = infected ? 0.36 : 0.32;
-    const valid = (x, z) => !blocked(x, z, radius) && (!infected || !sheltered({ x, z }, radius));
-    if (valid(p.x + dx, p.z)) p.x += dx;
-    if (valid(p.x, p.z + dz)) p.z += dz;
-  }
-  // Segment against the footprint of every wall. Cover blocks bites, blows and shots.
-  function visible(a, b, height = 1.2) {
-    const dx = b.x - a.x,
-      dz = b.z - a.z;
-    for (const w of walls) {
-      if (!w.enabled || w.height < height) continue;
-      const x = w.x - a.x,
-        z = w.z - a.z;
-      if ((!dx && Math.abs(x) > w.w) || (!dz && Math.abs(z) > w.d)) continue;
-      const nearX = dx ? x / dx - w.w / Math.abs(dx) : -Infinity;
-      const farX = dx ? x / dx + w.w / Math.abs(dx) : Infinity;
-      const nearZ = dz ? z / dz - w.d / Math.abs(dz) : -Infinity;
-      const farZ = dz ? z / dz + w.d / Math.abs(dz) : Infinity;
-      if (Math.max(nearX, nearZ, 0) <= Math.min(farX, farZ, 1)) return false;
-    }
-    return true;
-  }
-  return { solid, blocked, move, visible, walls };
+  return { solid, walls };
 }

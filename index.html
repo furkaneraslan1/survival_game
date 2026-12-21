@@ -44,7 +44,8 @@
         <button id="retry-load" hidden>Retry</button>
       </div>
       <button id="choose" disabled>Choose survivor <span aria-hidden="true">→</span></button>
-      <a id="chapter-link" href="?story">Story · The Last Broadcast <span>↗</span></a>
+      <a id="chapter-link" href="?story">Play story · Blackwood County <span>↗</span></a>
+      <a id="county-link" href="?county">County survey · Free camera <span>↗</span></a>
       <button id="start" disabled><span id="start-label">Start game</span><span aria-hidden="true">→</span></button>
       <div id="profile-bar">
         <strong id="profile-name"></strong> <span id="profile-status"></span>
@@ -225,17 +226,31 @@
     </div>
   </section>
   <section id="chapter" hidden>
-    <div id="mission"><small id="district"></small><strong id="objective"></strong><span id="range"></span></div>
+    <div id="mission"><small id="district"></small><strong id="objective"></strong><span id="range"></span><span id="next-turn" hidden></span></div>
     <div id="waypoint" aria-hidden="true"></div>
     <div id="transmission" role="status"><small></small><div></div></div>
     <div id="wake"><small>BLACKWOOD COUNTY &nbsp; / &nbsp; DAY 01</small><strong>The Last Broadcast</strong><span>ST. ALDEN HOSPITAL &nbsp; · &nbsp; 06:12</span></div>
-    <div id="route-map" role="dialog" aria-label="Laurel district map" hidden>
-      <div><img src="./assets/laurel.svg" alt="Follow Laurel Avenue north from St. Alden Hospital to Gate 07. The western garden offers more cover."><i id="map-pin"></i></div>
-      <button>Close map &nbsp; M</button>
+    <div id="route-map" role="dialog" aria-label="Blackwood County map" hidden>
+      <div>
+        <div id="county-plan">
+          <header><strong>BLACKWOOD COUNTY</strong><span id="map-location"></span></header>
+          <canvas id="district-plan" width="960" height="960" aria-label="County terrain and routes. Drag to pan, scroll to zoom."></canvas>
+          <div class="map-tools"><button id="map-out" aria-label="Zoom out">−</button><button id="map-in" aria-label="Zoom in">+</button><button id="map-center">Locate me</button><button id="map-all">Full county</button></div>
+        </div>
+        <img id="campus-plan" hidden src="./assets/campus.svg" alt="St. Alden ground floor. Go through triage to exit. Reception and records are on the left. CT and recovery are on the right. The pharmacy and hotel are on the right as you leave.">
+        <i id="map-pin"></i>
+      </div>
+      <footer><button id="switch-plan">Hospital plan</button><button id="close-plan">Close map &nbsp; M</button></footer>
     </div>
   </section>
   <script type="module">
-    if (import.meta.env.DEV && new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
+    if (new URLSearchParams(location.search).has('county')) {
+      import('./county.js').catch(error => {
+        console.error(error);
+        document.body.textContent = 'County preview could not start. Check WebGL and reload.';
+      });
+    }
+    else if (import.meta.env.DEV && new URLSearchParams(location.search).has('stations')) import('./station-picker.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('designs')) import('./terrain-picker.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('survivor')) import('./survivor-guide.js');
     else if (import.meta.env.DEV && new URLSearchParams(location.search).has('roster')) import('./infected-guide.js');

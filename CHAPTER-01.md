@@ -4,24 +4,27 @@
 
 You wake to the sound of your own heart monitor. The bed next to yours is empty. A voice on the ward radio is repeating the same instruction. Get out of St. Alden and find Gate 07.
 
-The first decision is whether to stop for supplies. The second is which route to take. You can finish without killing anyone.
+Head through triage and turn left outside for Laurel Avenue. The road swings north and then northeast to Waterworks. The longer bypass starts to the right, behind the hotel. Both routes meet at the south gate. You can leave the road and explore freely.
 
-![Looking north from the hospital steps toward the water tower](assets/laurel-avenue.jpg)
-
-<img src="assets/laurel.svg" alt="Laurel District evacuation plan. The hospital is in the south. The main road and western garden both lead north to the walled waterworks." width="460">
-
-## The walk north
+## Reaching Gate 07
 
 | Place | What the player sees | What the player can do |
 | --- | --- | --- |
 | Ward 03 | A monitor, a spare bed and a sealed sliding door | Pick up the bandage by the monitor. Try the inventory before opening the door. |
 | Triage | A disused ward, one infected and green exit signs | Take drinking water and a crowbar, or run for the double doors. |
-| Laurel Avenue | The number 07 on a water tower above a line of stalled vehicles | Follow the centre lines, weave past the concrete barriers and watch both sides of the street. |
-| Memorial Garden | A footpath west of the ambulance, behind tall planters | Use cover to break sightlines. Search the supply table. Turn east at the north crossing. |
+| Reception | Waiting room to the left of triage | Read the admissions log and follow the paper trail to a dispatch slip in patient records. |
+| CT imaging | Scanner and recovery beds to the right | Look for bandages before heading outside. |
+| Emergency forecourt | A field tent and two open storefronts | Collect the sealed case at Laurel Pharmacy and read the night porter’s ledger at the Northline Hotel. |
+| Laurel Avenue | About 1.2 km of paved road, stopped traffic and groups of infected | Follow the amber line on the map. Stop for supplies at the signs for 07. |
+| Hospital bypass | About 1.5 km of trails and service roads through the woods | Take the dashed green route past smaller groups of infected. |
 | Gate 07 | Two guards, two firing positions and a steel gate | Call the guards, wait for the gate and cross the threshold. They fire at approaching infected. |
 | Waterworks | Clinic, bunks, garden beds, an intake desk and radio mast | Meet Mara and pick up a backpack. The player can stay in the refuge or ask to leave. |
 
-**Controls** · Move with WASD. Hold Shift to run. Use E near doors, supplies and people. Left-click to strike. I opens the inventory. M shows your current position and facing on the route map. Space skips the wake-up shot.
+**Controls** · Move with WASD. Hold Shift to run. Use E near doors, supplies, documents and people. Left-click to strike. I opens the inventory. Space skips the wake-up shot.
+
+**M** opens the [floor plan](assets/campus.svg) inside St. Alden and its neighbouring shops, or the county map outdoors. The floor plan faces the exit to the south. The county map faces north. Switch maps with the button below the chart. The white arrow shows your location and direction. Drag the county map to pan, scroll to zoom, or use **Locate me** to see nearby supply stops. **Full county** shows the four refuges.
+
+**Optional delivery** · Teal diamonds mark notes and the sealed case. You can take the case straight from the prescription counter even if you missed the dispatch slip. It travels with you outside the inventory. Give it to Mara at Waterworks for one medkit. You can also skip the delivery and go straight to the gate.
 
 ## Where the opening ends
 
@@ -29,7 +32,9 @@ Mara knows who cleared the hospital last night. She also knows someone has just 
 
 ## Implementation notes
 
-- The district occupies a hand-built stretch of about 60 × 150 metres. The overlay uses five drawing units per metre, with the origin at (320, 660). North points toward decreasing Z.
+- Story and free flight use the same county in east X and south Z metres. The ward starts at (1840, 2672.5) and the guarded entrance is at (2590, 2099). The hand-built buildings retain their local coordinates. The story places them on the county terrain and transforms their collision shapes and interactions.
+- Terrain, roads, exterior buildings and vegetation stream around the player. The camera, NPCs and player follow the same ground triangles. Only nearby infected need animated models. Deaths and pickups persist for this session.
+- Waterworks has the story NPCs. Ironhaven, the Citadel and Eden have protected compounds and roads. Their quests are still to come.
 - The perimeter has physical walls and a working gate. Infected movement separately excludes the refuge, including the open threshold. No infected start inside. The gate closes after passage.
 - The story shares the survivor picker, animation rigs, supply models, vitals and inventory with the open world. It runs in its own session. Reloading starts over. The existing account save and seeded world remain separate.
-- Run `npm run test:chapter` to walk both routes, check the locked ward, use inventory and map controls, exercise the open gate and verify the final conversation.
+- Run `npm run test:chapter` to walk both escape routes and the delivery detour, check the locked ward, use inventory and map controls, exercise the gate and verify the final conversation and one-time reward.

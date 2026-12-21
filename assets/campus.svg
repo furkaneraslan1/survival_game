@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="920" viewBox="0 0 640 920">
+  <title>St. Alden Hospital and Laurel Avenue entrances</title>
+  <defs>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse" x="20" y="20">
+      <path d="M50 0H0V50" fill="none" stroke="#516257" opacity=".48"/>
+    </pattern>
+    <style>
+      text{font:bold 18px Arial,sans-serif;fill:#e2e8d8;letter-spacing:1px;text-anchor:middle}
+      .fine{font:16px monospace;fill:#b5c3b4}
+      .green{fill:#94e0b0}
+      .amber{fill:#ffcc81}
+    </style>
+  </defs>
+  <rect width="640" height="920" fill="#192521"/>
+  <rect width="640" height="920" fill="url(#grid)"/>
+  <rect x="14" y="14" width="612" height="892" fill="none" stroke="#768776"/>
+  <text x="38" y="55" style="text-anchor:start;font-size:28px">ST. ALDEN HOSPITAL</text>
+  <text x="38" y="82" class="fine" style="text-anchor:start">GROUND FLOOR   /   LAUREL DISTRICT</text>
+  <path d="M585 50l-12 34 12-9 12 9z" fill="#f3d9aa"/><text x="585" y="42">S</text>
+  <!-- Ten units per metre. The centre of Laurel Avenue at Z=0 is (320,370). -->
+  <path d="M34 104H606M34 790H606" stroke="#768776"/>
+  <path d="M240 125V449H400V125" fill="#3c4842" stroke="#778375" stroke-width="3"/>
+  <path d="M258 125V445M382 125V445" stroke="#647369" stroke-width="2"/>
+  <path d="M320 168V441" stroke="#ffd19b" stroke-dasharray="14 12" stroke-width="3"/>
+  <path d="M304 165L320 145L336 165M304 396L320 376L336 396" stroke="#ffcc81" stroke-width="5" fill="none"/>
+  <text x="320" y="130" class="amber">EXIT ROAD</text>
+  <text transform="translate(296 286) rotate(-90)" class="fine">LAUREL AVE</text>
+  <path d="M195 180H120V327" stroke="#94e0b0" stroke-dasharray="5 6" fill="none" stroke-width="3"/>
+  <path d="M111 225L120 213L129 225" stroke="#94e0b0" fill="none" stroke-width="3"/>
+  <text x="125" y="146" class="green">FIELD</text><text x="125" y="169" class="green">ACCESS</text>
+  <rect x="120" y="365" width="90" height="68" fill="#494639" stroke="#e1c596" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="165" y="394" class="fine">FIELD</text><text x="165" y="415" class="fine">TENT</text>
+  <path d="M440 143H600V277H440ZM440 313H600V447H440Z" fill="#343f3b"/>
+  <path d="M70 450H570V750H70Z" fill="#26443e"/>
+  <path d="M230 450H410V750H230Z" fill="#425347"/>
+  <g stroke="#c3cfba" stroke-width="5" fill="none">
+    <path d="M440 195V143H600V277H440V225M440 365V313H600V447H440V395"/>
+    <path d="M304 450H70V750H570V450H336M230 450V495M230 525V750M410 450V495M410 525V750"/>
+    <path d="M70 620H134M166 620H308M332 620H474M506 620H570"/>
+  </g>
+  <path d="M290 443H350M430 195V225M430 365V395" fill="none" stroke="#ffcc81" stroke-width="6"/>
+  <path d="M230 495V525M410 495V525M134 620H166M308 620H332M474 620H506" stroke="#94e0b0" stroke-width="5" stroke-dasharray="4 4"/>
+  <text x="520" y="201">NORTHLINE</text><text x="520" y="225">HOTEL</text>
+  <text x="520" y="371">LAUREL</text><text x="520" y="395">PHARMACY</text>
+  <text x="320" y="480" class="amber">ER EXIT</text>
+  <text x="150" y="550">RECEPTION</text><text x="320" y="550">TRIAGE</text><text x="490" y="550">CT IMAGING</text>
+  <text x="150" y="671">PATIENT</text><text x="150" y="695">RECORDS</text>
+  <text x="320" y="673">WARD 03</text><text x="490" y="684">RECOVERY</text>
+  <path d="M74 826H116" stroke="#ffcc81" stroke-width="6"/>
+  <text x="178" y="832" class="fine">Entrance</text>
+  <path d="M350 826H392" stroke="#94e0b0" stroke-width="5" stroke-dasharray="4 4"/>
+  <text x="476" y="832" class="fine">Connecting door</text>
+  <text x="320" y="874" class="green">Exit facing south. Turn left for Waterworks.</text>
+</svg>

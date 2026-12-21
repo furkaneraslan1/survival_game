@@ -1,4 +1,5 @@
-#chapter-link {
+#chapter-link,
+#county-link {
   display: flex;
   width: min(100%, 310px);
   justify-content: space-between;
@@ -13,10 +14,12 @@
     sans-serif;
   text-decoration: none;
 }
-#chapter-link:hover {
+#chapter-link:hover,
+#county-link:hover {
   background: #463c2a;
 }
-#overlay.loading #chapter-link {
+#overlay.loading #chapter-link,
+#overlay.loading #county-link {
   display: none;
 }
 body.story :is(#minimap, #resources, #world-options, #profile-bar, .stats > div:not(:first-child)) {
@@ -106,6 +109,17 @@ body.story:has(#overlay:not(.hidden), #field-menu:not(.hidden), #route-map:not([
 #mission.safe {
   --amber: #99edb8;
 }
+#mission #errand:not(:empty) {
+  display: block;
+  margin-top: 6px;
+  color: #a7fada;
+}
+#mission #next-turn:not([hidden]) {
+  display: block;
+  margin-top: 5px;
+  font-weight: bold;
+  color: #ffce8e;
+}
 #waypoint {
   position: absolute;
   width: 15px;
@@ -176,13 +190,65 @@ body.story:has(#overlay:not(.hidden), #field-menu:not(.hidden), #route-map:not([
 }
 #route-map img {
   display: block;
-  height: min(83vh, 135vw);
+  height: min(83vh, 135vw, 100vh - 74px);
   border: 1px solid #aeb8a1;
+}
+#route-map img[hidden] {
+  display: none;
+}
+#route-map footer {
+  display: flex;
+  gap: 10px;
 }
 #route-map button {
   margin: 12px 0 0;
   background: #efc389;
-  padding: 12px 22px;
+  padding: 12px min(4vw, 22px);
+}
+#route-map #switch-plan {
+  background: #b6d8ca;
+}
+#county-plan {
+  background: #13211f;
+  border: 1px solid #99ae96;
+  box-shadow: 0 12px 45px #0008;
+}
+#county-plan header,
+#county-plan .map-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 14px;
+  font-size: clamp(10px, 1.8vh, 16px);
+  letter-spacing: 1px;
+}
+#map-location {
+  font:
+    12px Consolas,
+    monospace;
+  color: #c3dfcf;
+  white-space: pre;
+}
+#district-plan {
+  width: min(94vw, 100vh - 163px);
+  height: auto;
+  touch-action: none;
+  cursor: grab;
+}
+#district-plan:active {
+  cursor: grabbing;
+}
+#route-map .map-tools button {
+  flex: auto;
+  margin: 0;
+  padding: 7px;
+  letter-spacing: 0.04em;
+  background: #32483e;
+  color: #f8efd9;
+}
+#route-map .map-tools button:hover {
+  background: #506e60;
 }
 #map-pin {
   position: absolute;
